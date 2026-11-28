@@ -17,6 +17,9 @@
       "version": {
         "up-to-next-major-version": "1.5.0",
       },
+    }, {
+      "kind": "local",
+      "path": "../Packages/CafecitoCore",
     },
   ],
   "files": [
@@ -42,6 +45,9 @@
       ],
       "package-product-members": [
         {
+          "product-name": "CafecitoCore",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "SwiftTerm",
           "product-name": "SwiftTerm",
           "build-phase": { "build-phase": "frameworks" },
