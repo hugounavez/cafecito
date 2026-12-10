@@ -17,6 +17,13 @@ struct JSONLineSplitterTests {
         #expect(strings(splitter.append(Data("\n".utf8))) == ["ef"])
     }
 
+    @Test func `reset drops partial line`() {
+        var splitter = JSONLineSplitter()
+        _ = splitter.append(Data("abc".utf8))
+        splitter.reset()
+        #expect(strings(splitter.append(Data("d\n".utf8))) == ["d"])
+    }
+
     @Test func `returns complete lines`() {
         var splitter = JSONLineSplitter()
         let lines = splitter.append(Data("a\nb\n".utf8))
