@@ -11,7 +11,7 @@ struct SessionRow: View {
     @Bindable var session: TerminalSession
     @State private var isEditing = false
     @FocusState private var focused: Bool
-    
+
     var body: some View {
         Group {
             if isEditing {
@@ -28,7 +28,7 @@ struct SessionRow: View {
             Button("Rename") { beginEditing() }
         }
     }
-            
+
     private func beginEditing() {
         isEditing = true
         focused = true
