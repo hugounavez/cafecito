@@ -10,4 +10,8 @@ struct JSONLineSplitter {
         pending.removeSubrange(...lastNewline)
         return lines
     }
+
+    mutating func reset() {
+        pending.removeAll()
+    }
 }

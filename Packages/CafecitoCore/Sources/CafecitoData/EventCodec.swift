@@ -1,7 +1,9 @@
 import CafecitoCore
 import Foundation
 
-struct EventBatch {
+struct EventBatch: Equatable {
+    static let empty = EventBatch(events: [], malformedLineCount: 0)
+
     let events: [ActivityEvent]
     let malformedLineCount: Int
 }
