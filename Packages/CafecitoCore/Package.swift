@@ -10,7 +10,11 @@ let package = Package(
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "CafecitoCore",
-            targets: ["CafecitoCore"]
+            targets: ["CafecitoCore"],
+        ),
+        .library(
+            name: "CafecitoData",
+            targets: ["CafecitoData"],
         ),
     ],
     targets: [
@@ -29,5 +33,19 @@ let package = Package(
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ],
         ),
-    ]
+        .target(
+            name: "CafecitoData",
+            dependencies: ["CafecitoCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+        .testTarget(
+            name: "CafecitoDataTests",
+            dependencies: ["CafecitoData", "CafecitoCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+    ],
 )
