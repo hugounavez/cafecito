@@ -5,6 +5,7 @@
 //  Created by Hugo Reyes on 11/17/26.
 //
 
+import CafecitoData
 import SwiftUI
 
 struct SessionRow: View {
@@ -13,7 +14,12 @@ struct SessionRow: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        Group {
+        HStack {
+            StatusIcon(
+                failure: session.activity.failure,
+                status: session.activity.status,
+                warning: session.activity.skippedLinesWarning,
+            )
             if isEditing {
                 TextField("Name", text: $session.title)
                     .focused($focused)

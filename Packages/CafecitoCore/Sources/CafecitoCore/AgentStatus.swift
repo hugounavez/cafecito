@@ -6,11 +6,7 @@ public enum AgentStatus: Sendable, Equatable {
     case ended
 }
 
-extension AgentStatus {
-    public static func project(_ events: [ActivityEvent]) -> AgentStatus {
-        events.reduce(.noSession) { status, event in status.applying(event) }
-    }
-
+public extension AgentStatus {
     func applying(_ event: ActivityEvent) -> AgentStatus {
         switch event.kind {
         case .sessionStarted, .turnFinished: .idle
@@ -19,5 +15,9 @@ extension AgentStatus {
         case .sessionEnded: .ended
         case .unknown: self
         }
+    }
+
+    static func project(_ events: [ActivityEvent]) -> AgentStatus {
+        events.reduce(.noSession) { status, event in status.applying(event) }
     }
 }

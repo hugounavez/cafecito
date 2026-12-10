@@ -11,7 +11,7 @@ public struct EventFilePoller: Sendable {
     private var identity: FileIdentity?
     private var offset: UInt64 = 0
     private var splitter = JSONLineSplitter()
-    private let url: URL
+    let url: URL
 
     public init(url: URL, codec: EventCodec = .standard) {
         self.codec = codec
