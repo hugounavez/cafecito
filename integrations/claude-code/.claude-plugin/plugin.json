@@ -1,0 +1,5 @@
+{
+  "name": "cafecito-reporter",
+  "description": "Reports Claude Code session state to the Cafecito tab it runs in. Records the event type and time only.",
+  "version": "0.1.0"
+}
