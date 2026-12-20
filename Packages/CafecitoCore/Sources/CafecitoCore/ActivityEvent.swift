@@ -10,12 +10,57 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case unknown(String)
     }
 
+    public struct Detail: Sendable, Equatable, Codable {
+        public let command: String?
+        public let exitStatus: Int?
+        public let paths: [String]?
+        public let prompt: String?
+
+        public init(command: String? = nil, exitStatus: Int? = nil, paths: [String]? = nil, prompt: String? = nil) {
+            self.command = command
+            self.exitStatus = exitStatus
+            self.paths = paths
+            self.prompt = prompt
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case command
+            case exitStatus = "exit_status"
+            case paths
+            case prompt
+        }
+    }
+
     public let timestamp: Date
     public let kind: Kind
+    public let sessionID: String?
+    public let toolName: String?
+    public let toolUseID: String?
+    public let detail: Detail?
 
-    public init(timestamp: Date, kind: Kind) {
+    public init(
+        timestamp: Date,
+        kind: Kind,
+        sessionID: String? = nil,
+        toolName: String? = nil,
+        toolUseID: String? = nil,
+        detail: Detail? = nil,
+    ) {
         self.timestamp = timestamp
         self.kind = kind
+        self.sessionID = sessionID
+        self.toolName = toolName
+        self.toolUseID = toolUseID
+        self.detail = detail
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case timestamp
+        case kind
+        case sessionID = "session_id"
+        case toolName = "tool_name"
+        case toolUseID = "tool_use_id"
+        case detail
     }
 }
 
