@@ -106,7 +106,9 @@ struct ContentView: View {
                 recorder: Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder"),
                 settings: captureSettings,
             ),
+            branch: TabBranch(),
         )
+        session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         sessions.append(session)
         selection = session.id
     }
