@@ -16,12 +16,19 @@ private struct HookConfiguration: Decodable {
     let hooks: [String: [Group]]
 }
 
+private final class BundleToken {}
+
 @Suite("Reporter plugin")
 struct ReporterPluginTests {
     private static let expected: [(hook: String, kind: ActivityEvent.Kind)] = [
         ("SessionStart", .sessionStarted),
+        ("UserPromptSubmit", .promptSubmitted),
         ("PreToolUse", .toolStarted),
+        ("PermissionRequest", .permissionRequested),
+        ("PostToolUse", .toolFinished),
         ("PostToolUseFailure", .toolFailed),
+        ("Notification", .notification),
+        ("PreCompact", .compactionStarted),
         ("Stop", .turnFinished),
         ("SessionEnd", .sessionEnded),
     ]
@@ -34,6 +41,58 @@ struct ReporterPluginTests {
         try await withTemporaryDirectory { directory in
             let status = try run(try command(for: "Stop"), eventFile: nil, in: directory)
             #expect(status == 0)
+        }
+    }
+
+    @Test func `does nothing when the app set no recorder`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            let status = try run(try command(for: "Stop"), eventFile: file, in: directory, usesRecorder: false)
+            #expect(status == 0)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+        }
+    }
+
+    @Test func `the recorder writes a private file with the text left out`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            let payload = Data(#"{"session_id":"s1","prompt":"secret"}"#.utf8)
+
+            #expect(try run(try command(for: "UserPromptSubmit"), eventFile: file, in: directory, payload: payload) == 0)
+
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(text.contains(#""session_id":"s1""#))
+            #expect(!text.contains("secret"))
+            let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+            #expect(attributes[.posixPermissions] as? Int == 0o600)
+        }
+    }
+
+    @Test func `parallel writers do not mix lines`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            let prompt = String(repeating: "x", count: 2000)
+            let payload = Data(#"{"prompt":"\#(prompt)"}"#.utf8)
+            let input = directory.appending(path: "payload.json", directoryHint: .notDirectory)
+            try payload.write(to: input)
+            let script = "for i in 1 2 3 4 5 6 7 8; do (for j in 1 2 3 4 5 6 7 8 9 10; do "
+                + "\"$CAFECITO_RECORDER\" prompt_submitted < \"$INPUT\"; done) & done; wait"
+            let process = Process()
+            process.executableURL = URL(filePath: "/bin/sh")
+            process.arguments = ["-c", script]
+            process.environment = [
+                ActivityFiles.environmentKey: file.path,
+                ActivityFiles.recorderEnvironmentKey: recorder.path,
+                CaptureMode.environmentKey: "full",
+                "INPUT": input.path,
+            ]
+            try process.run()
+            process.waitUntilExit()
+
+            let events = try await FileEventLog(url: file).events()
+
+            #expect(events.count == 80)
+            #expect(events.allSatisfy { $0.detail?.prompt == prompt })
         }
     }
 
@@ -59,6 +118,15 @@ struct ReporterPluginTests {
         }
     }
 
+    @Test func `records nothing when the event kind is missing`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            let status = try run("\"$CAFECITO_RECORDER\"", eventFile: file, in: directory)
+            #expect(status == 0)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+        }
+    }
+
     @Test func `ignores the session start that follows a compaction`() throws {
         let matcher = try #require(try configuration().hooks["SessionStart"]?.first?.matcher)
         #expect(matcher.split(separator: "|").sorted() == ["clear", "fork", "resume", "startup"])
@@ -67,6 +135,12 @@ struct ReporterPluginTests {
     @Test func `registers only the hooks the app understands`() throws {
         let hooks = try configuration().hooks.keys.sorted()
         #expect(hooks == Self.expected.map(\.hook).sorted())
+    }
+
+    private var recorder: URL {
+        Bundle(for: BundleToken.self).bundleURL
+            .deletingLastPathComponent()
+            .appending(path: "CafecitoRecorder", directoryHint: .notDirectory)
     }
 
     private func command(for hook: String) throws -> String {
@@ -78,13 +152,20 @@ struct ReporterPluginTests {
         return try JSONDecoder().decode(HookConfiguration.self, from: data)
     }
 
-    private func run(_ command: String, eventFile: URL?, in directory: URL) throws -> Int32 {
+    private func run(
+        _ command: String,
+        eventFile: URL?,
+        in directory: URL,
+        usesRecorder: Bool = true,
+        payload: Data = Data(repeating: 0x20, count: 200_000),
+    ) throws -> Int32 {
         let input = directory.appending(path: "hook-input.json", directoryHint: .notDirectory)
-        try Data(repeating: 0x20, count: 200_000).write(to: input)
+        try payload.write(to: input)
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", command]
-        var environment = ["CLAUDE_PLUGIN_ROOT": plugin.path, "PATH": "/usr/bin:/bin"]
+        var environment = ["PATH": "/usr/bin:/bin"]
+        environment[ActivityFiles.recorderEnvironmentKey] = usesRecorder ? recorder.path : nil
         environment[ActivityFiles.environmentKey] = eventFile?.path
         process.environment = environment
         process.standardError = FileHandle.nullDevice

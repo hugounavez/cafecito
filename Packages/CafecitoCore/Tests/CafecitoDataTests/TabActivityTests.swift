@@ -80,7 +80,12 @@ struct TabActivityTests {
     }
 
     private func makeActivity(_ url: URL) -> TabActivity {
-        TabActivity(id: UUID(), poller: EventFilePoller(url: url), interval: .milliseconds(10))
+        TabActivity(
+            id: UUID(),
+            poller: EventFilePoller(url: url),
+            shellEnvironment: [],
+            interval: .milliseconds(10),
+        )
     }
 
     private func wait(until condition: () -> Bool) async throws {

@@ -9,6 +9,7 @@ public final class TabActivity {
     public nonisolated let id: UUID
     private let interval: Duration
     private let poller: EventFilePoller
+    public nonisolated let shellEnvironment: [String]
     private var skippedLineCount = 0
     public private(set) var status = AgentStatus.noSession
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -25,11 +26,18 @@ public final class TabActivity {
         }
     }
 
-    init(id: UUID, poller: EventFilePoller, failure: String? = nil, interval: Duration = .milliseconds(200)) {
+    init(
+        id: UUID,
+        poller: EventFilePoller,
+        failure: String? = nil,
+        shellEnvironment: [String],
+        interval: Duration = .milliseconds(200),
+    ) {
         self.failure = failure
         self.id = id
         self.interval = interval
         self.poller = poller
+        self.shellEnvironment = shellEnvironment
     }
 
     deinit {

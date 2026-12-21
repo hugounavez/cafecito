@@ -16,6 +16,10 @@ let package = Package(
             name: "CafecitoData",
             targets: ["CafecitoData"],
         ),
+        .executable(
+            name: "CafecitoRecorder",
+            targets: ["CafecitoRecorder"],
+        ),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -40,9 +44,19 @@ let package = Package(
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ],
         ),
+        .executableTarget(
+            name: "CafecitoRecorder",
+            dependencies: ["CafecitoData", "CafecitoCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+            linkerSettings: [
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
+            ],
+        ),
         .testTarget(
             name: "CafecitoDataTests",
-            dependencies: ["CafecitoData", "CafecitoCore"],
+            dependencies: ["CafecitoData", "CafecitoCore", "CafecitoRecorder"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ],

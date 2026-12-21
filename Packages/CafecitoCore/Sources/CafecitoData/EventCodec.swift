@@ -31,7 +31,7 @@ public struct EventCodec: Sendable {
         return EventBatch(events: events, malformedLineCount: lines.count - events.count)
     }
 
-    func line(for event: ActivityEvent) throws -> Data {
+    package func line(for event: ActivityEvent) throws -> Data {
         var data = try encoder.encode(event)
         data.append(0x0A)
         return data

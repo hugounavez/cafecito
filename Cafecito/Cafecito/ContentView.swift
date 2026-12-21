@@ -46,7 +46,9 @@ struct ContentView: View {
         let session = TerminalSession(
             title: "tab \(sessions.count + 1)",
             fontSize: fontSize,
-            activity: activityFiles.makeActivity(),
+            activity: activityFiles.makeActivity(
+                recorder: Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder"),
+            ),
         )
         sessions.append(session)
         selection = session.id
