@@ -4,6 +4,8 @@ import SwiftUI
 
 struct CaptureSettingsView: View {
     @Bindable var settings: CaptureSettings
+    @Bindable var retention: DataRetention
+    @State private var isConfirmingClear = false
 
     var body: some View {
         Form {
@@ -26,6 +28,31 @@ struct CaptureSettingsView: View {
                 Label(failure.message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
             }
+            Section {
+                Picker("Delete data of closed tabs", selection: $retention.selectedPeriod) {
+                    ForEach(RetentionPeriod.allCases, id: \.self) { period in
+                        Text(period.title)
+                            .tag(period)
+                    }
+                }
+                Button("Clear All Data…", role: .destructive) {
+                    isConfirmingClear = true
+                }
+                if let message = retention.failure {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .textSelection(.enabled)
+                }
+            } footer: {
+                Text("The age counts from the last activity of a tab, and data that is already older is deleted as soon as you choose. Clear All also deletes what open tabs have recorded so far. Capture settings are not changed.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear(perform: retention.reload)
+        .confirmationDialog("Delete all captured data?", isPresented: $isConfirmingClear) {
+            Button("Clear All Data", role: .destructive, action: retention.clearAll)
+        } message: {
+            Text("This deletes the recorded activity of every tab, including open tabs and other Cafecito windows. It cannot be undone.")
         }
         .formStyle(.grouped)
         .frame(width: 460)
