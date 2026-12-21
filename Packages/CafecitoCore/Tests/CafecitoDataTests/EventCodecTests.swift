@@ -26,6 +26,13 @@ struct EventCodecTests {
         #expect(batch.events == [event])
     }
 
+    @Test func `an unknown capture mode keeps the line`() {
+        let line = Data(#"{"kind":"session_started","timestamp":3,"capture_mode":"later"}"#.utf8)
+        let batch = EventCodec.standard.decode([line])
+        #expect(batch.events.count == 1)
+        #expect(batch.malformedLineCount == 0)
+    }
+
     @Test func `line with a wrong field type counts as malformed`() {
         let line = Data(#"{"kind":"tool_started","timestamp":3,"session_id":5}"#.utf8)
         let batch = EventCodec.standard.decode([line])

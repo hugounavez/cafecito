@@ -67,6 +67,13 @@ struct FeedFollowTests {
         #expect(follow.isFollowing)
     }
 
+    @Test(arguments: [true, false])
+    func `selecting an older row stops following`(isLatest: Bool) {
+        var follow = FeedFollow()
+        follow.selected(isLatest: isLatest)
+        #expect(follow.isFollowing == isLatest)
+    }
+
     private func stopped() -> FeedFollow {
         var follow = FeedFollow()
         follow.moved(from: position(500, 0), to: position(400, 100))

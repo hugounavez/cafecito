@@ -49,6 +49,13 @@ struct HookRecordTests {
         ))
     }
 
+    @Test(arguments: [CaptureMode.full, .metadataOnly])
+    func `the line says which capture mode wrote it`(mode: CaptureMode) throws {
+        let line = try EventCodec.standard.line(for: record(Self.payload, mode: mode).event)
+
+        #expect(String(decoding: line, as: UTF8.self).contains(#""capture_mode":"\#(mode.rawValue)""#))
+    }
+
     @Test func `long text is cut`() throws {
         let long = String(repeating: "x", count: 3000)
         let payload = #"{"prompt":"\#(long)","error":"\#(long)","tool_input":{"command":"\#(long)","path":"\#(long)"}}"#
@@ -76,7 +83,7 @@ struct HookRecordTests {
         let result = try record(payload, mode: .full)
 
         #expect(!result.isPayloadReadable)
-        #expect(result.event == ActivityEvent(timestamp: Date(timeIntervalSince1970: 1), kind: .toolFailed))
+        #expect(result.event == ActivityEvent(timestamp: Date(timeIntervalSince1970: 1), kind: .toolFailed, captureMode: .full))
     }
 
     @Test func `off records nothing`() {

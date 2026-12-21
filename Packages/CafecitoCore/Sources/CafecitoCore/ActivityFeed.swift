@@ -55,6 +55,10 @@ public struct ActivityFeed: Sendable, Equatable {
         self.quietThreshold = quietThreshold
     }
 
+    public func row(id: Row.ID) -> Row? {
+        rows.indices.contains(id.position) && id.generation == generation ? rows[id.position] : nil
+    }
+
     public mutating func apply(contentsOf events: [ActivityEvent]) {
         for event in events {
             apply(event)
