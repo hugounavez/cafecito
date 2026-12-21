@@ -12,7 +12,11 @@ struct HookRecordTests {
     "tool_input":{"command":"secret command","file_path":"/secret/a","notebook_path":"/secret/b","path":"/secret/c"}}
     """
 
-    private func record(_ payload: String, mode: CaptureMode) -> HookRecord {
+    private func record(_ payload: String, mode: CaptureMode) throws -> HookRecord {
+        try #require(make(payload, mode: mode))
+    }
+
+    private func make(_ payload: String, mode: CaptureMode) -> HookRecord? {
         HookRecord.make(
             kind: .toolFailed,
             payload: Data(payload.utf8),
@@ -22,7 +26,7 @@ struct HookRecordTests {
     }
 
     @Test func `metadata mode keeps ids and drops every text`() throws {
-        let event = record(Self.payload, mode: .metadataOnly).event
+        let event = try record(Self.payload, mode: .metadataOnly).event
 
         #expect(event.sessionID == "s1")
         #expect(event.toolName == "Bash")
@@ -36,8 +40,8 @@ struct HookRecordTests {
         #expect(!String(decoding: line, as: UTF8.self).contains("secret"))
     }
 
-    @Test func `full mode keeps the text`() {
-        #expect(record(Self.payload, mode: .full).event.detail == .init(
+    @Test func `full mode keeps the text`() throws {
+        #expect(try record(Self.payload, mode: .full).event.detail == .init(
             command: "secret command",
             error: "secret error",
             paths: ["/secret/a", "/secret/b", "/secret/c"],
@@ -45,11 +49,11 @@ struct HookRecordTests {
         ))
     }
 
-    @Test func `long text is cut`() {
+    @Test func `long text is cut`() throws {
         let long = String(repeating: "x", count: 3000)
         let payload = #"{"prompt":"\#(long)","error":"\#(long)","tool_input":{"command":"\#(long)","path":"\#(long)"}}"#
 
-        let detail = record(payload, mode: .full).event.detail
+        let detail = try record(payload, mode: .full).event.detail
 
         #expect(detail?.prompt?.count == 2000)
         #expect(detail?.error?.count == 2000)
@@ -57,8 +61,8 @@ struct HookRecordTests {
         #expect(detail?.paths?.first?.count == 2000)
     }
 
-    @Test func `a field of an unexpected type drops only that field`() {
-        let result = record(#"{"session_id":5,"tool_name":"Bash","tool_input":"text","duration_ms":"1"}"#, mode: .full)
+    @Test func `a field of an unexpected type drops only that field`() throws {
+        let result = try record(#"{"session_id":5,"tool_name":"Bash","tool_input":"text","duration_ms":"1"}"#, mode: .full)
 
         #expect(result.isPayloadReadable)
         #expect(result.event.toolName == "Bash")
@@ -68,19 +72,14 @@ struct HookRecordTests {
     }
 
     @Test(arguments: ["", "not json", "[1]", #"{"prompt":"#])
-    func `unreadable payload still records that the hook ran`(payload: String) {
-        let result = record(payload, mode: .full)
+    func `unreadable payload still records that the hook ran`(payload: String) throws {
+        let result = try record(payload, mode: .full)
 
         #expect(!result.isPayloadReadable)
         #expect(result.event == ActivityEvent(timestamp: Date(timeIntervalSince1970: 1), kind: .toolFailed))
     }
 
-    @Test(arguments: [nil, "", "metadata", "off", "FULL"])
-    func `anything but full means metadata only`(value: String?) {
-        #expect(CaptureMode(environmentValue: value) == .metadataOnly)
-    }
-
-    @Test func `full turns capture on`() {
-        #expect(CaptureMode(environmentValue: "full") == .full)
+    @Test func `off records nothing`() {
+        #expect(make(Self.payload, mode: .off) == nil)
     }
 }

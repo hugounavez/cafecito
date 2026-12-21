@@ -1,3 +1,4 @@
+import CafecitoCore
 import Foundation
 
 public struct ActivityFiles {
@@ -8,10 +9,16 @@ public struct ActivityFiles {
         URL.applicationSupportDirectory.appending(path: "Cafecito/Events", directoryHint: .isDirectory)
     }
 
+    private let captureModeFiles: CaptureModeFiles
     private let directory: URL
     private let fileManager: FileManager
 
-    public init(directory: URL = ActivityFiles.standardDirectory, fileManager: FileManager = .default) {
+    public init(
+        directory: URL = ActivityFiles.standardDirectory,
+        fileManager: FileManager = .default,
+        captureModeFiles: CaptureModeFiles = CaptureModeFiles(),
+    ) {
+        self.captureModeFiles = captureModeFiles
         self.directory = directory
         self.fileManager = fileManager
     }
@@ -21,10 +28,10 @@ public struct ActivityFiles {
     }
 
     @MainActor
-    public func makeActivity(for tab: UUID = UUID(), recorder: URL?) -> TabActivity {
+    public func makeActivity(for tab: UUID = UUID(), recorder: URL?, captureMode: CaptureMode) -> TabActivity {
         var failure: String?
         do {
-            try prepareEventFile(for: tab)
+            try prepareEventFile(for: tab, captureMode: captureMode)
         } catch {
             failure = "Activity unavailable: \(error.localizedDescription)"
         }
@@ -45,14 +52,16 @@ public struct ActivityFiles {
         return activity
     }
 
-    func prepareEventFile(for tab: UUID) throws {
+    func prepareEventFile(for tab: UUID, captureMode: CaptureMode) throws {
         try fileManager.createDirectory(
             at: directory,
             withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700],
         )
         try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-        let path = eventFile(for: tab).path
+        let file = eventFile(for: tab)
+        try captureModeFiles.write(captureMode, for: file)
+        let path = file.path
         guard !fileManager.fileExists(atPath: path) else { return }
         let created = fileManager.createFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0o600])
         guard created else { throw CocoaError(.fileWriteUnknown) }
