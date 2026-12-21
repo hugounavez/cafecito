@@ -2,11 +2,16 @@ import Foundation
 
 public struct ActivityEvent: Sendable, Equatable, Codable {
     public enum Kind: Sendable, Equatable {
-        case sessionStarted
-        case toolStarted
-        case toolFailed
-        case turnFinished
+        case compactionStarted
+        case notification
+        case permissionRequested
+        case promptSubmitted
         case sessionEnded
+        case sessionStarted
+        case toolFailed
+        case toolFinished
+        case toolStarted
+        case turnFinished
         case unknown(String)
     }
 
@@ -65,27 +70,34 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
 }
 
 extension ActivityEvent.Kind: Codable {
-    private static let names: [String: ActivityEvent.Kind] = [
-        "session_started": .sessionStarted,
-        "tool_started": .toolStarted,
-        "tool_failed": .toolFailed,
-        "turn_finished": .turnFinished,
-        "session_ended": .sessionEnded,
+    private static let known: [ActivityEvent.Kind] = [
+        .compactionStarted, .notification, .permissionRequested, .promptSubmitted, .sessionEnded,
+        .sessionStarted, .toolFailed, .toolFinished, .toolStarted, .turnFinished,
     ]
 
     public init(from decoder: Decoder) throws {
         let name = try decoder.singleValueContainer().decode(String.self)
-        self = Self.names[name] ?? .unknown(name)
+        self = Self.known.first { $0.name == name } ?? .unknown(name)
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
+        try container.encode(name)
+    }
+
+    private var name: String {
         switch self {
-        case .unknown(let name):
-            try container.encode(name)
-        default:
-            let name = Self.names.first { $0.value == self }?.key ?? ""
-            try container.encode(name)
+        case .compactionStarted: "compaction_started"
+        case .notification: "notification"
+        case .permissionRequested: "permission_requested"
+        case .promptSubmitted: "prompt_submitted"
+        case .sessionEnded: "session_ended"
+        case .sessionStarted: "session_started"
+        case .toolFailed: "tool_failed"
+        case .toolFinished: "tool_finished"
+        case .toolStarted: "tool_started"
+        case .turnFinished: "turn_finished"
+        case .unknown(let name): name
         }
     }
 }

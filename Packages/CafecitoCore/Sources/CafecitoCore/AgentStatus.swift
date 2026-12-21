@@ -13,7 +13,7 @@ public extension AgentStatus {
         case .toolStarted: .running
         case .toolFailed: .failed
         case .sessionEnded: .ended
-        case .unknown: self
+        case .compactionStarted, .notification, .permissionRequested, .promptSubmitted, .toolFinished, .unknown: self
         }
     }
 
