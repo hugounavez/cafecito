@@ -1,11 +1,12 @@
 import CafecitoCore
 import Foundation
 
-struct EventBatch: Equatable {
+public struct EventBatch: Sendable, Equatable {
     static let empty = EventBatch(events: [], malformedLineCount: 0)
 
-    let events: [ActivityEvent]
-    let malformedLineCount: Int
+    public let events: [ActivityEvent]
+    public let malformedLineCount: Int
+    public var startsOver = false
 }
 
 public struct EventCodec: Sendable {
