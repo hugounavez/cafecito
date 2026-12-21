@@ -15,6 +15,7 @@ public final class TabActivity {
     public nonisolated let id: UUID
     private let captureModeFiles: CaptureModeFiles
     private let interval: Duration
+    private let lock: TabLock?
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     private let poller: EventFilePoller
     public nonisolated let shellEnvironment: [String]
@@ -40,6 +41,7 @@ public final class TabActivity {
         captureModeFiles: CaptureModeFiles,
         defaultCaptureMode: CaptureMode,
         failure: String? = nil,
+        lock: TabLock? = nil,
         shellEnvironment: [String],
         interval: Duration = .milliseconds(200),
     ) {
@@ -48,6 +50,7 @@ public final class TabActivity {
         self.failure = failure
         self.id = id
         self.interval = interval
+        self.lock = lock
         self.poller = poller
         self.shellEnvironment = shellEnvironment
     }

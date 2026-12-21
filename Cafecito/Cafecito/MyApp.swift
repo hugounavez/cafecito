@@ -3,11 +3,12 @@ import SwiftUI
 
 @main struct MyApp: App {
     @State private var captureSettings = CaptureSettings()
+    @State private var dataRetention = DataRetention()
     @AppStorage("fontSize") private var fontSize = 13.0
 
     var body: some Scene {
         WindowGroup {
-            ContentView(captureSettings: captureSettings)
+            ContentView(captureSettings: captureSettings, dataRetention: dataRetention)
         }
         .commands {
             CommandGroup(after: .toolbar) {
@@ -23,7 +24,7 @@ import SwiftUI
         }
 
         Settings {
-            CaptureSettingsView(settings: captureSettings)
+            CaptureSettingsView(settings: captureSettings, retention: dataRetention)
         }
     }
 }

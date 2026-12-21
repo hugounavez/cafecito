@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CaptureFailureBanner: View {
     let message: String
+    var actionTitle: LocalizedStringResource = "Retry"
     let retry: () -> Void
 
     var body: some View {
@@ -12,7 +13,9 @@ struct CaptureFailureBanner: View {
             Text(message)
                 .textSelection(.enabled)
             Spacer()
-            Button("Retry", action: retry)
+            Button(action: retry) {
+                Text(actionTitle)
+            }
         }
         .padding(8)
     }

@@ -24,14 +24,21 @@ public struct ActivityFiles {
     }
 
     func eventFile(for tab: UUID) -> URL {
-        directory.appending(path: "\(tab.uuidString).jsonl", directoryHint: .notDirectory)
+        file(for: tab, kind: .events)
+    }
+
+    func file(for tab: UUID, kind: TabFile.Kind) -> URL {
+        directory.appending(path: TabFile(tab: tab, kind: kind).name, directoryHint: .notDirectory)
     }
 
     @MainActor
     public func makeActivity(for tab: UUID = UUID(), recorder: URL?, settings: CaptureSettings) -> TabActivity {
         var failure: String?
+        var lock: TabLock?
         do {
-            try prepareEventFile(for: tab)
+            try prepareDirectory()
+            lock = try TabLock.holding(file(for: tab, kind: .lock))
+            try createEventFile(for: tab)
         } catch {
             failure = "Activity unavailable: \(error.localizedDescription)"
         }
@@ -48,6 +55,7 @@ public struct ActivityFiles {
             captureModeFiles: captureModeFiles,
             defaultCaptureMode: settings.defaultMode,
             failure: failure,
+            lock: lock,
             shellEnvironment: environment,
         )
         activity.applyCaptureMode()
@@ -56,13 +64,21 @@ public struct ActivityFiles {
         return activity
     }
 
-    func prepareEventFile(for tab: UUID) throws {
+    private func prepareDirectory() throws {
         try fileManager.createDirectory(
             at: directory,
             withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700],
         )
         try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+    }
+
+    func prepareEventFile(for tab: UUID) throws {
+        try prepareDirectory()
+        try createEventFile(for: tab)
+    }
+
+    private func createEventFile(for tab: UUID) throws {
         let file = eventFile(for: tab)
         let path = file.path
         guard !fileManager.fileExists(atPath: path) else { return }
