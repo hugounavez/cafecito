@@ -20,6 +20,7 @@ import SwiftUI
                     .keyboardShortcut("-", modifiers: .command)
                 Button("Reset Font Size") { fontSize = 13 }
                     .keyboardShortcut("0", modifiers: .command)
+                PaneFocusCommand()
             }
         }
 
