@@ -49,6 +49,16 @@ struct AgentStatusTests {
         #expect(AgentStatus.project(log) == .running)
     }
 
+    @Test(arguments: [
+        ActivityEvent.Kind.compactionStarted, .notification, .permissionRequested, .promptSubmitted, .toolFinished,
+    ], [
+        AgentStatus.noSession, .idle, .running, .failed, .ended,
+    ])
+    func `hook events that carry no status leave it unchanged`(kind: ActivityEvent.Kind, status: AgentStatus) {
+        let event = ActivityEvent(timestamp: Date(timeIntervalSince1970: 0), kind: kind)
+        #expect(status.applying(event) == status)
+    }
+
     private func events(_ kinds: ActivityEvent.Kind...) -> [ActivityEvent] {
         kinds.enumerated().map { index, kind in
             ActivityEvent(timestamp: Date(timeIntervalSince1970: TimeInterval(index)), kind: kind)

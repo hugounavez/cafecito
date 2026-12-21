@@ -95,3 +95,36 @@ struct ActivityEventSchemaTests {
         }
     }
 }
+
+@Suite("ActivityEvent.Kind names")
+struct ActivityEventKindTests {
+    private static let known: [(name: String, kind: ActivityEvent.Kind)] = [
+        ("compaction_started", .compactionStarted),
+        ("notification", .notification),
+        ("permission_requested", .permissionRequested),
+        ("prompt_submitted", .promptSubmitted),
+        ("session_ended", .sessionEnded),
+        ("session_started", .sessionStarted),
+        ("tool_failed", .toolFailed),
+        ("tool_finished", .toolFinished),
+        ("tool_started", .toolStarted),
+        ("turn_finished", .turnFinished),
+    ]
+
+    @Test(arguments: known) func `known name decodes to its kind`(entry: (name: String, kind: ActivityEvent.Kind)) throws {
+        let data = Data(#"{"timestamp":0,"kind":"\#(entry.name)"}"#.utf8)
+        #expect(try JSONDecoder().decode(ActivityEvent.self, from: data).kind == entry.kind)
+    }
+
+    @Test(arguments: known) func `known kind encodes to its name`(entry: (name: String, kind: ActivityEvent.Kind)) throws {
+        let data = try JSONEncoder().encode(ActivityEvent(timestamp: Date(timeIntervalSince1970: 0), kind: entry.kind))
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["kind"] as? String == entry.name)
+    }
+
+    @Test func `unknown name survives a round trip`() throws {
+        let original = ActivityEvent(timestamp: Date(timeIntervalSince1970: 0), kind: .unknown("later_kind"))
+        let decoded = try JSONDecoder().decode(ActivityEvent.self, from: JSONEncoder().encode(original))
+        #expect(decoded == original)
+    }
+}
