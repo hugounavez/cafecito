@@ -45,17 +45,26 @@ struct ActivityEventSchemaTests {
         #expect(event.toolName == nil)
         #expect(event.toolUseID == nil)
         #expect(event.detail == nil)
+        #expect(event.agentID == nil)
+        #expect(event.durationMS == nil)
+        #expect(event.isInterrupt == nil)
+        #expect(event.notificationType == nil)
     }
 
     @Test func `full line decodes every field`() throws {
         let event = try decode(
             #"{"timestamp":1,"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"toolu_1","#
-                + #""detail":{"command":"ls","paths":["a","b"],"exit_status":2,"prompt":"hi"}}"#,
+                + #""detail":{"command":"ls","paths":["a","b"],"exit_status":2,"prompt":"hi","error":"no"},"#
+                + #""agent_id":"a1","duration_ms":12,"is_interrupt":false,"notification_type":"idle_prompt"}"#,
         )
         #expect(event.sessionID == "s1")
         #expect(event.toolName == "Bash")
         #expect(event.toolUseID == "toolu_1")
-        #expect(event.detail == .init(command: "ls", exitStatus: 2, paths: ["a", "b"], prompt: "hi"))
+        #expect(event.detail == .init(command: "ls", error: "no", exitStatus: 2, paths: ["a", "b"], prompt: "hi"))
+        #expect(event.agentID == "a1")
+        #expect(event.durationMS == 12)
+        #expect(event.isInterrupt == false)
+        #expect(event.notificationType == "idle_prompt")
     }
 
     @Test func `partial detail keeps the other fields empty`() throws {
@@ -81,7 +90,11 @@ struct ActivityEventSchemaTests {
             sessionID: "s1",
             toolName: "Bash",
             toolUseID: "toolu_1",
-            detail: .init(command: "ls", exitStatus: 1, paths: ["a"], prompt: "p"),
+            detail: .init(command: "ls", error: "e", exitStatus: 1, paths: ["a"], prompt: "p"),
+            agentID: "a1",
+            durationMS: 12,
+            isInterrupt: true,
+            notificationType: "idle_prompt",
         )
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
