@@ -20,7 +20,7 @@ struct ActivityFilesTests {
             try appendRaw("a file, not a folder", to: blocker)
             let files = ActivityFiles(directory: blocker.appending(path: "Events", directoryHint: .isDirectory))
 
-            let activity = files.makeActivity()
+            let activity = files.makeActivity(recorder: URL(filePath: "/tmp/recorder"))
 
             #expect(activity.failure?.hasPrefix("Activity unavailable") == true)
         }
@@ -32,12 +32,26 @@ struct ActivityFilesTests {
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
 
-            let activity = files.makeActivity(for: tab)
+            let activity = files.makeActivity(for: tab, recorder: URL(filePath: "/tmp/the recorder"))
 
             #expect(activity.id == tab)
             #expect(activity.eventFile == files.eventFile(for: tab))
             #expect(activity.failure == nil)
+            #expect(activity.shellEnvironment == [
+                "CAFECITO_EVENT_FILE=\(activity.eventFile.path)",
+                "CAFECITO_RECORDER=/tmp/the recorder",
+            ])
             #expect(FileManager.default.fileExists(atPath: activity.eventFile.path))
+        }
+    }
+
+    @MainActor
+    @Test func `made activity reports a missing recorder`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = ActivityFiles(directory: directory).makeActivity(recorder: nil)
+
+            #expect(activity.failure?.contains("recorder is missing") == true)
+            #expect(activity.shellEnvironment == ["CAFECITO_EVENT_FILE=\(activity.eventFile.path)"])
         }
     }
 

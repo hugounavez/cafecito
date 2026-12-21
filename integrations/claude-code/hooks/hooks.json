@@ -1,23 +1,51 @@
 {
   "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" notification", "timeout": 5 }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" permission_requested", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" tool_finished", "timeout": 5 }
+        ]
+      }
+    ],
     "PostToolUseFailure": [
       {
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh\" tool_failed", "timeout": 5 }
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" tool_failed", "timeout": 5 }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" compaction_started", "timeout": 5 }
         ]
       }
     ],
     "PreToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh\" tool_started", "timeout": 5 }
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" tool_started", "timeout": 5 }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh\" session_ended", "timeout": 1 }
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" session_ended", "timeout": 1 }
         ]
       }
     ],
@@ -25,14 +53,21 @@
       {
         "matcher": "startup|resume|clear|fork",
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh\" session_started", "timeout": 5 }
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" session_started", "timeout": 5 }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh\" turn_finished", "timeout": 5 }
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" turn_finished", "timeout": 5 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" prompt_submitted", "timeout": 5 }
         ]
       }
     ]

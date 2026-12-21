@@ -94,9 +94,13 @@ extension ActivityEvent.Kind: Codable {
         .sessionStarted, .toolFailed, .toolFinished, .toolStarted, .turnFinished,
     ]
 
+    public init(name: String) {
+        self = Self.known.first { $0.name == name } ?? .unknown(name)
+    }
+
     public init(from decoder: Decoder) throws {
         let name = try decoder.singleValueContainer().decode(String.self)
-        self = Self.known.first { $0.name == name } ?? .unknown(name)
+        self.init(name: name)
     }
 
     public func encode(to encoder: Encoder) throws {

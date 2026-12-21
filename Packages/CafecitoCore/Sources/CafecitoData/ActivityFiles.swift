@@ -2,6 +2,7 @@ import Foundation
 
 public struct ActivityFiles {
     public static let environmentKey = "CAFECITO_EVENT_FILE"
+    static let recorderEnvironmentKey = "CAFECITO_RECORDER"
 
     public static var standardDirectory: URL {
         URL.applicationSupportDirectory.appending(path: "Cafecito/Events", directoryHint: .isDirectory)
@@ -20,14 +21,26 @@ public struct ActivityFiles {
     }
 
     @MainActor
-    public func makeActivity(for tab: UUID = UUID()) -> TabActivity {
+    public func makeActivity(for tab: UUID = UUID(), recorder: URL?) -> TabActivity {
         var failure: String?
         do {
             try prepareEventFile(for: tab)
         } catch {
             failure = "Activity unavailable: \(error.localizedDescription)"
         }
-        let activity = TabActivity(id: tab, poller: EventFilePoller(url: eventFile(for: tab)), failure: failure)
+        let file = eventFile(for: tab)
+        var environment = ["\(Self.environmentKey)=\(file.path)"]
+        if let recorder {
+            environment.append("\(Self.recorderEnvironmentKey)=\(recorder.path)")
+        } else {
+            failure = failure ?? "Activity unavailable: the recorder is missing from the app"
+        }
+        let activity = TabActivity(
+            id: tab,
+            poller: EventFilePoller(url: file),
+            failure: failure,
+            shellEnvironment: environment,
+        )
         activity.start()
         return activity
     }

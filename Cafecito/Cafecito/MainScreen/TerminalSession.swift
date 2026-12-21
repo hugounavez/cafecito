@@ -28,7 +28,7 @@ final class TerminalSession: Identifiable {
             executable: "/bin/zsh",
             args: ["-l"],
             environment: Terminal.getEnvironmentVariables(termName: "xterm-256color")
-                + ["\(ActivityFiles.environmentKey)=\(activity.eventFile.path)"],
+                + activity.shellEnvironment,
             currentDirectory: NSHomeDirectory(),
         )
     }
