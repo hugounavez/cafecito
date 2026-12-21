@@ -51,7 +51,9 @@ struct ContentView: View {
                             .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                             .layoutPriority(1)
                         if showsActivityFeed {
-                            ActivityFeedView(activity: session.activity, isFocused: $isFeedFocused)
+                            ActivityFeedView(activity: session.activity, isFocused: $isFeedFocused) {
+                                focusTerminal(session.view)
+                            }
                                 .id(session.id)
                                 .frame(minWidth: 240, idealWidth: 300, maxWidth: 480, maxHeight: .infinity)
                         }
@@ -88,8 +90,12 @@ struct ContentView: View {
             showsActivityFeed = true
             Task { isFeedFocused = true }
         } else {
-            terminal.window?.makeFirstResponder(terminal)
+            focusTerminal(terminal)
         }
+    }
+
+    private func focusTerminal(_ terminal: NSView) {
+        terminal.window?.makeFirstResponder(terminal)
     }
 
     private func addSession() {
