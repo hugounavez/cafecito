@@ -17,12 +17,14 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
 
     public struct Detail: Sendable, Equatable, Codable {
         public let command: String?
+        public let error: String?
         public let exitStatus: Int?
         public let paths: [String]?
         public let prompt: String?
 
-        public init(command: String? = nil, exitStatus: Int? = nil, paths: [String]? = nil, prompt: String? = nil) {
+        public init(command: String? = nil, error: String? = nil, exitStatus: Int? = nil, paths: [String]? = nil, prompt: String? = nil) {
             self.command = command
+            self.error = error
             self.exitStatus = exitStatus
             self.paths = paths
             self.prompt = prompt
@@ -30,6 +32,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
 
         private enum CodingKeys: String, CodingKey {
             case command
+            case error
             case exitStatus = "exit_status"
             case paths
             case prompt
@@ -42,6 +45,10 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     public let toolName: String?
     public let toolUseID: String?
     public let detail: Detail?
+    public let agentID: String?
+    public let durationMS: Int?
+    public let isInterrupt: Bool?
+    public let notificationType: String?
 
     public init(
         timestamp: Date,
@@ -50,6 +57,10 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         toolName: String? = nil,
         toolUseID: String? = nil,
         detail: Detail? = nil,
+        agentID: String? = nil,
+        durationMS: Int? = nil,
+        isInterrupt: Bool? = nil,
+        notificationType: String? = nil,
     ) {
         self.timestamp = timestamp
         self.kind = kind
@@ -57,6 +68,10 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         self.toolName = toolName
         self.toolUseID = toolUseID
         self.detail = detail
+        self.agentID = agentID
+        self.durationMS = durationMS
+        self.isInterrupt = isInterrupt
+        self.notificationType = notificationType
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -66,6 +81,10 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case toolName = "tool_name"
         case toolUseID = "tool_use_id"
         case detail
+        case agentID = "agent_id"
+        case durationMS = "duration_ms"
+        case isInterrupt = "is_interrupt"
+        case notificationType = "notification_type"
     }
 }
 
