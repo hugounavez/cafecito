@@ -28,10 +28,10 @@ public struct ActivityFiles {
     }
 
     @MainActor
-    public func makeActivity(for tab: UUID = UUID(), recorder: URL?, captureMode: CaptureMode) -> TabActivity {
+    public func makeActivity(for tab: UUID = UUID(), recorder: URL?, settings: CaptureSettings) -> TabActivity {
         var failure: String?
         do {
-            try prepareEventFile(for: tab, captureMode: captureMode)
+            try prepareEventFile(for: tab)
         } catch {
             failure = "Activity unavailable: \(error.localizedDescription)"
         }
@@ -45,14 +45,18 @@ public struct ActivityFiles {
         let activity = TabActivity(
             id: tab,
             poller: EventFilePoller(url: file),
+            captureModeFiles: captureModeFiles,
+            defaultCaptureMode: settings.defaultMode,
             failure: failure,
             shellEnvironment: environment,
         )
+        activity.applyCaptureMode()
+        settings.add(activity)
         activity.start()
         return activity
     }
 
-    func prepareEventFile(for tab: UUID, captureMode: CaptureMode) throws {
+    func prepareEventFile(for tab: UUID) throws {
         try fileManager.createDirectory(
             at: directory,
             withIntermediateDirectories: true,
@@ -60,7 +64,6 @@ public struct ActivityFiles {
         )
         try fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
         let file = eventFile(for: tab)
-        try captureModeFiles.write(captureMode, for: file)
         let path = file.path
         guard !fileManager.fileExists(atPath: path) else { return }
         let created = fileManager.createFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0o600])

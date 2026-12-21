@@ -2,13 +2,14 @@ import CafecitoCore
 import SwiftUI
 
 struct StatusIcon: View {
+    let capture: CaptureState
     let failure: String?
     let status: AgentStatus
     let warning: String?
 
     var body: some View {
-        Image(systemName: failure == nil ? symbol : "exclamationmark.triangle.fill")
-            .foregroundStyle(failure == nil ? color : .orange)
+        Image(systemName: problem == nil ? symbol : "exclamationmark.triangle.fill")
+            .foregroundStyle(problem == nil ? color : .orange)
             .overlay(alignment: .bottomTrailing) {
                 if warning != nil {
                     Circle()
@@ -21,8 +22,9 @@ struct StatusIcon: View {
     }
 
     private var color: Color {
-        switch status {
-        case .noSession, .idle: .secondary
+        guard capture.isRecording else { return .secondary }
+        return switch status {
+        case .noSession, .unknown, .idle: .secondary
         case .running: .blue
         case .failed: .red
         case .ended: .green
@@ -30,7 +32,9 @@ struct StatusIcon: View {
     }
 
     private var label: String {
-        switch status {
+        guard capture.isRecording else { return "Capture off" }
+        return switch status {
+        case .unknown: "Waiting for activity"
         case .noSession: "No session"
         case .idle: "Idle"
         case .running: "Running"
@@ -39,12 +43,18 @@ struct StatusIcon: View {
         }
     }
 
+    private var problem: String? {
+        capture.failureMessage ?? failure
+    }
+
     private var summary: String {
-        failure ?? [label, warning].compactMap(\.self).joined(separator: ". ")
+        problem ?? [label, warning].compactMap(\.self).joined(separator: ". ")
     }
 
     private var symbol: String {
-        switch status {
+        guard capture.isRecording else { return "eye.slash" }
+        return switch status {
+        case .unknown: "questionmark.circle"
         case .noSession: "circle.dotted"
         case .idle: "pause.circle"
         case .running: "play.circle.fill"

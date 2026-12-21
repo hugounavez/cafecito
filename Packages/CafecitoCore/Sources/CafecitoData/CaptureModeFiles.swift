@@ -17,6 +17,11 @@ public struct CaptureModeFiles {
     package func write(_ mode: CaptureMode, for eventFile: URL) throws {
         let url = url(for: eventFile)
         do {
+            try fileManager.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700],
+            )
             try Data(mode.rawValue.utf8).write(to: url, options: .atomic)
             try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {

@@ -5,9 +5,17 @@ import Observation
 @MainActor
 @Observable
 public final class TabActivity {
+    public var captureModeOverride: CaptureMode? {
+        didSet { retryCaptureMode() }
+    }
+
+    public private(set) var captureState = CaptureState.applied(.off)
+    public private(set) var defaultCaptureMode: CaptureMode
     public private(set) var failure: String?
     public nonisolated let id: UUID
+    private let captureModeFiles: CaptureModeFiles
     private let interval: Duration
+    @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     private let poller: EventFilePoller
     public nonisolated let shellEnvironment: [String]
     private var skippedLineCount = 0
@@ -29,10 +37,14 @@ public final class TabActivity {
     init(
         id: UUID,
         poller: EventFilePoller,
+        captureModeFiles: CaptureModeFiles,
+        defaultCaptureMode: CaptureMode,
         failure: String? = nil,
         shellEnvironment: [String],
         interval: Duration = .milliseconds(200),
     ) {
+        self.captureModeFiles = captureModeFiles
+        self.defaultCaptureMode = defaultCaptureMode
         self.failure = failure
         self.id = id
         self.interval = interval
@@ -42,6 +54,37 @@ public final class TabActivity {
 
     deinit {
         task?.cancel()
+        if let onRelease {
+            Task { @MainActor in onRelease() }
+        }
+    }
+
+    public func retryCaptureMode() {
+        let wasRecording = captureState.isRecording
+        applyCaptureMode()
+        if !wasRecording, captureState.isRecording {
+            status = .unknown
+        }
+    }
+
+    func applyCaptureMode() {
+        let mode = captureModeOverride ?? defaultCaptureMode
+        do {
+            try captureModeFiles.write(mode, for: eventFile)
+            captureState = .applied(mode)
+        } catch {
+            captureState = .failed(
+                requested: mode,
+                inEffect: try? captureModeFiles.read(for: eventFile),
+                reason: error.localizedDescription,
+            )
+        }
+    }
+
+    func setDefaultCaptureMode(_ mode: CaptureMode) {
+        defaultCaptureMode = mode
+        guard captureModeOverride == nil else { return }
+        retryCaptureMode()
     }
 
     func start() {
