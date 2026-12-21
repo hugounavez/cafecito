@@ -1,17 +1,6 @@
 import CafecitoCore
 import Foundation
 
-package enum CaptureMode: Sendable {
-    case full
-    case metadataOnly
-
-    package static let environmentKey = "CAFECITO_CAPTURE"
-
-    package init(environmentValue: String?) {
-        self = environmentValue == "full" ? .full : .metadataOnly
-    }
-}
-
 package struct HookRecord: Sendable {
     private static let textLimit = 2000
 
@@ -24,7 +13,8 @@ package struct HookRecord: Sendable {
         captureMode: CaptureMode,
         timestamp: Date,
         decoder: JSONDecoder = JSONDecoder(),
-    ) -> HookRecord {
+    ) -> HookRecord? {
+        guard captureMode != .off else { return nil }
         let fields = try? decoder.decode(Payload.self, from: payload)
         let event = ActivityEvent(
             timestamp: timestamp,

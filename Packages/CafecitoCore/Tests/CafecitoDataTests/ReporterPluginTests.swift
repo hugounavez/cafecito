@@ -68,6 +68,39 @@ struct ReporterPluginTests {
         }
     }
 
+    @Test func `a change of capture mode applies to the next event of a running tab`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            let hook = try command(for: "UserPromptSubmit")
+            let steps: [(mode: CaptureMode, prompt: String)] = [
+                (.full, "first"), (.metadataOnly, "second"), (.off, "third"), (.full, "fourth"),
+            ]
+
+            for step in steps {
+                let payload = Data(#"{"prompt":"\#(step.prompt)"}"#.utf8)
+                #expect(try run(hook, eventFile: file, in: directory, captureMode: step.mode, payload: payload) == 0)
+            }
+
+            let events = try await FileEventLog(url: file).events()
+            #expect(events.map(\.detail?.prompt) == ["first", nil, "fourth"])
+        }
+    }
+
+    @Test(arguments: [nil, "everything"])
+    func `records nothing and says why when the capture mode is unknown`(content: String?) async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            if let content {
+                try Data(content.utf8).write(to: directory.appending(path: "tab.capture"))
+            }
+
+            let status = try run(try command(for: "Stop"), eventFile: file, in: directory, captureMode: nil)
+
+            #expect(status == 1)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+        }
+    }
+
     @Test func `parallel writers do not mix lines`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
@@ -75,6 +108,7 @@ struct ReporterPluginTests {
             let payload = Data(#"{"prompt":"\#(prompt)"}"#.utf8)
             let input = directory.appending(path: "payload.json", directoryHint: .notDirectory)
             try payload.write(to: input)
+            try CaptureModeFiles().write(.full, for: file)
             let script = "for i in 1 2 3 4 5 6 7 8; do (for j in 1 2 3 4 5 6 7 8 9 10; do "
                 + "\"$CAFECITO_RECORDER\" prompt_submitted < \"$INPUT\"; done) & done; wait"
             let process = Process()
@@ -83,7 +117,6 @@ struct ReporterPluginTests {
             process.environment = [
                 ActivityFiles.environmentKey: file.path,
                 ActivityFiles.recorderEnvironmentKey: recorder.path,
-                CaptureMode.environmentKey: "full",
                 "INPUT": input.path,
             ]
             try process.run()
@@ -112,7 +145,8 @@ struct ReporterPluginTests {
 
     @Test func `fails without blocking Claude when the file cannot be written`() async throws {
         try await withTemporaryDirectory { directory in
-            let file = directory.appending(path: "missing/tab.jsonl", directoryHint: .notDirectory)
+            let file = directory.appending(path: "tab.jsonl", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
             let status = try run(try command(for: "PreToolUse"), eventFile: file, in: directory)
             #expect(status == 1)
         }
@@ -157,10 +191,14 @@ struct ReporterPluginTests {
         eventFile: URL?,
         in directory: URL,
         usesRecorder: Bool = true,
+        captureMode: CaptureMode? = .metadataOnly,
         payload: Data = Data(repeating: 0x20, count: 200_000),
     ) throws -> Int32 {
         let input = directory.appending(path: "hook-input.json", directoryHint: .notDirectory)
         try payload.write(to: input)
+        if let eventFile, let captureMode {
+            try CaptureModeFiles().write(captureMode, for: eventFile)
+        }
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", command]
