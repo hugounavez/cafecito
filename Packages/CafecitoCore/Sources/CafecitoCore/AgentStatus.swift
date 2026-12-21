@@ -1,5 +1,6 @@
 public enum AgentStatus: Sendable, Equatable {
     case noSession
+    case unknown
     case idle
     case running
     case failed
