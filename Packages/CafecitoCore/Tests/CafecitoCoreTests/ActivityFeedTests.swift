@@ -50,6 +50,19 @@ struct ActivityFeedTests {
         #expect(toolOutcomes(Array(feed.rows)) == [.failed])
     }
 
+    @Test func `only a failed tool call is marked as failed`() {
+        let rows = contents([
+            event(.toolStarted, id: "running"),
+            event(.toolFinished, id: "succeeded"),
+            event(.toolFailed, id: "failed"),
+            event(.toolFailed, id: "interrupted", isInterrupt: true),
+            event(.toolStarted, id: "abandoned", session: "s"),
+            event(.sessionEnded, session: "s"),
+            event(.notification),
+        ])
+        #expect(rows.map(\.isFailedToolCall) == [false, false, true, false, false, false, false])
+    }
+
     @Test func `a start without a tool use id gets no row`() {
         #expect(makeFeed([event(.toolStarted)]).rows.isEmpty)
     }
@@ -185,8 +198,9 @@ struct ActivityFeedTests {
         at seconds: TimeInterval = 0,
         id: String? = nil,
         session: String? = nil,
+        isInterrupt: Bool? = nil,
     ) -> ActivityEvent {
-        ActivityEvent(timestamp: date(seconds), kind: kind, sessionID: session, toolUseID: id)
+        ActivityEvent(timestamp: date(seconds), kind: kind, sessionID: session, toolUseID: id, isInterrupt: isInterrupt)
     }
 }
 

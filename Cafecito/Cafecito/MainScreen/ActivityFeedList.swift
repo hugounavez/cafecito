@@ -5,6 +5,7 @@ struct ActivityFeedList: View {
     let rows: ActivityFeed.Rows
     @Binding var selection: ActivityFeed.Row.ID?
     let isFocused: FocusState<Bool>.Binding
+    let showTerminal: () -> Void
     @State private var follow: FeedFollow
 
     init(
@@ -12,17 +13,19 @@ struct ActivityFeedList: View {
         selection: Binding<ActivityFeed.Row.ID?>,
         isFocused: FocusState<Bool>.Binding,
         follow: FeedFollow = FeedFollow(),
+        showTerminal: @escaping () -> Void,
     ) {
         self.rows = rows
         _selection = selection
         self.isFocused = isFocused
+        self.showTerminal = showTerminal
         _follow = State(initialValue: follow)
     }
 
     var body: some View {
         ScrollViewReader { proxy in
             List(rows, selection: $selection) { row in
-                FeedRowView(row: row)
+                FeedRowView(row: row, showTerminal: showTerminal)
             }
             .focused(isFocused)
             .accessibilityLabel("Activity")
