@@ -96,6 +96,63 @@ struct TabActivityTests {
         }
     }
 
+    @Test func `builds the feed from followed events`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            try appendRaw(line("session_started") + line("turn_finished"), to: url)
+            let activity = makeActivity(url)
+            activity.start()
+            try await wait { activity.feed.rows.count == 2 }
+
+            try appendRaw(line("notification"), to: url)
+            try await wait { activity.feed.rows.count == 3 }
+            #expect(activity.feed.rows.map(\.content) == [
+                .event(makeEvent(.sessionStarted, at: 1)),
+                .event(makeEvent(.turnFinished, at: 1)),
+                .event(makeEvent(.notification, at: 1)),
+            ])
+        }
+    }
+
+    @Test func `empties the feed when the data is deleted and keeps the status`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            try appendRaw("oops\n" + line("session_started"), to: url)
+            let activity = makeActivity(url)
+            activity.start()
+            try await wait { activity.feed.rows.count == 1 }
+            let oldID = activity.feed.rows.first?.id
+
+            try FileManager.default.removeItem(at: url)
+            try await wait { activity.feed.rows.isEmpty }
+            #expect(activity.skippedLinesWarning == nil)
+            #expect(activity.status == .idle)
+
+            try appendRaw(line("tool_started"), to: url)
+            try await wait { activity.status == .running }
+            try appendRaw(line("notification"), to: url)
+            try await wait { activity.feed.rows.count == 1 }
+            #expect(activity.feed.rows.first?.id != oldID)
+        }
+    }
+
+    @Test func `rebuilds the feed once when the file is replaced`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            try appendRaw("oops\n" + line("session_started"), to: url)
+            let activity = makeActivity(url)
+            activity.start()
+            try await wait { activity.feed.rows.count == 1 }
+
+            let replacement = directory.appending(path: "new.jsonl")
+            try appendRaw("oops\n" + line("session_started") + line("turn_finished"), to: replacement)
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: replacement)
+
+            try await wait { activity.feed.rows.count == 2 }
+            #expect(activity.skippedLinesWarning == "1 unreadable activity line skipped")
+        }
+    }
+
     private func line(_ kind: String) -> String {
         #"{"kind":"\#(kind)","timestamp":1}"# + "\n"
     }

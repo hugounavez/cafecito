@@ -10,6 +10,7 @@ public struct EventFilePoller: Sendable {
     private let codec: EventCodec
     private var identity: FileIdentity?
     private var offset: UInt64 = 0
+    private var owesStartOver = false
     private var splitter = JSONLineSplitter()
     let url: URL
 
@@ -30,6 +31,13 @@ public struct EventFilePoller: Sendable {
     }
 
     mutating func poll() throws -> EventBatch {
+        var batch = try read()
+        batch.startsOver = owesStartOver
+        owesStartOver = false
+        return batch
+    }
+
+    private mutating func read() throws -> EventBatch {
         guard let current = try fileIdentity() else {
             reset()
             return .empty
@@ -59,6 +67,7 @@ public struct EventFilePoller: Sendable {
     }
 
     private mutating func reset() {
+        owesStartOver = owesStartOver || identity != nil
         identity = nil
         offset = 0
         splitter.reset()
@@ -66,21 +75,15 @@ public struct EventFilePoller: Sendable {
 }
 
 public extension EventFilePoller {
-    func follow(
-        every interval: Duration = .milliseconds(200),
-        onMalformedLines: (@Sendable (Int) -> Void)? = nil,
-    ) -> AsyncThrowingStream<ActivityEvent, Error> {
+    func follow(every interval: Duration = .milliseconds(200)) -> AsyncThrowingStream<EventBatch, Error> {
         AsyncThrowingStream { continuation in
             let task = Task.detached {
                 var poller = self
                 do {
                     while true {
                         let batch = try poller.poll()
-                        if batch.malformedLineCount > 0 {
-                            onMalformedLines?(batch.malformedLineCount)
-                        }
-                        for event in batch.events {
-                            continuation.yield(event)
+                        if batch != .empty {
+                            continuation.yield(batch)
                         }
                         try await Task.sleep(for: interval)
                     }

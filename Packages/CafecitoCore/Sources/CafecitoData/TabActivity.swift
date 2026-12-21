@@ -12,6 +12,7 @@ public final class TabActivity {
     public private(set) var captureState = CaptureState.applied(.off)
     public private(set) var defaultCaptureMode: CaptureMode
     public private(set) var failure: String?
+    public private(set) var feed: ActivityFeed
     public nonisolated let id: UUID
     private let captureModeFiles: CaptureModeFiles
     private let interval: Duration
@@ -41,6 +42,7 @@ public final class TabActivity {
         captureModeFiles: CaptureModeFiles,
         defaultCaptureMode: CaptureMode,
         failure: String? = nil,
+        feed: ActivityFeed = ActivityFeed(),
         lock: TabLock? = nil,
         shellEnvironment: [String],
         interval: Duration = .milliseconds(200),
@@ -48,6 +50,7 @@ public final class TabActivity {
         self.captureModeFiles = captureModeFiles
         self.defaultCaptureMode = defaultCaptureMode
         self.failure = failure
+        self.feed = feed
         self.id = id
         self.interval = interval
         self.lock = lock
@@ -92,20 +95,26 @@ public final class TabActivity {
 
     func start() {
         guard task == nil else { return }
-        let events = poller.follow(every: interval) { [weak self] count in
-            Task { @MainActor in
-                self?.skippedLineCount += count
-            }
-        }
+        let batches = poller.follow(every: interval)
         task = Task { [weak self] in
             do {
-                for try await event in events {
+                for try await batch in batches {
                     guard let self else { return }
-                    status = status.applying(event)
+                    apply(batch)
                 }
             } catch {
                 self?.failure = "Activity stopped: \(error.localizedDescription)"
             }
         }
+    }
+
+    private func apply(_ batch: EventBatch) {
+        if batch.startsOver {
+            feed.reset()
+            skippedLineCount = 0
+        }
+        skippedLineCount += batch.malformedLineCount
+        status = batch.events.reduce(status) { $0.applying($1) }
+        feed.apply(contentsOf: batch.events)
     }
 }
