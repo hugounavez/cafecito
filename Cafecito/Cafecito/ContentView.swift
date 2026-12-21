@@ -10,6 +10,9 @@ struct ContentView: View {
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var selection: TerminalSession.ID?
     @State private var sessions: [TerminalSession] = []
+    @SceneStorage("showsActivityFeed") private var showsActivityFeed = true
+    @State private var paneSwitchRequests = 0
+    @FocusState private var isFeedFocused: Bool
 
     init(
         captureSettings: CaptureSettings,
@@ -42,11 +45,26 @@ struct ContentView: View {
                     if let message = session.activity.captureState.failureMessage {
                         CaptureFailureBanner(message: message, retry: session.activity.retryCaptureMode)
                     }
-                    TerminalPane(session: session)
-                        .id(session.id)
+                    HSplitView {
+                        TerminalPane(session: session)
+                            .id(session.id)
+                            .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                            .layoutPriority(1)
+                        if showsActivityFeed {
+                            ActivityFeedView(activity: session.activity, isFocused: $isFeedFocused)
+                                .id(session.id)
+                                .frame(minWidth: 240, idealWidth: 300, maxWidth: 480, maxHeight: .infinity)
+                        }
+                    }
                 }
                 .toolbar {
                     CaptureMenu(activity: session.activity)
+                    Toggle("Activity", systemImage: "sidebar.trailing", isOn: $showsActivityFeed)
+                        .help("Show or hide the activity pane")
+                }
+                .focusedSceneValue(\.paneSwitchRequests, $paneSwitchRequests)
+                .onChange(of: paneSwitchRequests) {
+                    switchPaneFocus(terminal: session.view)
                 }
             } else {
                 Text("Select a tab")
@@ -62,6 +80,15 @@ struct ContentView: View {
             if sessions.isEmpty {
                 addSession()
             }
+        }
+    }
+
+    private func switchPaneFocus(terminal: NSView) {
+        if terminal.window?.firstResponder === terminal {
+            showsActivityFeed = true
+            Task { isFeedFocused = true }
+        } else {
+            terminal.window?.makeFirstResponder(terminal)
         }
     }
 
