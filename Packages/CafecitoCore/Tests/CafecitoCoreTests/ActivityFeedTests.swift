@@ -34,6 +34,17 @@ struct ActivityFeedTests {
         #expect(feed.rows.last?.content == .event(event(.notification, at: 2)))
     }
 
+    @Test func `a row is found by its id until the feed starts over`() throws {
+        var feed = makeFeed([event(.sessionStarted)])
+        let id = try #require(feed.rows.first?.id)
+        #expect(feed.row(id: id) == feed.rows.first)
+
+        feed.reset()
+        feed.apply(event(.sessionStarted))
+
+        #expect(feed.row(id: id) == nil)
+    }
+
     @Test func `a result without a start still gets a row`() {
         let feed = makeFeed([event(.toolFailed, id: "a")])
         #expect(toolOutcomes(Array(feed.rows)) == [.failed])
