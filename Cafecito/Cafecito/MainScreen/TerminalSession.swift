@@ -11,12 +11,19 @@ import SwiftUI
 @Observable
 final class TerminalSession: Identifiable {
     let activity: TabActivity
+    let branch: TabBranch
     let id: UUID
     var title: String
     let view: LocalProcessTerminalView
 
-    init(title: String, fontSize: Double, activity: TabActivity) {
+    init(
+        title: String,
+        fontSize: Double,
+        activity: TabActivity,
+        branch: TabBranch,
+    ) {
         self.activity = activity
+        self.branch = branch
         id = activity.id
         self.title = title
         view = LocalProcessTerminalView(frame: .zero)
