@@ -26,7 +26,7 @@ struct EventFieldView: View {
             case .notPartOfEvent:
                 EmptyView()
             case .notReported:
-                InspectorNote(text: "Not available, Claude Code hooks do not report it")
+                InspectorNote(text: "Not reported by Claude Code for this call")
             }
         }
     }

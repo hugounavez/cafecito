@@ -68,6 +68,39 @@ struct HookRecordTests {
         #expect(detail?.paths?.first?.count == 2000)
     }
 
+    private func failure(_ error: String, tool: String = "Bash", kind: ActivityEvent.Kind = .toolFailed, mode: CaptureMode) throws -> ActivityEvent {
+        let payload = Data(#"{"tool_name":"\#(tool)","error":"\#(error)"}"#.utf8)
+        return try #require(HookRecord.make(kind: kind, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1))).event
+    }
+
+    @Test func `a failed command keeps its exit code in full mode with the error text`() throws {
+        let detail = try failure(#"Exit code 3\nsecret"#, mode: .full).detail
+
+        #expect(detail == .init(error: "Exit code 3\nsecret", exitStatus: 3))
+    }
+
+    @Test func `a failed command keeps only its exit code in metadata mode`() throws {
+        let event = try failure(#"Exit code 127\nsecret"#, mode: .metadataOnly)
+
+        #expect(event.detail == .init(exitStatus: 127))
+        let line = String(decoding: try EventCodec.standard.line(for: event), as: UTF8.self)
+        #expect(line.contains(#""exit_status":127"#))
+        #expect(!line.contains("secret"))
+    }
+
+    @Test(arguments: [CaptureMode.full, .metadataOnly])
+    func `a failure without an exit code records none`(mode: CaptureMode) throws {
+        #expect(try failure("Command timed out", mode: mode).detail?.exitStatus == nil)
+        #expect(try failure("Exit code", mode: mode).detail?.exitStatus == nil)
+        #expect(try failure("Exit code x", mode: mode).detail?.exitStatus == nil)
+        #expect(try failure("The Exit code 4 was seen", mode: mode).detail?.exitStatus == nil)
+    }
+
+    @Test func `only a failed shell command has an exit code`() throws {
+        #expect(try failure("Exit code 1", tool: "Read", mode: .metadataOnly).detail == nil)
+        #expect(try failure("Exit code 1", kind: .toolFinished, mode: .metadataOnly).detail == nil)
+    }
+
     @Test func `a field of an unexpected type drops only that field`() throws {
         let result = try record(#"{"session_id":5,"tool_name":"Bash","tool_input":"text","duration_ms":"1"}"#, mode: .full)
 
