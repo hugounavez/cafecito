@@ -126,7 +126,7 @@ struct CaptureReportTests {
         let text = try report(directory: nil)
 
         #expect(text.contains("  claude --plugin-dir <integrations/claude-code>\n"))
-        #expect(text.contains("does not contain the plugin as a folder yet"))
+        #expect(text.contains("has no plugin folder"))
     }
 
     @Test func `points claude at the plugin folder and quotes the path`() throws {
@@ -135,7 +135,16 @@ struct CaptureReportTests {
         let text = try report(directory: directory)
 
         #expect(text.contains("  claude --plugin-dir '/Applications/Cafe it'\\''s/Cafecito.app/Contents/Resources/claude-code'\n"))
-        #expect(!text.contains("does not contain the plugin"))
+        #expect(!text.contains("has no plugin folder"))
+    }
+
+    @Test func `warns that the path changes when the app runs from a build folder`() throws {
+        let built = URL(filePath: "/Users/me/Library/Developer/Xcode/DerivedData/Cafecito-abc/Build/Products/Debug/Cafecito.app/Contents/Resources/claude-code")
+        let installed = URL(filePath: "/Applications/Cafecito.app/Contents/Resources/claude-code")
+
+        #expect(try report(directory: built).contains("runs from a build folder"))
+        #expect(try !report(directory: installed).contains("runs from a build folder"))
+        #expect(try !report(directory: nil).contains("runs from a build folder"))
     }
 
     @Test func `fails with an error when the hooks file is missing or not valid`() async throws {
