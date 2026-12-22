@@ -6,6 +6,8 @@ struct CaptureSettingsView: View {
     @Bindable var settings: CaptureSettings
     @Bindable var retention: DataRetention
     @State private var isConfirmingClear = false
+    var skill = ReporterSkill()
+    @State private var skillResult: Result<String, any Error>?
 
     var body: some View {
         Form {
@@ -46,6 +48,19 @@ struct CaptureSettingsView: View {
             } footer: {
                 Text("The age counts from the last activity of a tab, and data that is already older is deleted as soon as you choose. Clear All also deletes what open tabs have recorded so far. Capture settings are not changed.")
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Button("Show Reporter Skill…") {
+                    skillResult = Result(catching: skill.text)
+                }
+            } footer: {
+                Text("The plugin includes a skill that only reports session state. Its full text is shown as shipped.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .sheet(isPresented: Binding(get: { skillResult != nil }, set: { if !$0 { skillResult = nil } })) {
+            if let skillResult {
+                ReporterSkillView(result: skillResult)
             }
         }
         .onAppear(perform: retention.reload)
