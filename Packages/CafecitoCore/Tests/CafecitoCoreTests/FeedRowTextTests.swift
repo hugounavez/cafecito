@@ -92,10 +92,45 @@ struct FeedRowTextTests {
         let stop = ActivityEvent(timestamp: date(6.2), kind: .subagentStopped, sessionID: "s", agentID: "a")
 
         #expect(text([call]).title == "Subagent: explorer")
-        #expect(text([call, start, tool]).subtitle == "Running, 1 tool call, linked by order")
-        #expect(text([call, start, tool, stop]).subtitle == "Finished in 4.2 s, 1 tool call, linked by order")
+        #expect(text([call, start, tool]).subtitle == "Running, 1 tool call, inferred")
+        #expect(text([call, start, tool, stop]).subtitle == "Finished in 4.2 s, 1 tool call, result returned, inferred")
         #expect(text([start]).title == "Subagent started, linked: no")
         #expect(text([stop]).title == "Subagent stopped, linked: no")
+    }
+
+    @Test func `a confirmed delegation has no link label and an unmatched one says so`() throws {
+        let call = ActivityEvent(timestamp: date(1), kind: .toolStarted, sessionID: "s", toolName: "Agent", toolUseID: "c")
+        let start = ActivityEvent(timestamp: date(2), kind: .subagentStarted, sessionID: "s", agentID: "a", agentType: "explorer")
+        let done = ActivityEvent(
+            timestamp: date(3), kind: .toolFinished, sessionID: "s", toolName: "Agent", toolUseID: "c", spawnedAgentID: "a",
+        )
+        let stop = ActivityEvent(timestamp: date(4), kind: .subagentStopped, sessionID: "s", agentID: "a")
+        var confirmed = ActivityFeed()
+        confirmed.apply(contentsOf: [call, start, done, stop])
+        #expect(FeedRowText(confirmed.rows[0]).subtitle == "Finished in 2.0 s, 0 tool calls, result returned")
+        var alone = ActivityFeed()
+        alone.apply(call)
+        #expect(FeedRowText(alone.rows[0]).subtitle == "Running, 0 tool calls, not linked")
+    }
+
+    @Test func `a child row names its lane and depth`() {
+        let content = ActivityFeed.Row.Content.event(ActivityEvent(timestamp: date(0), kind: .turnFinished))
+        let child = FeedRowText(content, laneDepth: 2, laneLabel: "explorer")
+        #expect(child.laneCaption == "explorer")
+        #expect(child.visibleDepth == 2)
+        #expect(child.accessibilityLabel == "Subagent lane 2, explorer, Turn finished")
+        #expect(FeedRowText(content, laneDepth: 1, laneLabel: nil).laneCaption == "Subagent")
+        #expect(FeedRowText(content, laneDepth: 1, laneLabel: "").laneCaption == "Subagent")
+    }
+
+    @Test func `a main row has no lane and deep lanes are capped`() {
+        let content = ActivityFeed.Row.Content.event(ActivityEvent(timestamp: date(0), kind: .turnFinished))
+        let main = FeedRowText(content, laneDepth: 0, laneLabel: "ignored")
+        #expect(main.laneCaption == nil)
+        #expect(main.visibleDepth == 0)
+        #expect(main.accessibilityLabel == "Turn finished")
+        #expect(FeedRowText(content, laneDepth: 9, laneLabel: "x").visibleDepth == FeedRowText.maxVisibleDepth)
+        #expect(FeedRowText(content, laneDepth: -1).visibleDepth == 0)
     }
 
     private func toolText(_ events: [ActivityEvent]) -> String? {

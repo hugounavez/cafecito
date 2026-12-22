@@ -24,6 +24,10 @@ public struct Delegation: Sendable, Equatable {
         lane?.toolCallCount ?? 0
     }
 
+    public var hasReturned: Bool {
+        lane?.outcome == .finished
+    }
+
     public var result: String? {
         lane?.result
     }
