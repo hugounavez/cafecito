@@ -86,7 +86,7 @@ struct ToolCallsTests {
     }
 
     @Test func `merging detail loses no field from either side`() {
-        let full = ActivityEvent.Detail(command: "make", error: "boom", exitStatus: 2, paths: ["/a"], prompt: "build")
+        let full = ActivityEvent.Detail(command: "make", error: "boom", exitStatus: 2, paths: ["/a"], prompt: "build", result: "done")
         #expect(Mirror(reflecting: full).children.allSatisfy { !"\($0.value)".hasPrefix("nil") })
         #expect(full.merging(nil) == full)
         #expect(full.merging(ActivityEvent.Detail()) == full)

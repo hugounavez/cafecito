@@ -40,6 +40,7 @@ extension EventInspection.Field.Name {
         case .exitStatus: "Exit status"
         case .error: "Error"
         case .prompt: "Prompt"
+        case .result: "Result"
         }
     }
 }

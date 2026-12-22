@@ -19,7 +19,10 @@ struct EventCodecTests {
             sessionID: "s1",
             toolName: "Bash",
             toolUseID: "toolu_1",
-            detail: .init(command: "ls", exitStatus: 0),
+            detail: .init(command: "ls", exitStatus: 0, result: "done"),
+            agentType: "general-purpose",
+            spawnedAgentID: "a1",
+            spawnedAgentType: "general-purpose",
         )
         let line = try EventCodec.standard.line(for: event)
         let batch = EventCodec.standard.decode([line])

@@ -78,6 +78,26 @@ struct FeedRowTextTests {
         #expect(FeedRowText(.quiet(180)).title == "No events for 3 min")
     }
 
+    @Test func `describes a delegation from its subagent`() {
+        func text(_ events: [ActivityEvent]) -> FeedRowText {
+            var feed = ActivityFeed()
+            feed.apply(contentsOf: events)
+            return FeedRowText(feed.rows[0].content)
+        }
+        let call = ActivityEvent(
+            timestamp: date(1), kind: .toolStarted, sessionID: "s", toolName: "Agent", toolUseID: "c", spawnedAgentType: "explorer",
+        )
+        let start = ActivityEvent(timestamp: date(2), kind: .subagentStarted, sessionID: "s", agentID: "a", agentType: "explorer")
+        let tool = ActivityEvent(timestamp: date(3), kind: .toolStarted, sessionID: "s", toolName: "Bash", toolUseID: "b", agentID: "a")
+        let stop = ActivityEvent(timestamp: date(6.2), kind: .subagentStopped, sessionID: "s", agentID: "a")
+
+        #expect(text([call]).title == "Subagent: explorer")
+        #expect(text([call, start, tool]).subtitle == "Running, 1 tool call, linked by order")
+        #expect(text([call, start, tool, stop]).subtitle == "Finished in 4.2 s, 1 tool call, linked by order")
+        #expect(text([start]).title == "Subagent started, linked: no")
+        #expect(text([stop]).title == "Subagent stopped, linked: no")
+    }
+
     private func toolText(_ events: [ActivityEvent]) -> String? {
         FeedRowText(.toolCall(ToolCalls.project(events).all[0])).subtitle
     }
