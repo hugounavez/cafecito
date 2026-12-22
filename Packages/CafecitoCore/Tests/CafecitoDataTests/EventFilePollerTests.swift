@@ -26,7 +26,7 @@ struct EventFilePollerFollowTests {
             try appendRaw("garbage\n" + #"{"kind":"session_started","timestamp":1}"# + "\n", to: url)
 
             var first: EventBatch?
-            for try await batch in EventFilePoller(url: url).follow(every: .milliseconds(10)) {
+            for try await batch in EventFilePoller(url: url).follow(pacer: PollPacer.fast()) {
                 first = batch
                 break
             }
@@ -41,7 +41,7 @@ struct EventFilePollerFollowTests {
             let log = FileEventLog(url: url)
             try await log.append(makeEvent(.sessionStarted, at: 1))
 
-            let stream = EventFilePoller(url: url).follow(every: .milliseconds(10))
+            let stream = EventFilePoller(url: url).follow(pacer: PollPacer.fast())
             var received: [ActivityEvent] = []
             for try await batch in stream {
                 received += batch.events

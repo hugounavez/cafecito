@@ -164,7 +164,7 @@ struct TabActivityTests {
             captureModeFiles: CaptureModeFiles(),
             defaultCaptureMode: .metadataOnly,
             shellEnvironment: [],
-            interval: .milliseconds(10),
+            pacer: PollPacer.fast(),
         )
     }
 

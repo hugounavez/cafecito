@@ -15,7 +15,7 @@ public final class TabActivity {
     public private(set) var feed: ActivityFeed
     public nonisolated let id: UUID
     private let captureModeFiles: CaptureModeFiles
-    private let interval: Duration
+    private let pacer: PollPacer
     private let lock: TabLock?
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
@@ -51,14 +51,14 @@ public final class TabActivity {
         lock: TabLock? = nil,
         recorder: URL? = nil,
         shellEnvironment: [String],
-        interval: Duration = .milliseconds(200),
+        pacer: PollPacer = PollPacer(),
     ) {
         self.captureModeFiles = captureModeFiles
         self.defaultCaptureMode = defaultCaptureMode
         self.failure = failure
         self.feed = feed
         self.id = id
-        self.interval = interval
+        self.pacer = pacer
         self.lock = lock
         self.poller = poller
         self.recorder = recorder
@@ -71,6 +71,10 @@ public final class TabActivity {
         if let onRelease {
             Task { @MainActor in onRelease() }
         }
+    }
+
+    public func setVisible(_ isVisible: Bool) {
+        pacer.setVisible(isVisible)
     }
 
     public func health(at now: Date) -> CaptureHealth {
@@ -146,7 +150,7 @@ public final class TabActivity {
 
     func start() {
         guard task == nil else { return }
-        let batches = poller.follow(every: interval)
+        let batches = poller.follow(pacer: pacer)
         task = Task { [weak self] in
             do {
                 for try await batch in batches {
