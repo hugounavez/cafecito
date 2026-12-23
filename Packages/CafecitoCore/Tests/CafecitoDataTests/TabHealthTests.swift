@@ -133,7 +133,7 @@ struct TabHealthTests {
             defaultCaptureMode: .metadataOnly,
             recorder: recorder,
             shellEnvironment: [],
-            interval: .milliseconds(10),
+            pacer: PollPacer.fast(),
         )
         activity.applyCaptureMode()
         return activity

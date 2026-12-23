@@ -1,4 +1,5 @@
 import CafecitoCore
+@testable import CafecitoData
 import Foundation
 
 final class CallLog: @unchecked Sendable {
@@ -80,4 +81,10 @@ func withTemporaryDirectory(_ body: (URL) async throws -> Void) async throws {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     try await body(directory)
+}
+
+extension PollPacer {
+    static func fast() -> PollPacer {
+        PollPacer(cadence: PollCadence(visible: .milliseconds(10), hidden: .milliseconds(10)))
+    }
 }
