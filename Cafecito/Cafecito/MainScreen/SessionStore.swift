@@ -8,6 +8,7 @@ final class SessionStore {
     struct WorktreeChoice: Identifiable {
         let id = UUID()
         let worktrees: [Worktree]
+        let currentFolder: URL
     }
 
     private(set) var sessions: [TerminalSession] = []
@@ -164,16 +165,23 @@ final class SessionStore {
                 appendFailure(notice)
                 openSession(fontSize: fontSize, directory: resolved.directory)
             case let .ask(worktrees):
-                worktreeChoice = WorktreeChoice(worktrees: worktrees)
+                worktreeChoice = WorktreeChoice(worktrees: worktrees, currentFolder: resolved.directory)
             }
         }
     }
 
     func chooseWorktree(_ worktree: Worktree, fontSize: Double) {
-        guard worktreeChoice?.worktrees.contains(worktree) == true, worktree.unavailableReason == nil else { return }
+        guard let choice = worktreeChoice, choice.worktrees.contains(worktree), worktree.unavailableReason == nil else { return }
         worktreeChoice = nil
-        let folder = URL(filePath: worktree.path, directoryHint: .isDirectory)
-        let resolved = NewTabDirectory.inCurrentFolder(of: folder)
+        let path = WorktreeStartFolder.startFolder(
+            choosing: worktree.path,
+            currentFolder: choice.currentFolder.path,
+            worktreePaths: choice.worktrees.map(\.path),
+        )
+        var resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: path, directoryHint: .isDirectory))
+        if resolved.failure != nil, path != worktree.path {
+            resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: worktree.path, directoryHint: .isDirectory))
+        }
         appendFailure(resolved.failure?.errorDescription)
         openSession(fontSize: fontSize, directory: resolved.directory)
     }

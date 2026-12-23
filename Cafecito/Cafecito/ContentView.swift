@@ -107,6 +107,7 @@ struct ContentView: View {
         )) { choice in
             WorktreePickerSheet(
                 worktrees: choice.worktrees,
+                currentFolder: choice.currentFolder,
                 onChoose: { store.chooseWorktree($0, fontSize: fontSize) },
                 onCancel: store.cancelWorktreeChoice,
             )
