@@ -69,6 +69,7 @@ public extension TabFile.Kind {
         switch self {
         case .capture: "The capture mode chosen for the tab."
         case .events: "Every event recorded for the tab, with the fields listed above."
+        case .failure: "Records the most recent hook event write failure."
         case .lock: "Marks the tab as open, so its files are not deleted while it is in use."
         }
     }

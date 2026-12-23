@@ -123,6 +123,19 @@ struct TabHealthTests {
         #expect(!ProcessTree.hasDescendant(named: "sleep", below: 0))
     }
 
+    @Test func `reports a hook failure until its file disappears`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let file = activity.eventFile.deletingPathExtension().appendingPathExtension("failure")
+            try Data("  disk full  \nignored".utf8).write(to: file)
+            #expect(activity.health(at: start).visibleReasons == [.hookWriteFailed("disk full")])
+            try FileManager.default.removeItem(at: file)
+            #expect(activity.health(at: start).visibleReasons.isEmpty)
+            activity.notePython(available: false)
+            #expect(activity.health(at: start).visibleReasons == [.pythonMissing])
+        }
+    }
+
     private func makeActivity(in directory: URL, recorder: URL?) -> TabActivity {
         let file = directory.appending(path: "tab.jsonl")
         FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])

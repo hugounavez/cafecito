@@ -145,6 +145,16 @@ final class SessionStore {
             directory: directory,
             shellEnvironment: launch.environment,
         )
+        if session.isWrapped {
+            Task { [weak activity = session.activity] in
+                let environmentPath = ProcessInfo.processInfo.environment["PATH"] ?? ""
+                let path = await LoginShellPath().path(
+                    shell: TerminalSession.shell,
+                    fallback: environmentPath.isEmpty ? "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" : environmentPath,
+                )
+                activity?.notePython(available: PythonLocator().isAvailable(path: path))
+            }
+        }
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }
         let tab = session.id

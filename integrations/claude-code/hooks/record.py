@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -147,7 +148,21 @@ def main():
         append_event(path, event)
     except OSError as error:
         report(f"cannot write the event: {error}")
+        try:
+            failure = Path(path).with_suffix(".failure")
+            detail = " ".join(str(error).splitlines())[:300]
+            line = f"{datetime.now(timezone.utc).isoformat()} {detail}\n"
+            fd = os.open(failure, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", errors="backslashreplace") as stream:
+                os.fchmod(stream.fileno(), 0o600)
+                stream.write(line)
+        except (OSError, ValueError):
+            pass
         return 1
+    try:
+        Path(path).with_suffix(".failure").unlink()
+    except (OSError, ValueError):
+        pass
     return 0
 
 

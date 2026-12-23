@@ -240,6 +240,36 @@ struct PythonHookRecorderTests {
         }
     }
 
+    @Test func `a failed append writes a private failure record and a successful append clears it`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let failure = eventFile.deletingPathExtension().appendingPathExtension("failure")
+            try FileManager.default.createDirectory(at: eventFile, withIntermediateDirectories: false)
+            let result = try run("session_started", eventFile: eventFile)
+            #expect(result.status == 1)
+            #expect(result.stderr.contains("cannot write"))
+            let detail = try String(contentsOf: failure, encoding: .utf8)
+            #expect(detail.split(whereSeparator: \.isNewline).count == 1)
+            #expect(detail.contains("Is a directory"))
+            let attributes = try FileManager.default.attributesOfItem(atPath: failure.path)
+            #expect(attributes[.posixPermissions] as? Int == 0o600)
+            try FileManager.default.removeItem(at: eventFile)
+            try run("session_started", eventFile: eventFile).expectSuccess()
+            #expect(!FileManager.default.fileExists(atPath: failure.path))
+        }
+    }
+
+    @Test func `a failure record path that is a named pipe does not block the hook`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let failure = eventFile.deletingPathExtension().appendingPathExtension("failure")
+            try FileManager.default.createDirectory(at: eventFile, withIntermediateDirectories: false)
+            #expect(mkfifo(failure.path, 0o600) == 0)
+            let result = try run("session_started", eventFile: eventFile)
+            #expect(result.status == 1)
+        }
+    }
+
     @Test func `unset event file records nothing`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
