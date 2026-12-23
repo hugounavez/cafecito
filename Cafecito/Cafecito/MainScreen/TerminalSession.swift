@@ -44,4 +44,10 @@ final class TerminalSession: Identifiable {
             currentDirectory: directory.path,
         )
     }
+
+    func shutdown() {
+        view.process.terminate()
+        branch.stop()
+        activity.stop()
+    }
 }

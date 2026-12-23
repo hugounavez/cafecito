@@ -44,3 +44,45 @@ struct TabSelectionTests {
         #expect(!tabs.isSelected(1))
     }
 }
+
+@Suite("TabSelection removal")
+struct TabSelectionRemovalTests {
+    @Test func `removing the selected tab selects the one that takes its place`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.selected = 2
+        tabs.remove(2)
+        #expect(tabs.selected == 3)
+        #expect(tabs.count == 2)
+    }
+
+    @Test func `removing the last tab selects the previous one`() {
+        var tabs = TabSelection<Int>()
+        [1, 2].forEach { tabs.add($0) }
+        tabs.remove(2)
+        #expect(tabs.selected == 1)
+    }
+
+    @Test func `removing another tab keeps the selection`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.remove(1)
+        #expect(tabs.selected == 3)
+    }
+
+    @Test func `removing the only tab leaves nothing selected`() {
+        var tabs = TabSelection<Int>()
+        tabs.add(1)
+        tabs.remove(1)
+        #expect(tabs.selected == nil)
+        #expect(tabs.count == 0)
+    }
+
+    @Test func `removing an unknown tab changes nothing`() {
+        var tabs = TabSelection<Int>()
+        tabs.add(1)
+        tabs.remove(9)
+        #expect(tabs.selected == 1)
+        #expect(tabs.count == 1)
+    }
+}

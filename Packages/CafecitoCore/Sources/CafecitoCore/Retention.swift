@@ -61,6 +61,7 @@ public struct TabFile: Hashable, Sendable {
 public enum DeletionRule: Equatable, Sendable {
     case everything
     case idle(atLeast: TimeInterval)
+    case closedTab
 }
 
 public extension DeletionRule {
@@ -72,6 +73,7 @@ public extension DeletionRule {
     ) -> [TabFile.Kind] {
         let selected: Set<TabFile.Kind> = switch self {
         case .everything: isLive ? present.intersection([.events]) : present
+        case .closedTab: isLive ? [] : present
         case let .idle(age): !isLive && now.timeIntervalSince(lastModified) >= age ? present : []
         }
         return TabFile.Kind.allCases.filter(selected.contains)

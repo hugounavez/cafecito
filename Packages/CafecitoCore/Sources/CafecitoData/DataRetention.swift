@@ -46,6 +46,11 @@ public final class DataRetention {
         delete(.everything)
     }
 
+    public func deleteClosedTab(_ tab: UUID) {
+        guard period != .never else { return }
+        delete(.closedTab, onlyTab: tab)
+    }
+
     func deleteExpired() {
         reload()
         guard let age = period.maximumAge else { return }
@@ -73,9 +78,9 @@ public final class DataRetention {
         }
     }
 
-    private func delete(_ rule: DeletionRule) {
+    private func delete(_ rule: DeletionRule, onlyTab tab: UUID? = nil) {
         do {
-            let failures = try directory.delete(rule, now: timeSource.now())
+            let failures = try directory.delete(rule, onlyTab: tab, now: timeSource.now())
             if let first = failures.first {
                 failure = "Could not delete all data. Problems: \(failures.count). First: \(first)"
             }

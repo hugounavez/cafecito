@@ -6,7 +6,7 @@ struct EventDirectory {
     let url: URL
     let fileManager: FileManager
 
-    func delete(_ rule: DeletionRule, now: Date) throws -> [String] {
+    func delete(_ rule: DeletionRule, onlyTab only: UUID? = nil, now: Date) throws -> [String] {
         let directory = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard directory >= 0 else {
             if errno == ENOENT { return [] }
@@ -17,7 +17,7 @@ struct EventDirectory {
         var tabs: [UUID: [TabFile.Kind: Date]] = [:]
         var failures: [String] = []
         for name in try fileManager.contentsOfDirectory(atPath: url.path) {
-            guard let file = TabFile(name: name) else { continue }
+            guard let file = TabFile(name: name), only == nil || file.tab == only else { continue }
             var info = stat()
             guard fstatat(directory, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
                 if errno != ENOENT {

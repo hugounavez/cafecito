@@ -137,6 +137,58 @@ struct DataRetentionTests {
         }
     }
 
+    @Test func `closing a tab keeps its data while retention is never`() async throws {
+        try await withTemporaryDirectory { directory in
+            let names = try makeClosedTab(in: directory)
+            let retention = DataRetention(directory: directory, defaults: defaults)
+
+            retention.deleteClosedTab(try #require(UUID(uuidString: String(names[0].prefix(36)))))
+
+            #expect(try self.names(in: directory) == names)
+        }
+    }
+
+    @Test func `closing a tab deletes only that tab once a period is chosen`() async throws {
+        try await withTemporaryDirectory { directory in
+            let closed = try makeClosedTab(in: directory)
+            let other = try makeClosedTab(in: directory)
+            let retention = DataRetention(directory: directory, defaults: defaults)
+            retention.selectedPeriod = .oneWeek
+
+            retention.deleteClosedTab(try #require(UUID(uuidString: String(closed[0].prefix(36)))))
+
+            #expect(try names(in: directory) == other)
+            #expect(retention.failure == nil)
+        }
+    }
+
+    @Test func `a stopped tab can be deleted right away`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = makeOpenTab(in: directory)
+            let retention = DataRetention(directory: directory, defaults: defaults)
+            retention.selectedPeriod = .oneDay
+            activity.stop()
+
+            retention.deleteClosedTab(activity.id)
+
+            let remaining = try names(in: directory)
+            #expect(remaining.isEmpty)
+        }
+    }
+
+    @Test func `a tab that is still open is not deleted`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = makeOpenTab(in: directory)
+            let retention = DataRetention(directory: directory, defaults: defaults)
+            retention.selectedPeriod = .oneDay
+
+            retention.deleteClosedTab(activity.id)
+
+            let remaining = try names(in: directory)
+            #expect(remaining == ["\(activity.id).capture", "\(activity.id).jsonl", "\(activity.id).lock"])
+        }
+    }
+
     @Test func `other files, folders and links are left alone`() async throws {
         try await withTemporaryDirectory { root in
             let directory = root.appending(path: "Events", directoryHint: .isDirectory)
