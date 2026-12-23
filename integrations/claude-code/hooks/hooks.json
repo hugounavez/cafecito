@@ -64,6 +64,20 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" subagent_started", "timeout": 5 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "[ -z \"$CAFECITO_RECORDER\" ] || \"$CAFECITO_RECORDER\" subagent_stopped", "timeout": 5 }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

@@ -8,6 +8,8 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case promptSubmitted
         case sessionEnded
         case sessionStarted
+        case subagentStarted
+        case subagentStopped
         case toolFailed
         case toolFinished
         case toolStarted
@@ -23,13 +25,22 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         public let exitStatus: Int?
         public let paths: [String]?
         public let prompt: String?
+        public let result: String?
 
-        public init(command: String? = nil, error: String? = nil, exitStatus: Int? = nil, paths: [String]? = nil, prompt: String? = nil) {
+        public init(
+            command: String? = nil,
+            error: String? = nil,
+            exitStatus: Int? = nil,
+            paths: [String]? = nil,
+            prompt: String? = nil,
+            result: String? = nil,
+        ) {
             self.command = command
             self.error = error
             self.exitStatus = exitStatus
             self.paths = paths
             self.prompt = prompt
+            self.result = result
         }
 
         func merging(_ newer: Detail?) -> Detail {
@@ -39,6 +50,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
                 exitStatus: newer?.exitStatus ?? exitStatus,
                 paths: newer?.paths ?? paths,
                 prompt: newer?.prompt ?? prompt,
+                result: newer?.result ?? result,
             )
         }
 
@@ -48,8 +60,11 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
             case exitStatus = "exit_status"
             case paths
             case prompt
+            case result
         }
     }
+
+    public static let agentToolName = "Agent"
 
     public let timestamp: Date
     public let kind: Kind
@@ -61,6 +76,9 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     public let durationMS: Int?
     public let isInterrupt: Bool?
     public let notificationType: String?
+    public let agentType: String?
+    public let spawnedAgentID: String?
+    public let spawnedAgentType: String?
     private let captureModeName: String?
 
     var recordedCaptureMode: CaptureMode? {
@@ -78,6 +96,9 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         durationMS: Int? = nil,
         isInterrupt: Bool? = nil,
         notificationType: String? = nil,
+        agentType: String? = nil,
+        spawnedAgentID: String? = nil,
+        spawnedAgentType: String? = nil,
         captureMode: CaptureMode? = nil,
     ) {
         self.timestamp = timestamp
@@ -90,6 +111,9 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         self.durationMS = durationMS
         self.isInterrupt = isInterrupt
         self.notificationType = notificationType
+        self.agentType = agentType
+        self.spawnedAgentID = spawnedAgentID
+        self.spawnedAgentType = spawnedAgentType
         captureModeName = captureMode?.rawValue
     }
 
@@ -104,6 +128,9 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case durationMS = "duration_ms"
         case isInterrupt = "is_interrupt"
         case notificationType = "notification_type"
+        case agentType = "agent_type"
+        case spawnedAgentID = "spawned_agent_id"
+        case spawnedAgentType = "spawned_agent_type"
         case captureModeName = "capture_mode"
     }
 }
@@ -111,7 +138,8 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
 extension ActivityEvent.Kind: Codable {
     private static let known: [ActivityEvent.Kind] = [
         .compactionStarted, .notification, .permissionRequested, .promptSubmitted, .sessionEnded,
-        .sessionStarted, .toolFailed, .toolFinished, .toolStarted, .turnFinished,
+        .sessionStarted, .subagentStarted, .subagentStopped, .toolFailed, .toolFinished, .toolStarted,
+        .turnFinished,
     ]
 
     public init(name: String) {
@@ -136,6 +164,8 @@ extension ActivityEvent.Kind: Codable {
         case .promptSubmitted: "prompt_submitted"
         case .sessionEnded: "session_ended"
         case .sessionStarted: "session_started"
+        case .subagentStarted: "subagent_started"
+        case .subagentStopped: "subagent_stopped"
         case .toolFailed: "tool_failed"
         case .toolFinished: "tool_finished"
         case .toolStarted: "tool_started"

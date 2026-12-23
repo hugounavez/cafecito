@@ -7,13 +7,17 @@ public struct FeedRowText: Sendable, Equatable {
         switch content {
         case let .event(event): Self.title(of: event)
         case let .toolCall(call): call.toolName ?? "Unknown tool"
+        case let .delegation(delegation): delegation.agentType.map { "Subagent: \($0)" } ?? "Subagent"
         case let .quiet(duration): Self.quiet(duration)
         }
     }
 
     public var subtitle: String? {
-        guard case let .toolCall(call) = content else { return nil }
-        return Self.summary(of: call)
+        switch content {
+        case let .toolCall(call): Self.summary(of: call)
+        case let .delegation(delegation): Self.summary(of: delegation)
+        case .event, .quiet: nil
+        }
     }
 
     public init(_ content: ActivityFeed.Row.Content) {
@@ -45,6 +49,8 @@ public struct FeedRowText: Sendable, Equatable {
         case .promptSubmitted: "Prompt submitted"
         case .sessionEnded: "Session ended"
         case .sessionStarted: "Session started"
+        case .subagentStarted: "Subagent started, linked: no"
+        case .subagentStopped: "Subagent stopped, linked: no"
         case .toolFailed: "Tool failed"
         case .toolFinished: "Tool finished"
         case .toolStarted: "Tool started"
@@ -68,6 +74,24 @@ public struct FeedRowText: Sendable, Equatable {
         }
         guard let seconds = seconds(of: call) else { return outcome }
         return "\(outcome) in \(duration(seconds))"
+    }
+
+    private static func summary(of delegation: Delegation) -> String {
+        let status = switch delegation.status {
+        case .running: "Running"
+        case .finished: "Finished"
+        case .failed: "Failed"
+        case .interrupted: "Interrupted"
+        case .noResult: "No result"
+        }
+        let count = delegation.toolCallCount
+        let link = switch delegation.link {
+        case .confirmed: "linked by agent id"
+        case .inferred: "linked by order"
+        case .unlinked: "not linked"
+        }
+        let first = delegation.seconds.map { "\(status) in \(duration($0))" } ?? status
+        return [first, count == 1 ? "1 tool call" : "\(count) tool calls", link].joined(separator: ", ")
     }
 
     private static func seconds(of call: ToolCall) -> TimeInterval? {

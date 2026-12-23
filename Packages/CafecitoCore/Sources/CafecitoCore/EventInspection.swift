@@ -8,6 +8,7 @@ public struct EventInspection: Sendable, Equatable {
             case exitStatus
             case error
             case prompt
+            case result
         }
 
         public enum Value: Sendable, Equatable {
@@ -30,6 +31,7 @@ public struct EventInspection: Sendable, Equatable {
         var applicable: Set<Field.Name> = []
         var inputCaptureMode: CaptureMode?
         var resultCaptureMode: CaptureMode?
+        var agentResultCaptureMode: CaptureMode?
     }
 
     private static let toolsWithoutCommand: Set<String> = ["Edit", "NotebookEdit", "Read", "Write"]
@@ -56,6 +58,9 @@ public struct EventInspection: Sendable, Equatable {
         case let .toolCall(call):
             date = call.firstSeenAt
             source = Self.source(of: call)
+        case let .delegation(delegation):
+            date = delegation.call.firstSeenAt
+            source = Self.source(of: delegation)
         case .quiet:
             return nil
         }
@@ -67,14 +72,34 @@ public struct EventInspection: Sendable, Equatable {
         let applicable: Set<Field.Name> = switch event.kind {
         case .promptSubmitted: [.prompt]
         case .permissionRequested: inputs(of: event.toolName)
-        case .compactionStarted, .notification, .sessionEnded, .sessionStarted, .toolFailed, .toolFinished,
-             .toolStarted, .turnFinished, .unknown: []
+        case .subagentStopped: [.result]
+        case .compactionStarted, .notification, .sessionEnded, .sessionStarted, .subagentStarted, .toolFailed,
+             .toolFinished, .toolStarted, .turnFinished, .unknown: []
         }
         return Source(
             detail: event.detail,
             applicable: applicable,
             inputCaptureMode: event.recordedCaptureMode,
             resultCaptureMode: event.recordedCaptureMode,
+            agentResultCaptureMode: event.recordedCaptureMode,
+        )
+    }
+
+    private static func source(of delegation: Delegation) -> Source {
+        let call = delegation.call
+        var applicable: Set<Field.Name> = [.prompt]
+        if delegation.lane?.stoppedAt != nil {
+            applicable.insert(.result)
+        }
+        if call.outcome == .failed || call.outcome == .interrupted {
+            applicable.insert(.error)
+        }
+        return Source(
+            detail: ActivityEvent.Detail(error: call.detail?.error, prompt: call.detail?.prompt, result: delegation.result),
+            applicable: applicable,
+            inputCaptureMode: call.inputCaptureMode,
+            resultCaptureMode: call.resultCaptureMode,
+            agentResultCaptureMode: delegation.lane?.resultCaptureMode,
         )
     }
 
@@ -109,6 +134,7 @@ public struct EventInspection: Sendable, Equatable {
         case .exitStatus: [source.detail?.exitStatus.map(String.init)]
         case .error: [source.detail?.error]
         case .prompt: [source.detail?.prompt]
+        case .result: [source.detail?.result]
         }
         let texts = found.compactMap(\.self)
         if !texts.isEmpty {
@@ -119,7 +145,12 @@ public struct EventInspection: Sendable, Equatable {
         }
         guard source.applicable.contains(name) else { return .notPartOfEvent }
         if name == .exitStatus { return .notReported }
-        return switch name == .error ? source.resultCaptureMode : source.inputCaptureMode {
+        let mode = switch name {
+        case .error: source.resultCaptureMode
+        case .result: source.agentResultCaptureMode
+        case .command, .paths, .exitStatus, .prompt: source.inputCaptureMode
+        }
+        return switch mode {
         case .full: .noneRecorded
         case .metadataOnly, .off: .notCaptured
         case nil: .unknownCapture

@@ -38,13 +38,24 @@ struct FeedRowView: View {
     }
 
     private var color: Color {
-        guard case let .toolCall(call) = row.content else { return .secondary }
-        return switch call.outcome {
-        case .running: .blue
-        case .succeeded: .green
-        case .failed: .red
-        case .interrupted: .orange
-        case .noResult: .secondary
+        switch row.content {
+        case let .toolCall(call):
+            switch call.outcome {
+            case .running: .blue
+            case .succeeded: .green
+            case .failed: .red
+            case .interrupted: .orange
+            case .noResult: .secondary
+            }
+        case let .delegation(delegation):
+            switch delegation.status {
+            case .running: .blue
+            case .finished: .green
+            case .failed: .red
+            case .interrupted: .orange
+            case .noResult: .secondary
+            }
+        case .event, .quiet: .secondary
         }
     }
 
@@ -52,6 +63,7 @@ struct FeedRowView: View {
         switch row.content {
         case let .event(event): event.timestamp
         case let .toolCall(call): call.firstSeenAt
+        case let .delegation(delegation): delegation.call.firstSeenAt
         case .quiet: nil
         }
     }
@@ -60,6 +72,7 @@ struct FeedRowView: View {
         switch row.content {
         case let .event(event): symbol(for: event.kind)
         case let .toolCall(call): symbol(for: call.outcome)
+        case let .delegation(delegation): symbol(for: delegation.status)
         case .quiet: "moon.zzz"
         }
     }
@@ -72,9 +85,20 @@ struct FeedRowView: View {
         case .promptSubmitted: "text.bubble"
         case .sessionEnded: "stop.circle"
         case .sessionStarted: "play.circle"
+        case .subagentStarted, .subagentStopped: "person.2"
         case .toolFailed, .toolFinished, .toolStarted: "wrench.and.screwdriver"
         case .turnFinished: "flag.checkered"
         case .unknown: "questionmark.circle"
+        }
+    }
+
+    private func symbol(for status: Delegation.Status) -> String {
+        switch status {
+        case .running: "play.circle.fill"
+        case .finished: "checkmark.circle.fill"
+        case .failed: "xmark.circle.fill"
+        case .interrupted: "pause.circle.fill"
+        case .noResult: "questionmark.circle"
         }
     }
 

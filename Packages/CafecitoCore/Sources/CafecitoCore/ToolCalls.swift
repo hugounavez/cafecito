@@ -18,6 +18,8 @@ public struct ToolCall: Sendable, Equatable {
     public fileprivate(set) var resolvedAt: Date?
     public fileprivate(set) var durationMS: Int?
     public fileprivate(set) var detail: ActivityEvent.Detail?
+    public fileprivate(set) var spawnedAgentID: String?
+    public fileprivate(set) var spawnedAgentType: String?
     public fileprivate(set) var inputCaptureMode: CaptureMode?
     public fileprivate(set) var resultCaptureMode: CaptureMode?
 }
@@ -44,7 +46,8 @@ public struct ToolCalls: Sendable, Equatable {
         case .toolFailed: resolve(event, as: event.isInterrupt == true ? .interrupted : .failed)
         case .turnFinished: abandonRunning { $0.sessionID == event.sessionID && $0.agentID == nil }
         case .sessionEnded: abandonRunning { $0.sessionID == event.sessionID }
-        case .compactionStarted, .notification, .permissionRequested, .promptSubmitted, .sessionStarted, .unknown: break
+        case .compactionStarted, .notification, .permissionRequested, .promptSubmitted, .sessionStarted, .subagentStarted, .subagentStopped,
+             .unknown: break
         }
     }
 
@@ -65,6 +68,8 @@ public struct ToolCalls: Sendable, Equatable {
         all[index].toolName = event.toolName ?? all[index].toolName
         all[index].durationMS = event.durationMS ?? all[index].durationMS
         all[index].detail = all[index].detail?.merging(event.detail) ?? event.detail
+        all[index].spawnedAgentID = event.spawnedAgentID ?? all[index].spawnedAgentID
+        all[index].spawnedAgentType = event.spawnedAgentType ?? all[index].spawnedAgentType
         all[index].inputCaptureMode = Self.combined(all[index].inputCaptureMode, event.recordedCaptureMode)
         all[index].resultCaptureMode = event.recordedCaptureMode
     }
@@ -83,6 +88,8 @@ public struct ToolCalls: Sendable, Equatable {
             resolvedAt: outcome == .running ? nil : event.timestamp,
             durationMS: event.durationMS,
             detail: event.detail,
+            spawnedAgentID: event.spawnedAgentID,
+            spawnedAgentType: event.spawnedAgentType,
             inputCaptureMode: event.recordedCaptureMode,
             resultCaptureMode: outcome == .running ? nil : event.recordedCaptureMode,
         ))

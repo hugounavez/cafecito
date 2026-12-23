@@ -86,6 +86,61 @@ struct HookRecordTests {
         #expect(result.event == ActivityEvent(timestamp: Date(timeIntervalSince1970: 1), kind: .toolFailed, captureMode: .full))
     }
 
+    private static let agentPayload = """
+    {"session_id":"s1","tool_name":"Agent","tool_use_id":"t1","agent_type":"general-purpose",
+    "last_assistant_message":"secret result",
+    "tool_response":{"agentId":"a9","content":"secret content","totalTokens":5},
+    "tool_input":{"prompt":"secret instruction","subagent_type":"explorer","description":"secret"}}
+    """
+
+    @Test func `an agent call keeps the link fields in every mode and the instruction in full mode`() throws {
+        let metadata = try record(Self.agentPayload, mode: .metadataOnly).event
+        #expect(metadata.spawnedAgentID == "a9")
+        #expect(metadata.spawnedAgentType == "explorer")
+        #expect(metadata.agentType == "general-purpose")
+        #expect(metadata.detail == nil)
+        let line = String(decoding: try EventCodec.standard.line(for: metadata), as: UTF8.self)
+        #expect(!line.contains("secret"))
+
+        let full = try record(Self.agentPayload, mode: .full).event
+        #expect(full.detail == .init(prompt: "secret instruction"))
+        #expect(!String(decoding: try EventCodec.standard.line(for: full), as: UTF8.self).contains("secret content"))
+    }
+
+    @Test func `only an agent call fills the spawned fields`() throws {
+        let payload = #"{"tool_name":"Bash","tool_response":{"agentId":"a9"},"tool_input":{"subagent_type":"x","prompt":"p"}}"#
+        let event = try record(payload, mode: .full).event
+
+        #expect(event.spawnedAgentID == nil)
+        #expect(event.spawnedAgentType == nil)
+        #expect(event.detail == nil)
+    }
+
+    @Test func `a tool response that is not an object drops only the link`() throws {
+        let event = try record(#"{"tool_name":"Agent","tool_response":"text","tool_input":{"subagent_type":"x"}}"#, mode: .full).event
+
+        #expect(event.spawnedAgentID == nil)
+        #expect(event.spawnedAgentType == "x")
+    }
+
+    @Test func `the result of a subagent is kept only for its stop, in full mode`() throws {
+        let payload = Data(Self.agentPayload.utf8)
+        let make = { (kind: ActivityEvent.Kind, mode: CaptureMode) in
+            HookRecord.make(kind: kind, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1))?.event
+        }
+
+        #expect(make(.subagentStopped, .full)?.detail?.result == "secret result")
+        #expect(make(.subagentStopped, .metadataOnly)?.detail == nil)
+        #expect(make(.turnFinished, .full)?.detail?.result == nil)
+    }
+
+    @Test func `the result is cut like other text`() throws {
+        let long = String(repeating: "x", count: 3000)
+        let payload = Data(#"{"last_assistant_message":"\#(long)"}"#.utf8)
+        let record = HookRecord.make(kind: .subagentStopped, payload: payload, captureMode: .full, timestamp: Date(timeIntervalSince1970: 1))
+        #expect(record?.event.detail?.result?.count == 2000)
+    }
+
     @Test func `off records nothing`() {
         #expect(make(Self.payload, mode: .off) == nil)
     }
