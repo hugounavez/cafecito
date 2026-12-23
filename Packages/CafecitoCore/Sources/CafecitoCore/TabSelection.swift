@@ -1,3 +1,5 @@
+import Foundation
+
 public struct TabSelection<ID: Hashable & Sendable>: Sendable, Equatable {
     private var ids: [ID] = []
     public var selected: ID?
@@ -22,6 +24,10 @@ public struct TabSelection<ID: Hashable & Sendable>: Sendable, Equatable {
         ids.remove(at: index)
         guard selected == id else { return }
         selected = ids.indices.contains(index) ? ids[index] : ids.last
+    }
+
+    public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        ids = ids.moved(fromOffsets: source, toOffset: destination)
     }
 
     public func isSelected(_ id: ID) -> Bool {

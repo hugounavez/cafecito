@@ -45,6 +45,41 @@ struct TabSelectionTests {
     }
 }
 
+@Suite("TabSelection move")
+struct TabSelectionMoveTests {
+    @Test func `moving the selected tab keeps it selected`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.move(fromOffsets: [2], toOffset: 0)
+        #expect(tabs.selected == 3)
+    }
+
+    @Test func `moving another tab keeps the selection`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.selected = 2
+        tabs.move(fromOffsets: [0], toOffset: 3)
+        #expect(tabs.selected == 2)
+    }
+
+    @Test func `moving tabs keeps the count and next title`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.move(fromOffsets: [0], toOffset: 3)
+        #expect(tabs.count == 3)
+        #expect(tabs.nextTitle == "tab 4")
+    }
+
+    @Test func `removing the selected tab after a move selects its new neighbour`() {
+        var tabs = TabSelection<Int>()
+        [1, 2, 3].forEach { tabs.add($0) }
+        tabs.selected = 2
+        tabs.move(fromOffsets: [1], toOffset: 0)
+        tabs.remove(2)
+        #expect(tabs.selected == 1)
+    }
+}
+
 @Suite("TabSelection removal")
 struct TabSelectionRemovalTests {
     @Test func `removing the selected tab selects the one that takes its place`() {

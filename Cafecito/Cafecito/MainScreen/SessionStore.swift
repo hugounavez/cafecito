@@ -47,6 +47,11 @@ final class SessionStore {
         sessions.first { tabs.isSelected($0.id) }
     }
 
+    func moveSessions(fromOffsets source: IndexSet, toOffset destination: Int) {
+        sessions = sessions.moved(fromOffsets: source, toOffset: destination)
+        tabs.move(fromOffsets: source, toOffset: destination)
+    }
+
     func requestClose(_ session: TerminalSession) {
         guard pendingClose == nil, sessions.contains(where: { $0.id == session.id }) else { return }
         if hasRunningChild(session) {

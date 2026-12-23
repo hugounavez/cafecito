@@ -28,11 +28,11 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(
-                store.sessions,
-                selection: $store.selection,
-            ) { session in
-                SessionRow(session: session) { store.requestClose(session) }
+            List(selection: $store.selection) {
+                ForEach(store.sessions) { session in
+                    SessionRow(session: session) { store.requestClose(session) }
+                }
+                .onMove { store.moveSessions(fromOffsets: $0, toOffset: $1) }
             }
             .toolbar {
                 Button(
