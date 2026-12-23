@@ -37,6 +37,12 @@ struct AttentionPolicyTests {
         #expect(reason([event(.toolFailed, at: 1, interrupt: false)]) == .toolFailed)
     }
 
+    @Test func `a tool that failed inside a subagent does not notify`() {
+        let failed = ActivityEvent(timestamp: Date(timeIntervalSince1970: 1), kind: .toolFailed, agentID: "s1")
+        #expect(reason([failed]) == nil)
+        #expect(reason([event(.subagentStarted, at: 1), event(.subagentStopped, at: 1)]) == nil)
+    }
+
     @Test func `events from before the tab started are never notified`() {
         #expect(reason([event(.turnFinished, at: -1)]) == nil)
     }

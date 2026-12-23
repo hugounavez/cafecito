@@ -70,14 +70,15 @@ struct CaptureReportTests {
 
     @Test func `the fields it lists are the fields the recorder writes in each mode`() throws {
         let payload = Data("""
-        {"session_id":"s","tool_name":"Bash","tool_use_id":"t","agent_id":"a","duration_ms":3,
-        "is_interrupt":true,"notification_type":"n","prompt":"p","error":"e",
-        "tool_input":{"command":"c","file_path":"f"}}
+        {"session_id":"s","tool_name":"Agent","tool_use_id":"t","agent_id":"a","agent_type":"g","duration_ms":3,
+        "is_interrupt":true,"notification_type":"n","prompt":"p","error":"e","last_assistant_message":"r",
+        "tool_response":{"agentId":"sa"},
+        "tool_input":{"command":"c","file_path":"f","subagent_type":"g"}}
         """.utf8)
 
         for mode in CaptureMode.allCases where mode != .off {
             let record = try #require(HookRecord.make(
-                kind: .toolFailed, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1),
+                kind: .subagentStopped, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1),
             ))
             let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
             let detail = object["detail"] as? [String: Any] ?? [:]

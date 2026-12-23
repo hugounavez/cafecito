@@ -59,6 +59,22 @@ struct AgentStatusTests {
         #expect(status.applying(event) == status)
     }
 
+    @Test func `events of a subagent never change the status of the tab`() {
+        let kinds: [ActivityEvent.Kind] = [.toolStarted, .toolFailed, .toolFinished, .turnFinished, .subagentStarted, .subagentStopped]
+        for kind in kinds {
+            let event = ActivityEvent(timestamp: Date(timeIntervalSince1970: 0), kind: kind, agentID: "s1")
+            #expect(AgentStatus.idle.applying(event) == .idle)
+            #expect(AgentStatus.running.applying(event) == .running)
+        }
+    }
+
+    @Test func `subagent events carry no status of their own`() {
+        for kind in [ActivityEvent.Kind.subagentStarted, .subagentStopped] {
+            let event = ActivityEvent(timestamp: Date(timeIntervalSince1970: 0), kind: kind)
+            #expect(AgentStatus.running.applying(event) == .running)
+        }
+    }
+
     private func events(_ kinds: ActivityEvent.Kind...) -> [ActivityEvent] {
         kinds.enumerated().map { index, kind in
             ActivityEvent(timestamp: Date(timeIntervalSince1970: TimeInterval(index)), kind: kind)

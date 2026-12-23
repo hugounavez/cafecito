@@ -80,8 +80,9 @@ public struct AttentionPolicy: Sendable {
         case .permissionRequested: .permissionRequested
         case .notification: notificationReason(event.notificationType)
         case .turnFinished: .turnFinished
-        case .toolFailed: event.isInterrupt == true ? nil : .toolFailed
-        case .compactionStarted, .promptSubmitted, .sessionEnded, .sessionStarted, .toolFinished, .toolStarted, .unknown: nil
+        case .toolFailed: event.isInterrupt == true || event.agentID != nil ? nil : .toolFailed
+        case .compactionStarted, .promptSubmitted, .sessionEnded, .sessionStarted, .subagentStarted, .subagentStopped,
+             .toolFinished, .toolStarted, .unknown: nil
         }
     }
 

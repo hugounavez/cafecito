@@ -29,6 +29,8 @@ struct ReporterPluginTests {
         ("PostToolUseFailure", .toolFailed),
         ("Notification", .notification),
         ("PreCompact", .compactionStarted),
+        ("SubagentStart", .subagentStarted),
+        ("SubagentStop", .subagentStopped),
         ("Stop", .turnFinished),
         ("SessionEnd", .sessionEnded),
     ]

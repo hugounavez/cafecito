@@ -10,11 +10,14 @@ struct CapturedFieldTests {
         sessionID: "s",
         toolName: "Bash",
         toolUseID: "t",
-        detail: ActivityEvent.Detail(command: "c", error: "e", exitStatus: 1, paths: ["p"], prompt: "q"),
+        detail: ActivityEvent.Detail(command: "c", error: "e", exitStatus: 1, paths: ["p"], prompt: "q", result: "r"),
         agentID: "a",
         durationMS: 2,
         isInterrupt: true,
         notificationType: "n",
+        agentType: "t",
+        spawnedAgentID: "sa",
+        spawnedAgentType: "st",
         captureMode: .full,
     )
 
