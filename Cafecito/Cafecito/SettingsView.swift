@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage(TerminalSetting.folderKey) private var defaultFolder = ""
     @AppStorage(TerminalSetting.shellKey) private var shellPath = ""
     @AppStorage(ClaudeWrapperSetting.key) private var wrapsClaude = ClaudeWrapperSetting.defaultValue
+    @State private var environmentRows: [EnvironmentRow] = []
+    @State private var environmentNotice: String?
     var skill = ReporterSkill()
     @State private var skillResult: Result<String, any Error>?
     var plugin = ReporterPlugin.bundled()
@@ -38,10 +40,11 @@ struct SettingsView: View {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
+                environmentEditor
             } header: {
                 Text("Terminal")
             } footer: {
-                Text("Leave these empty to use your home folder and login shell. Changes apply to new tabs. The claude wrapper only works with zsh.")
+                Text("Leave these empty to use your home folder and login shell. Changes apply to new tabs. The claude wrapper only works with zsh. Rows that are rejected are kept here but not applied. Values are stored unencrypted in the app's preferences, so do not keep secrets here.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -130,7 +133,15 @@ struct SettingsView: View {
         .sheet(item: $report) { presentation in
             CaptureReportView(result: presentation.result)
         }
-        .onAppear(perform: retention.reload)
+        .onAppear {
+            retention.reload()
+            let loaded = UserEnvironment.load(from: .standard)
+            environmentRows = loaded.rows
+            environmentNotice = loaded.notice
+        }
+        .onChange(of: environmentRows) { _, rows in
+            environmentNotice = UserEnvironment.save(rows, to: .standard)
+        }
         .task { await notifier.refreshAuthorization() }
         .confirmationDialog("Delete all captured data?", isPresented: $isConfirmingClear) {
             Button("Clear All Data", role: .destructive, action: retention.clearAll)
@@ -140,6 +151,41 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var environmentEditor: some View {
+        let problems = UserEnvironment.problems(in: environmentRows)
+        return Group {
+            Text("Environment variables")
+            ForEach($environmentRows) { $row in
+                HStack {
+                    TextField("Name", text: $row.name)
+                        .font(.system(.body, design: .monospaced))
+                    Text("=")
+                        .accessibilityHidden(true)
+                    TextField("Value", text: $row.value)
+                        .accessibilityLabel(row.name.isEmpty ? "Value" : "Value of \(row.name)")
+                    Button {
+                        let id = row.id
+                        environmentRows.removeAll { $0.id == id }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .accessibilityLabel(row.name.isEmpty ? "Remove variable" : "Remove \(row.name)")
+                }
+                if let message = problems[row.id], !(row.name.isEmpty && row.value.isEmpty) {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+            Button("Add Variable") {
+                environmentRows.append(EnvironmentRow(name: "", value: ""))
+            }
+            if let message = environmentNotice {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+        }
     }
 
     private func chooseDirectory() {

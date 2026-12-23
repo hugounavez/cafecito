@@ -235,6 +235,7 @@ final class SessionStore {
             directory: directory,
             shell: resolved.path,
             shellEnvironment: launch.environment,
+            userEnvironment: UserEnvironment.entries(in: defaults),
         )
         if session.isWrapped {
             Task { [weak activity = session.activity] in
