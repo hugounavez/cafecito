@@ -8,6 +8,9 @@ final class SessionStore {
     private(set) var sessions: [TerminalSession] = []
     private(set) var failure: String?
     private(set) var shellNotice: String?
+    private(set) var restoreNotice: String?
+    private var didRestore = false
+    private var isRestoring = true
     private var dismissedShellNotice: String?
     private(set) var pendingClose: TerminalSession?
     private var tabs = TabSelection<TerminalSession.ID>()
@@ -45,6 +48,7 @@ final class SessionStore {
     var layoutFailure: String? { layoutStore.failure }
 
     func saveLayoutNow() {
+        guard !isRestoring else { return }
         persistLayout()
         layoutStore.flushNow()
     }
@@ -126,6 +130,42 @@ final class SessionStore {
         openSession(fontSize: fontSize, directory: NewTabDirectory.home)
     }
 
+    func restoreTabs(fontSize: Double) {
+        guard sessions.isEmpty, !didRestore else { return }
+        didRestore = true
+        isRestoring = true
+        defer {
+            isRestoring = false
+            persistLayout()
+        }
+        switch layoutStore.load() {
+        case .firstLaunch:
+            addSession(fontSize: fontSize)
+        case let .damaged(reason):
+            restoreNotice = reason
+            addSession(fontSize: fontSize)
+        case let .restored(layout, notices):
+            var messages = notices
+            for tab in layout.tabs {
+                let resolved = TabRestoreDirectory.resolve(path: tab.directory, tabName: tab.name)
+                if let notice = resolved.notice {
+                    messages.append(notice)
+                }
+                openSession(fontSize: fontSize, directory: resolved.directory, id: tab.id, title: tab.name)
+            }
+            if sessions.isEmpty {
+                addSession(fontSize: fontSize)
+            } else {
+                selection = layout.selected ?? sessions.first?.id
+            }
+            restoreNotice = messages.isEmpty ? nil : messages.joined(separator: "\n")
+        }
+    }
+
+    func dismissRestoreNotice() {
+        restoreNotice = nil
+    }
+
     func runClaude(fontSize: Double) {
         failure = nil
         guard shellLauncher.pluginDirectory != nil else {
@@ -159,13 +199,18 @@ final class SessionStore {
     }
 
     @discardableResult
-    private func openSession(fontSize: Double, directory: URL) -> TerminalSession {
+    private func openSession(
+        fontSize: Double,
+        directory: URL,
+        id: UUID = UUID(),
+        title: String? = nil,
+    ) -> TerminalSession {
         let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
         showShellNotice(launch.notice)
         let session = TerminalSession(
-            title: tabs.nextTitle,
+            title: title ?? tabs.nextTitle,
             fontSize: fontSize,
-            activity: activityFiles.makeActivity(),
+            activity: activityFiles.makeActivity(for: id),
             branch: TabBranch(),
             directory: directory,
             shellEnvironment: launch.environment,
@@ -198,12 +243,13 @@ final class SessionStore {
     }
 
     private func persistLayout() {
+        guard !isRestoring else { return }
         let layout = TabLayout(
             tabs: sessions.map { session in
                 TabLayout.Tab(
                     id: session.id,
                     name: session.title,
-                    directory: ProcessDirectory.current(ofProcess: session.view.process.shellPid)?.path,
+                    directory: (ProcessDirectory.current(ofProcess: session.view.process.shellPid) ?? session.launchDirectory).path,
                 )
             },
             selected: tabs.selected,

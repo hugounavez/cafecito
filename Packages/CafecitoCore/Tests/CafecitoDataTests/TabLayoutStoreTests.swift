@@ -184,6 +184,96 @@ struct TabLayoutStoreTests {
         }
     }
 
+    @Test func `missing file is first launch`() async throws {
+        try await withTemporaryDirectory { directory in
+            let store = TabLayoutStore(directory: directory)
+            guard case .firstLaunch = store.load() else {
+                Issue.record("Expected first launch")
+                return
+            }
+            #expect(store.failure == nil)
+        }
+    }
+
+    @Test func `valid layout is restored`() async throws {
+        try await withTemporaryDirectory { directory in
+            let layout = makeLayout()
+            try JSONEncoder().encode(layout).write(to: directory.appending(path: "tabs.json"))
+            let store = TabLayoutStore(directory: directory)
+            guard case let .restored(restored, notices) = store.load() else {
+                Issue.record("Expected restored layout")
+                return
+            }
+            #expect(restored == layout)
+            #expect(notices.isEmpty)
+        }
+    }
+
+    @Test(arguments: [Data("corrupt".utf8), Data("{\"version\":99}".utf8)])
+    func `damaged file is moved aside`(data: Data) async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tabs.json")
+            let damaged = directory.appending(path: "tabs.json.damaged")
+            try data.write(to: file)
+            let store = TabLayoutStore(directory: directory)
+            guard case let .damaged(reason) = store.load() else {
+                Issue.record("Expected damaged layout")
+                return
+            }
+            #expect(reason.contains("tabs.json.damaged"))
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+            #expect(try Data(contentsOf: damaged) == data)
+
+            let layout = makeLayout()
+            store.save(layout)
+            store.flushNow()
+            #expect(try readLayout(in: directory) == layout)
+            #expect(try Data(contentsOf: damaged) == data)
+        }
+    }
+
+    @Test func `older damaged file is replaced`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tabs.json")
+            let damaged = directory.appending(path: "tabs.json.damaged")
+            let data = Data("new damage".utf8)
+            try Data("old damage".utf8).write(to: damaged)
+            try data.write(to: file)
+            let store = TabLayoutStore(directory: directory)
+            guard case .damaged = store.load() else {
+                Issue.record("Expected damaged layout")
+                return
+            }
+            #expect(try Data(contentsOf: damaged) == data)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+        }
+    }
+
+    @Test func `failed move aside blocks further writes`() async throws {
+        try await withTemporaryDirectory { directory in
+            let file = directory.appending(path: "tabs.json")
+            let damaged = directory.appending(path: "tabs.json.damaged", directoryHint: .isDirectory)
+            let data = Data("corrupt".utf8)
+            try data.write(to: file)
+            try FileManager.default.createDirectory(at: damaged, withIntermediateDirectories: true)
+            try Data().write(to: damaged.appending(path: "keep"))
+            let store = TabLayoutStore(directory: directory)
+            guard case let .damaged(reason) = store.load() else {
+                Issue.record("Expected damaged layout")
+                return
+            }
+            #expect(reason.contains("could not be moved aside"))
+            #expect(store.failure != nil)
+            store.save(makeLayout())
+            store.flushNow()
+            store.dismissFailure()
+            store.save(makeLayout())
+            store.flushNow()
+            #expect(try Data(contentsOf: file) == data)
+            #expect(FileManager.default.fileExists(atPath: damaged.appending(path: "keep").path))
+        }
+    }
+
     private func makeLayout() -> TabLayout {
         let tab = TabLayout.Tab(id: UUID(), name: "tab 1", directory: "/tmp")
         return TabLayout(tabs: [tab], selected: tab.id)
