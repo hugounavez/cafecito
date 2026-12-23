@@ -104,3 +104,52 @@ extension DetailModeTests {
         #expect(state.mode == .fleet)
     }
 }
+
+extension DetailModeTests {
+    @Test func `opening a diff from the inspector shows the changes`() {
+        var state = DetailModeState()
+        state.openChangesFromInspector(switchingTab: false)
+        #expect(state.mode == .changes)
+    }
+
+    @Test func `opening a diff again while in changes stays in changes`() {
+        var state = DetailModeState()
+        state.show(.changes)
+        state.openChangesFromInspector(switchingTab: false)
+        #expect(state.mode == .changes)
+    }
+
+    @Test func `opening a diff from other modes returns to changes`() {
+        for mode in [DetailMode.fleet, .timeline, .overview] {
+            var state = DetailModeState()
+            state.show(mode)
+            state.openChangesFromInspector(switchingTab: false)
+            #expect(state.mode == .changes)
+        }
+    }
+
+    @Test func `switching tabs for the diff keeps the changes once`() {
+        var state = DetailModeState()
+        state.openChangesFromInspector(switchingTab: true)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .changes)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `a plain open does not swallow a later tab switch`() {
+        var state = DetailModeState()
+        state.openChangesFromInspector(switchingTab: false)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `showing another mode drops the pending tab switch`() {
+        var state = DetailModeState()
+        state.openChangesFromInspector(switchingTab: true)
+        state.show(.fleet)
+        state.show(.changes)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+}

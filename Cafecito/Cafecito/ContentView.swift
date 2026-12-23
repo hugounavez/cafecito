@@ -102,7 +102,13 @@ struct ContentView: View {
                         .id(session.id)
                         .layoutPriority(1)
                         if showsActivityFeed {
-                            ActivityFeedView(activity: session.activity, isWrapped: session.isWrapped, isFocused: $isFeedFocused) {
+                            ActivityFeedView(
+                                activity: session.activity,
+                                isWrapped: session.isWrapped,
+                                isFocused: $isFeedFocused,
+                                folder: session.currentDirectory,
+                                openDiff: { openDiff($0, in: session) },
+                            ) {
                                 focusTerminal(session.view)
                             }
                                 .id(session.id)
@@ -214,6 +220,13 @@ struct ContentView: View {
             dataRetention.startSchedule()
             store.restoreTabs(fontSize: fontSize)
         }
+    }
+
+    private func openDiff(_ path: GitPath, in session: TerminalSession) {
+        guard let folder = session.currentDirectory else { return }
+        detailMode.openChangesFromInspector(switchingTab: store.selection != session.id)
+        store.selection = session.id
+        changes.open(ChangesSelectionRequest(path: path), folder: folder)
     }
 
     private func switchPaneFocus(terminal: NSView) {

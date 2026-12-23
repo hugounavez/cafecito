@@ -6,8 +6,11 @@ struct ActivityFeedView: View {
     let activity: TabActivity
     let isWrapped: Bool
     let isFocused: FocusState<Bool>.Binding
+    let folder: URL?
+    let openDiff: (GitPath) -> Void
     let showTerminal: () -> Void
     @State private var selection: ActivityFeed.Row.ID?
+    @State private var discovered: (folder: URL?, repository: FileLinkContext.Repository)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -41,17 +44,35 @@ struct ActivityFeedView: View {
             .frame(minHeight: 120, maxHeight: .infinity)
             if let inspection {
                 VStack(spacing: 0) {
-                    EventInspector(inspection: inspection) { selection = nil }
+                    EventInspector(inspection: inspection, fileLinks: fileLinks) { selection = nil }
                         .id(selection)
                 }
                 .frame(minHeight: 120, idealHeight: 240, maxHeight: .infinity)
             }
+        }
+        .task(id: folder) {
+            guard let folder else {
+                discovered = (nil, .none)
+                return
+            }
+            let top = await RepositoryLocator(git: GitService(runner: ProcessGitRunner())).top(of: folder)
+            guard !Task.isCancelled else { return }
+            discovered = (folder, top.map { .found($0.path) } ?? .none)
         }
         .onKeyPress(.escape) {
             guard inspection != nil else { return .ignored }
             selection = nil
             return .handled
         }
+    }
+
+    private var fileLinks: FileLinkContext {
+        FileLinkContext(
+            resolver: .local(),
+            tabDirectory: folder?.path,
+            repository: discovered.flatMap { $0.folder == folder ? $0.repository : nil } ?? .loading,
+            openDiff: openDiff,
+        )
     }
 
     private var inspection: EventInspection? {

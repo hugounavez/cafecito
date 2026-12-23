@@ -9,6 +9,8 @@ final class ChangesStore {
     private(set) var state: ChangesLoadState = .noFolder
     private(set) var revision = 0
     var selection: ChangeRowID?
+    private(set) var requestOutcome: ChangesSelectionRequest.Outcome?
+    private var pendingRequest = PendingChangesRequest()
 
     private let loader: ChangesLoader
     private let writer: GitWriter
@@ -39,7 +41,25 @@ final class ChangesStore {
 
     var isLoading: Bool { task != nil }
 
+    // The list may still be loading: the request waits and is applied once, to the load of the same folder.
+    func open(_ request: ChangesSelectionRequest, folder: URL) {
+        requestOutcome = nil
+        pendingRequest.submit(request, folder: folder)
+        load(folder: folder)
+    }
+
+    func screenClosed() {
+        pendingRequest.cancel()
+    }
+
+    func userSelected(_ id: ChangeRowID?) {
+        selection = id
+        pendingRequest.cancel()
+        requestOutcome = nil
+    }
+
     func load(folder: URL?, reselect: ((ChangesModel) -> ChangeRowID?)? = nil) {
+        pendingRequest.folderChanged(to: folder)
         if isWriting {
             pendingLoadFolder = .some(folder)
             return
@@ -49,6 +69,7 @@ final class ChangesStore {
             lastWrite = nil
         }
         stop()
+        if folder != loadedFolder { requestOutcome = nil }
         guard let folder else {
             state = .noFolder
             selection = nil
@@ -72,6 +93,19 @@ final class ChangesStore {
                 }
             } else {
                 selection = nil
+                requestOutcome = nil
+            }
+            if case .loaded(let model) = result {
+                requestOutcome = nil
+                if let outcome = pendingRequest.consume(for: folder, model: model) {
+                    switch outcome {
+                    case .select(let id):
+                        selection = id
+                    case .noChange:
+                        selection = nil
+                        requestOutcome = outcome
+                    }
+                }
             }
             state = result
             revision += 1
