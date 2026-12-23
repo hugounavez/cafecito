@@ -1,5 +1,5 @@
 public enum DetailMode: Sendable, Equatable {
-    case terminal, overview, timeline
+    case terminal, overview, timeline, changes
 }
 
 public struct DetailModeState: Sendable, Equatable {

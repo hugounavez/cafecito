@@ -40,6 +40,28 @@ struct GitServiceRealRepositoryTests {
         }
     }
 
+    @Test func `loads staged unstaged and untracked files from a nested folder`() async throws {
+        try await withRepository { folder, service in
+            let tracked = folder.appending(path: "tracked.txt")
+            try Data("original".utf8).write(to: tracked)
+            _ = try await service.run(["add", "tracked.txt"], in: folder)
+            _ = try await service.run(["commit", "-m", "Initial commit"], in: folder)
+            try Data("modified".utf8).write(to: tracked)
+            try Data().write(to: folder.appending(path: "staged.txt"))
+            _ = try await service.run(["add", "staged.txt"], in: folder)
+            try Data().write(to: folder.appending(path: "untracked.txt"))
+            let nested = folder.appending(path: "nested")
+            try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: false)
+            let result = await ChangesLoader(git: service).load(folder: nested)
+            guard case .loaded(let model) = result else {
+                Issue.record("Expected loaded changes")
+                return
+            }
+            #expect(model.sections.map(\.section) == [.staged, .unstaged, .untracked])
+            #expect(model.sections.flatMap(\.rows).map(\.displayPath) == ["staged.txt", "tracked.txt", "untracked.txt"])
+        }
+    }
+
     @Test func `recognizes a plain directory outside a repository`() async throws {
         try await withTemporaryDirectory { directory in
             let folder = directory.appending(path: "plain")
