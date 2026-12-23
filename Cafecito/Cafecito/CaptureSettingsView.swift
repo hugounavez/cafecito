@@ -5,6 +5,7 @@ import SwiftUI
 struct CaptureSettingsView: View {
     @Bindable var settings: CaptureSettings
     @Bindable var retention: DataRetention
+    var notifier: AttentionNotifier
     @State private var isConfirmingClear = false
     var skill = ReporterSkill()
     @State private var skillResult: Result<String, any Error>?
@@ -55,6 +56,25 @@ struct CaptureSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
+                Toggle("Notify when a tab needs attention", isOn: Binding(
+                    get: { notifier.isEnabled },
+                    set: { enabled in Task { await notifier.setEnabled(enabled) } },
+                ))
+                if notifier.isBlocked {
+                    Label(AttentionNotifier.blockedMessage, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Button("Open Notification Settings…", action: openSystemNotificationSettings)
+                }
+                if let message = notifier.failure {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .textSelection(.enabled)
+                }
+            } footer: {
+                Text("Off by default. Notifications say only that a tab needs attention and never include prompts, commands, paths or branch names. They fire for permission requests, waiting prompts, finished turns and failed tools, are rate limited, and are skipped while you look at that tab.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Show What Is Captured…", action: showReport)
             } footer: {
                 Text("The exact hooks, the command line to start claude, every captured field and how long it is kept.")
@@ -97,6 +117,7 @@ struct CaptureSettingsView: View {
             CaptureReportView(result: presentation.result)
         }
         .onAppear(perform: retention.reload)
+        .task { await notifier.refreshAuthorization() }
         .confirmationDialog("Delete all captured data?", isPresented: $isConfirmingClear) {
             Button("Clear All Data", role: .destructive, action: retention.clearAll)
         } message: {
@@ -111,6 +132,12 @@ struct CaptureSettingsView: View {
         selfTest = .running
         Task {
             selfTest = .finished(await recorderSelfTest.run(recorder: recorder))
+        }
+    }
+
+    private func openSystemNotificationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+            NSWorkspace.shared.open(url)
         }
     }
 

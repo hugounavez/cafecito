@@ -7,6 +7,7 @@ struct ContentView: View {
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
     private let dataRetention: DataRetention
+    private let notifier: AttentionNotifier
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var selection: TerminalSession.ID?
     @State private var sessions: [TerminalSession] = []
@@ -17,11 +18,13 @@ struct ContentView: View {
     init(
         captureSettings: CaptureSettings,
         dataRetention: DataRetention,
+        notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
     ) {
         self.activityFiles = activityFiles
         self.captureSettings = captureSettings
         self.dataRetention = dataRetention
+        self.notifier = notifier
     }
 
     var body: some View {
@@ -73,9 +76,18 @@ struct ContentView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let message = dataRetention.failure {
-                CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
+            VStack(spacing: 0) {
+                if let message = dataRetention.failure {
+                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
+                }
+                if let message = notifier.failure {
+                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: notifier.dismissFailure)
+                }
             }
+        }
+        .task { await notifier.refreshAuthorization() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await notifier.refreshAuthorization() }
         }
         .onAppear {
             dataRetention.startSchedule()
@@ -110,11 +122,19 @@ struct ContentView: View {
         )
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }
+        let tab = session.id
+        notifier.observe(
+            session.activity,
+            isInForeground: { [weak view = session.view] in
+                NSApp.isActive && view?.window?.occlusionState.contains(.visible) == true && selection == tab
+            },
+            select: { selection = tab },
+        )
         sessions.append(session)
         selection = session.id
     }
 }
 
 #Preview {
-    ContentView(captureSettings: CaptureSettings(), dataRetention: DataRetention())
+    ContentView(captureSettings: CaptureSettings(), dataRetention: DataRetention(), notifier: AttentionNotifier(center: SystemNotificationCenter()))
 }

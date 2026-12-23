@@ -18,6 +18,7 @@ public final class TabActivity {
     private let interval: Duration
     private let lock: TabLock?
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
+    @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     private var lastEventAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
@@ -170,5 +171,6 @@ public final class TabActivity {
         skippedLineCount += batch.malformedLineCount
         status = batch.events.reduce(status) { $0.applying($1) }
         feed.apply(contentsOf: batch.events)
+        onBatch?(batch)
     }
 }
