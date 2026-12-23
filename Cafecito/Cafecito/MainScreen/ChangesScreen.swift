@@ -7,6 +7,15 @@ struct ChangesScreen: View {
     @State private var diff = DiffStore()
     @State private var conflict = ConflictPreviewStore()
     @State private var pendingDiscard: DiscardPlan?
+    @State private var checkpoints: CheckpointsStore
+    @State private var showsCheckpoints = false
+    @State private var showsNewCheckpoint = false
+
+    init(store: ChangesStore, folder: URL?) {
+        self.store = store
+        self.folder = folder
+        _checkpoints = State(initialValue: CheckpointsStore(queue: store.writeQueue))
+    }
 
     private struct DiffTaskID: Equatable {
         let selection: ChangeRowID?
@@ -35,6 +44,18 @@ struct ChangesScreen: View {
                     ProgressView()
                         .controlSize(.small)
                         .accessibilityLabel(store.isPreparingDiscard ? "Preparing discard" : "Updating changes")
+                }
+                Button("Checkpoints", systemImage: "flag") {
+                    checkpoints.load(folder: folder)
+                    showsCheckpoints = true
+                }
+                .disabled(folder == nil)
+                .help("Save and list checkpoints of the committed state")
+                .popover(isPresented: $showsCheckpoints, arrowEdge: .bottom) {
+                    CheckpointsPanel(store: checkpoints, folder: folder, uncommittedCount: uncommittedCount) {
+                        showsCheckpoints = false
+                        showsNewCheckpoint = true
+                    }
                 }
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     store.load(folder: folder)
@@ -79,8 +100,16 @@ struct ChangesScreen: View {
         } message: { plan in
             Text(DiscardConfirmation(plan: plan).message)
         }
+        .sheet(isPresented: $showsNewCheckpoint) {
+            NewCheckpointSheet(store: checkpoints, folder: folder, uncommittedCount: uncommittedCount) {
+                showsNewCheckpoint = false
+            }
+        }
         .onChange(of: folder) { _, _ in
             pendingDiscard = nil
+            showsCheckpoints = false
+            showsNewCheckpoint = false
+            checkpoints.stop()
         }
         .task(id: folder) {
             store.load(folder: folder)
@@ -114,7 +143,12 @@ struct ChangesScreen: View {
             store.stop()
             diff.stop()
             conflict.stop()
+            checkpoints.stop()
         }
+    }
+
+    private var uncommittedCount: Int? {
+        if case .loaded(let model) = visibleState { model.totalCount } else { nil }
     }
 
     private var visibleState: ChangesLoadState {
