@@ -29,39 +29,21 @@ struct CaptureSettingsTests {
         #expect(CaptureSettings(defaults: defaults).defaultMode == .off)
     }
 
-    @Test func `a new default reaches open tabs that have no override`() async throws {
+    @Test func `a new default reaches open tabs`() async throws {
         try await withTemporaryDirectory { directory in
             let settings = CaptureSettings(defaults: makeDefaults())
             let files = ActivityFiles(directory: directory)
-            let follower = files.makeActivity(settings: settings)
-            let overriding = files.makeActivity(settings: settings)
-            overriding.captureModeOverride = .full
+            let first = files.makeActivity(settings: settings)
+            let second = files.makeActivity(settings: settings)
 
             settings.defaultMode = .off
 
-            let followed = try CaptureModeFiles().read(for: follower.eventFile)
-            #expect(followed == .off)
-            #expect(follower.captureState == .applied(.off))
-            let overridden = try CaptureModeFiles().read(for: overriding.eventFile)
-            #expect(overridden == .full)
-            #expect(overriding.captureState == .applied(.full))
-            #expect(overriding.defaultCaptureMode == .off)
-            #expect(settings.overridingTabCount == 1)
-        }
-    }
-
-    @Test func `removing an override returns the tab to the default`() async throws {
-        try await withTemporaryDirectory { directory in
-            let settings = CaptureSettings(defaults: makeDefaults())
-            let activity = ActivityFiles(directory: directory).makeActivity(settings: settings)
-            activity.captureModeOverride = .off
-            settings.defaultMode = .full
-
-            activity.captureModeOverride = nil
-
-            let written = try CaptureModeFiles().read(for: activity.eventFile)
-            #expect(written == .full)
-            #expect(settings.overridingTabCount == 0)
+            for activity in [first, second] {
+                let written = try CaptureModeFiles().read(for: activity.eventFile)
+                #expect(written == .off)
+                #expect(activity.captureState == .applied(.off))
+                #expect(activity.defaultCaptureMode == .off)
+            }
         }
     }
 
@@ -70,7 +52,6 @@ struct CaptureSettingsTests {
             let settings = CaptureSettings(defaults: makeDefaults())
             var activity: TabActivity? = ActivityFiles(directory: directory)
                 .makeActivity(settings: settings)
-            activity?.captureModeOverride = .full
             weak let released = activity
 
             activity = nil
@@ -79,7 +60,6 @@ struct CaptureSettingsTests {
             }
 
             #expect(released == nil)
-            #expect(settings.overridingTabCount == 0)
         }
     }
 
@@ -88,10 +68,10 @@ struct CaptureSettingsTests {
             let settings = CaptureSettings(defaults: makeDefaults())
             var activity: TabActivity? = ActivityFiles(directory: directory)
                 .makeActivity(settings: settings)
-            activity?.captureModeOverride = .full
+            #expect(activity != nil)
             let changes = CallLog()
             withObservationTracking {
-                _ = settings.overridingTabCount
+                _ = settings.failures
             } onChange: {
                 changes.record("changed")
             }
@@ -142,7 +122,7 @@ struct CaptureSettingsTests {
             )
             activity.applyCaptureMode()
             fileManager.refusesPermissions = true
-            activity.captureModeOverride = .full
+            activity.setDefaultCaptureMode(.full)
             #expect(activity.captureState.failureMessage != nil)
             #expect(activity.captureState.inEffect == nil)
 

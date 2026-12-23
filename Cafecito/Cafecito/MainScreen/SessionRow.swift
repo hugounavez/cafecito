@@ -46,7 +46,6 @@ struct SessionRow: View {
         }
         .contextMenu {
             Button("Rename") { beginEditing() }
-            CapturePicker(activity: session.activity)
             Button("Close Tab", action: onClose)
         }
     }

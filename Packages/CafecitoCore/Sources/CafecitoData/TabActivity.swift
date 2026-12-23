@@ -5,10 +5,6 @@ import Observation
 @MainActor
 @Observable
 public final class TabActivity {
-    public var captureModeOverride: CaptureMode? {
-        didSet { retryCaptureMode() }
-    }
-
     public private(set) var card = AgentCard.empty
     public private(set) var captureState = CaptureState.applied(.off)
     public private(set) var defaultCaptureMode: CaptureMode
@@ -146,7 +142,7 @@ public final class TabActivity {
 
     func applyCaptureMode() {
         guard !isStopped else { return }
-        let mode = captureModeOverride ?? defaultCaptureMode
+        let mode = defaultCaptureMode
         do {
             try captureModeFiles.write(mode, for: eventFile)
             captureState = .applied(mode)
@@ -161,7 +157,6 @@ public final class TabActivity {
 
     func setDefaultCaptureMode(_ mode: CaptureMode) {
         defaultCaptureMode = mode
-        guard captureModeOverride == nil else { return }
         retryCaptureMode()
     }
 

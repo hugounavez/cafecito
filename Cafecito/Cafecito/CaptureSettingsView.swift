@@ -41,9 +41,6 @@ struct CaptureSettingsView: View {
                 Text("\(explanation) Changes apply to open tabs from the next event. What was already captured stays on this Mac.")
                     .foregroundStyle(.secondary)
             }
-            if settings.overridingTabCount > 0 {
-                Text("Open tabs with their own setting, which keep it: \(settings.overridingTabCount)")
-            }
             ForEach(settings.failures) { failure in
                 Label(failure.message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
