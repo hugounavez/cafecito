@@ -12,6 +12,29 @@ struct TabLayoutRestoreTests {
         #expect(restored.notices.isEmpty)
     }
 
+    @Test func `version one migrates default and custom names`() throws {
+        let tabs = [tab(name: "tab 3"), tab(name: "api")]
+        let restored = try restore(TabLayout(version: 1, tabs: tabs, selected: tabs.last?.id))
+
+        #expect(restored.layout.version == 2)
+        #expect(restored.layout.tabs.map(\.customName) == [nil, "api"])
+        #expect(restored.layout.tabs.map(\.name) == ["tab 3", "api"])
+        #expect(restored.layout.selected == tabs.last?.id)
+        #expect(restored.notices.isEmpty)
+    }
+
+    @Test func `version two normalizes custom names`() throws {
+        let tabs = [
+            TabLayout.Tab(id: UUID(), name: "tab 3", directory: "/tmp", customName: " tab 3 "),
+            TabLayout.Tab(id: UUID(), name: "api", directory: "/tmp", customName: " \n"),
+            tab(name: "api"),
+        ]
+        let restored = try restore(TabLayout(tabs: tabs, selected: nil))
+
+        #expect(restored.layout.tabs.map(\.customName) == ["tab 3", nil, nil])
+        #expect(restored.notices.isEmpty)
+    }
+
     @Test(arguments: [Data("not JSON".utf8), Data()])
     func `unreadable data reports the decoder reason`(data: Data) {
         guard case let .failure(.unreadable(reason)) = TabLayoutRestore.restore(from: data) else {
@@ -21,7 +44,7 @@ struct TabLayoutRestoreTests {
         #expect(!reason.isEmpty)
     }
 
-    @Test(arguments: [0, 99])
+    @Test(arguments: [0, 3, 99])
     func `unsupported versions are checked before the rest of the layout`(version: Int) {
         let data = Data("{\"version\":\(version)}".utf8)
         #expect(TabLayoutRestore.restore(from: data) == .failure(.unsupportedVersion(version)))
@@ -37,13 +60,20 @@ struct TabLayoutRestoreTests {
         #expect(restored.notices.first?.contains("duplicate") == true)
     }
 
-    @Test func `blank names are dropped`() throws {
+    @Test func `blank names are dropped from version one files`() throws {
         let blank = tab(name: " \n\t")
         let valid = tab()
-        let restored = try restore(TabLayout(tabs: [blank, valid], selected: blank.id))
-        #expect(restored.layout.tabs == [valid])
+        let restored = try restore(TabLayout(version: 1, tabs: [blank, valid], selected: blank.id))
+        #expect(restored.layout.tabs.map(\.id) == [valid.id])
         #expect(restored.layout.selected == nil)
         #expect(restored.notices.count == 1)
+    }
+
+    @Test func `version two keeps a tab whose saved title is blank`() throws {
+        let blank = tab(name: " ")
+        let restored = try restore(TabLayout(tabs: [blank], selected: blank.id))
+        #expect(restored.layout.tabs == [blank])
+        #expect(restored.notices.isEmpty)
     }
 
     @Test(arguments: ["relative", ""])

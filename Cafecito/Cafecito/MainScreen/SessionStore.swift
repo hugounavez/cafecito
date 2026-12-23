@@ -151,7 +151,7 @@ final class SessionStore {
                 if let notice = resolved.notice {
                     messages.append(notice)
                 }
-                openSession(fontSize: fontSize, directory: resolved.directory, id: tab.id, title: tab.name)
+                openSession(fontSize: fontSize, directory: resolved.directory, id: tab.id, customName: tab.customName)
             }
             if sessions.isEmpty {
                 addSession(fontSize: fontSize)
@@ -203,12 +203,12 @@ final class SessionStore {
         fontSize: Double,
         directory: URL,
         id: UUID = UUID(),
-        title: String? = nil,
+        customName: String? = nil,
     ) -> TerminalSession {
         let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
         showShellNotice(launch.notice)
         let session = TerminalSession(
-            title: title ?? tabs.nextTitle,
+            customName: customName,
             fontSize: fontSize,
             activity: activityFiles.makeActivity(for: id),
             branch: TabBranch(),
@@ -242,14 +242,30 @@ final class SessionStore {
         return session
     }
 
+    func rename(_ session: TerminalSession, to input: String) {
+        session.customName = TabTitle.customName(from: input)
+        persistLayout()
+    }
+
+    private func refreshDirectories() {
+        for session in sessions {
+            if let directory = ProcessDirectory.current(ofProcess: session.view.process.shellPid),
+               directory != session.currentDirectory {
+                session.currentDirectory = directory
+            }
+        }
+    }
+
     private func persistLayout() {
         guard !isRestoring else { return }
+        refreshDirectories()
         let layout = TabLayout(
             tabs: sessions.map { session in
                 TabLayout.Tab(
                     id: session.id,
                     name: session.title,
-                    directory: (ProcessDirectory.current(ofProcess: session.view.process.shellPid) ?? session.launchDirectory).path,
+                    directory: session.currentDirectory?.path,
+                    customName: session.customName,
                 )
             },
             selected: tabs.selected,

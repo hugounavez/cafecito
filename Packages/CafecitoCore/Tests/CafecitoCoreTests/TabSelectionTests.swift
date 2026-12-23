@@ -8,7 +8,6 @@ struct TabSelectionTests {
         let tabs = TabSelection<UUID>()
         #expect(tabs.count == 0)
         #expect(tabs.selected == nil)
-        #expect(tabs.nextTitle == "tab 1")
     }
 
     @Test func `adding a tab selects it`() {
@@ -17,13 +16,6 @@ struct TabSelectionTests {
         tabs.add(2)
         #expect(tabs.count == 2)
         #expect(tabs.selected == 2)
-    }
-
-    @Test func `titles count the tabs already open`() {
-        var tabs = TabSelection<Int>()
-        tabs.add(1)
-        tabs.add(2)
-        #expect(tabs.nextTitle == "tab 3")
     }
 
     @Test func `only the selected tab is visible`() {
@@ -62,12 +54,11 @@ struct TabSelectionMoveTests {
         #expect(tabs.selected == 2)
     }
 
-    @Test func `moving tabs keeps the count and next title`() {
+    @Test func `moving tabs keeps the count`() {
         var tabs = TabSelection<Int>()
         [1, 2, 3].forEach { tabs.add($0) }
         tabs.move(fromOffsets: [0], toOffset: 3)
         #expect(tabs.count == 3)
-        #expect(tabs.nextTitle == "tab 4")
     }
 
     @Test func `removing the selected tab after a move selects its new neighbour`() {

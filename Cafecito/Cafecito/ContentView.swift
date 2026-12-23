@@ -31,7 +31,11 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $store.selection) {
                 ForEach(store.sessions) { session in
-                    SessionRow(session: session) { store.requestClose(session) }
+                    SessionRow(
+                        session: session,
+                        onRename: { store.rename(session, to: $0) },
+                        onClose: { store.requestClose(session) },
+                    )
                 }
                 .onMove { store.moveSessions(fromOffsets: $0, toOffset: $1) }
             }
