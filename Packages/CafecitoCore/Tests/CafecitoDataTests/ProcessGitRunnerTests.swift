@@ -87,6 +87,57 @@ struct ProcessGitRunnerTests {
         }
     }
 
+    @Test func `sets noninteractive environment and applies overrides last`() async throws {
+        try await withTemporaryDirectory { folder in
+            let executable = try script("""
+            printf '<%s>\n' "$GIT_PAGER" "$PAGER" "$GIT_EDITOR" "$GIT_SEQUENCE_EDITOR" "$GIT_DIR" "$GIT_WORK_TREE" "$GIT_INDEX_FILE" "$GIT_PREFIX" "$FOO"
+            """, in: folder)
+            let runner = ProcessGitRunner(executable: executable, environment: ["FOO": "bar", "PAGER": "custom"])
+            let output = try await runner.run([], in: folder)
+            #expect(output.standardOutput == "<cat>\n<custom>\n<true>\n<true>\n<>\n<>\n<>\n<>\n<bar>\n")
+        }
+    }
+
+    @Test func `stops a process exceeding stdout limit before it exits`() async throws {
+        try await withTemporaryDirectory { folder in
+            let executable = try script("yes | head -c 100000; exec /bin/sleep 10", in: folder)
+            let runner = ProcessGitRunner(executable: executable, timeout: .seconds(20), outputLimit: 1000)
+            let start = ContinuousClock.now
+            await #expect(throws: GitError.outputTooLarge(limit: 1000)) {
+                try await runner.run([], in: folder)
+            }
+            #expect(ContinuousClock.now - start < .seconds(3))
+        }
+    }
+
+    @Test func `rejects oversized stderr even if process exits quickly`() async throws {
+        try await withTemporaryDirectory { folder in
+            let executable = try script("yes | head -c 100000 >&2", in: folder)
+            let runner = ProcessGitRunner(executable: executable, outputLimit: 1000)
+            await #expect(throws: GitError.outputTooLarge(limit: 1000)) {
+                try await runner.run([], in: folder)
+            }
+        }
+    }
+
+    @Test func `decodes invalid UTF8 with replacement characters`() async throws {
+        try await withTemporaryDirectory { folder in
+            let executable = try script("printf '\\377'; printf '\\377' >&2", in: folder)
+            let output = try await ProcessGitRunner(executable: executable).run([], in: folder)
+            #expect(output == GitOutput(status: 0, standardOutput: "\u{FFFD}", standardError: "\u{FFFD}"))
+        }
+    }
+
+    @Test func `reports termination by a signal as a failure`() async throws {
+        try await withTemporaryDirectory { folder in
+            let executable = try script("kill -HUP $$", in: folder)
+            let runner = ProcessGitRunner(executable: executable)
+            await #expect(throws: GitError.failed(status: 1, message: "Git was terminated by signal 1.")) {
+                try await runner.run([], in: folder)
+            }
+        }
+    }
+
     private func script(_ body: String, in folder: URL) throws -> URL {
         let executable = folder.appending(path: "command")
         try Data("#!/bin/sh\n\(body)\n".utf8).write(to: executable)
