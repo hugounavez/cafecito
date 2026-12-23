@@ -7,6 +7,7 @@ struct CaptureSettingsView: View {
     @Bindable var retention: DataRetention
     var notifier: AttentionNotifier
     @State private var isConfirmingClear = false
+    @AppStorage(ClaudeWrapperSetting.key) private var wrapsClaude = ClaudeWrapperSetting.defaultValue
     var skill = ReporterSkill()
     @State private var skillResult: Result<String, any Error>?
     var plugin = ReporterPlugin.bundled()
@@ -17,6 +18,12 @@ struct CaptureSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Start claude with activity capture", isOn: $wrapsClaude)
+            } footer: {
+                Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude.")
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Picker("Default capture", selection: $settings.defaultMode) {
                     ForEach(CaptureMode.allCases, id: \.self) { mode in

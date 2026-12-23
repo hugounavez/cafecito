@@ -27,7 +27,10 @@ public struct ShellLauncher {
     }
 
     /// Extra environment entries for a new shell. On any problem the shell still starts, plain, with a notice to show.
-    public func launch(base: [String: String] = ProcessInfo.processInfo.environment) -> ShellLaunch {
+    public func launch(wrapsClaude: Bool = true, base: [String: String] = ProcessInfo.processInfo.environment) -> ShellLaunch {
+        guard wrapsClaude else {
+            return ShellLaunch(environment: [], notice: nil)
+        }
         guard ZshIntegration.appliesTo(shell: shell) else {
             return ShellLaunch(environment: [], notice: nil)
         }
