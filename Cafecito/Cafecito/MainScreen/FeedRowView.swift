@@ -5,36 +5,65 @@ struct FeedRowView: View {
     let row: ActivityFeed.Row
     let showTerminal: () -> Void
     @ScaledMetric private var symbolWidth = 18.0
+    @ScaledMetric private var laneIndent = 14.0
+    @ScaledMetric private var ruleWidth = 2.0
 
     var body: some View {
-        let text = FeedRowText(row.content)
-        HStack(alignment: .firstTextBaseline) {
-            Image(systemName: symbol)
-                .foregroundStyle(color)
-                .frame(width: symbolWidth)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                Text(text.title)
-                if let subtitle = text.subtitle {
-                    Text(subtitle)
-                        .font(.caption)
+        let text = FeedRowText(row)
+        HStack(spacing: 0) {
+            ForEach(0 ..< text.visibleDepth, id: \.self) { _ in
+                Rectangle()
+                    .fill(.tertiary)
+                    .frame(width: ruleWidth)
+                    .padding(.trailing, laneIndent - ruleWidth)
+                    .accessibilityHidden(true)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: symbol)
+                    .foregroundStyle(color)
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading) {
+                    if let caption = text.laneCaption {
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Text(text.title)
+                    if let subtitle = text.subtitle {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if row.content.isFailedToolCall {
+                    Button("Go to Terminal", systemImage: "terminal", action: showTerminal)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Go to the terminal of this tab")
+                }
+                if let date {
+                    Text(date, format: .dateTime.hour().minute().second())
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer()
-            if row.content.isFailedToolCall {
-                Button("Go to Terminal", systemImage: "terminal", action: showTerminal)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Go to the terminal of this tab")
-            }
-            if let date {
-                Text(date, format: .dateTime.hour().minute().second())
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel(text))
+        .accessibilityAction(named: "Go to Terminal") {
+            if row.content.isFailedToolCall {
+                showTerminal()
+            }
+        }
+    }
+
+    private func accessibilityLabel(_ text: FeedRowText) -> String {
+        guard let date else { return text.accessibilityLabel }
+        return "\(text.accessibilityLabel), \(date.formatted(date: .omitted, time: .standard))"
     }
 
     private var color: Color {
