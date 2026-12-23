@@ -79,6 +79,15 @@ struct ShellLauncherTests {
         #expect(launch == ShellLaunch(environment: [], notice: nil))
     }
 
+    @Test("the plugin directory is only reported when its manifest exists")
+    func pluginDirectory() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let launcher = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: root.appending(path: "shell"))
+        #expect(launcher.pluginDirectory == nil)
+        try makePlugin()
+        #expect(launcher.pluginDirectory == root)
+    }
+
     private func makePlugin() throws {
         let manifest = root.appending(path: ".claude-plugin", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: true)

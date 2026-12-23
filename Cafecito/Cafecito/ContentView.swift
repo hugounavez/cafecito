@@ -95,6 +95,7 @@ struct ContentView: View {
         }
         .focusedSceneValue(\.newTab, addSession)
         .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
+        .focusedSceneValue(\.runClaude, { store.runClaude(fontSize: fontSize) })
         .confirmationDialog(
             "A program is still running",
             isPresented: Binding(

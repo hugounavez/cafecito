@@ -15,6 +15,13 @@ public struct ShellLauncher {
     private let shell: String
     private let plugin: URL?
 
+    public var pluginDirectory: URL? {
+        guard let plugin, FileManager.default.fileExists(atPath: plugin.appending(path: ".claude-plugin/plugin.json").path) else {
+            return nil
+        }
+        return plugin
+    }
+
     public init(
         shell: String,
         plugin: URL?,
@@ -34,7 +41,7 @@ public struct ShellLauncher {
         guard ZshIntegration.appliesTo(shell: shell) else {
             return ShellLaunch(environment: [], notice: nil)
         }
-        guard let plugin, FileManager.default.fileExists(atPath: plugin.appending(path: ".claude-plugin/plugin.json").path) else {
+        guard let plugin = pluginDirectory else {
             return ShellLaunch(environment: [], notice: "The Cafecito plugin is missing from the app, so claude runs without activity capture.")
         }
         do {

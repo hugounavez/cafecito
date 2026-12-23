@@ -5,6 +5,7 @@
 //  Created by Hugo Reyes on 11/17/26.
 //
 import CafecitoData
+import Darwin
 import SwiftTerm
 import SwiftUI
 
@@ -17,6 +18,14 @@ final class TerminalSession: Identifiable {
     let id: UUID
     var title: String
     let view: LocalProcessTerminalView
+    let isWrapped: Bool
+
+    var isAtShellPrompt: Bool {
+        guard let process = view.process, process.running else { return false }
+        let pid = process.shellPid
+        let fd = process.childfd
+        return pid > 0 && fd >= 0 && tcgetpgrp(fd) == pid
+    }
 
     init(
         title: String,
@@ -30,6 +39,7 @@ final class TerminalSession: Identifiable {
         self.branch = branch
         id = activity.id
         self.title = title
+        isWrapped = !shellEnvironment.isEmpty
         view = LocalProcessTerminalView(frame: .zero)
         view.font = NSFont.monospacedSystemFont(
             ofSize: fontSize,

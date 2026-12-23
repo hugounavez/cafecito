@@ -98,7 +98,40 @@ final class SessionStore {
         openSession(fontSize: fontSize, directory: NewTabDirectory.home)
     }
 
-    private func openSession(fontSize: Double, directory: URL) {
+    func runClaude(fontSize: Double) {
+        failure = nil
+        guard shellLauncher.pluginDirectory != nil else {
+            failure = "The Cafecito plugin is missing from the app, so Claude cannot be run with activity capture."
+            return
+        }
+        let session: TerminalSession
+        if let selected = selectedSession, selected.isAtShellPrompt {
+            session = selected
+        } else {
+            session = openSession(fontSize: fontSize, directory: NewTabDirectory.home)
+        }
+        guard let input = ClaudeCommand.terminalInput(
+            isWrapped: session.isWrapped,
+            pluginDirectory: shellLauncher.pluginDirectory,
+        ) else {
+            failure = "Could not build the Claude command."
+            return
+        }
+        guard let process = session.view.process else {
+            failure = "Could not send the Claude command to the terminal."
+            return
+        }
+        process.send(data: Array(input.utf8)[...]) { [weak self] result in
+            if case .failure = result {
+                Task { @MainActor in
+                    self?.failure = "Could not send the Claude command to the terminal."
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func openSession(fontSize: Double, directory: URL) -> TerminalSession {
         let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
         showShellNotice(launch.notice)
         let session = TerminalSession(
@@ -125,6 +158,7 @@ final class SessionStore {
         sessions.append(session)
         tabs.add(session.id)
         syncVisibility()
+        return session
     }
 
     func dismissShellNotice() {
