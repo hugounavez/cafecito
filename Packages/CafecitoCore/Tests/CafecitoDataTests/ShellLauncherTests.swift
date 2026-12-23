@@ -21,6 +21,26 @@ struct ShellLauncherTests {
         #expect(launch.environment.contains("\(ZshStartupFiles.userZdotdirKey)=/Users/test"))
     }
 
+    @Test("turning the wrapper off starts a plain shell without a notice")
+    func wrapperOff() throws {
+        try makePlugin()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shell = root.appending(path: "shell")
+        let launch = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: shell).launch(wrapsClaude: false, base: [:])
+        #expect(launch == ShellLaunch(environment: [], notice: nil))
+        #expect(!FileManager.default.fileExists(atPath: shell.path))
+    }
+
+    @Test("the wrapper setting defaults to on and follows the stored value")
+    func setting() throws {
+        let defaults = try #require(UserDefaults(suiteName: "cafecito-wrapper-\(UUID().uuidString)"))
+        #expect(ClaudeWrapperSetting.isEnabled(in: defaults))
+        defaults.set(false, forKey: ClaudeWrapperSetting.key)
+        #expect(!ClaudeWrapperSetting.isEnabled(in: defaults))
+        defaults.set(true, forKey: ClaudeWrapperSetting.key)
+        #expect(ClaudeWrapperSetting.isEnabled(in: defaults))
+    }
+
     @Test("an empty plugin folder counts as missing")
     func emptyPlugin() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

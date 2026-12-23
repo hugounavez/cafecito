@@ -12,14 +12,17 @@ final class SessionStore {
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
     private let notifier: AttentionNotifier
+    private let defaults: UserDefaults
     private let shellLauncher: ShellLauncher
 
     init(
         captureSettings: CaptureSettings,
         notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
+        defaults: UserDefaults = .standard,
         shellLauncher: ShellLauncher = ShellLauncher(shell: TerminalSession.shell, plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
     ) {
+        self.defaults = defaults
         self.shellLauncher = shellLauncher
         self.activityFiles = activityFiles
         self.captureSettings = captureSettings
@@ -39,7 +42,7 @@ final class SessionStore {
     }
 
     func addSession(fontSize: Double) {
-        let launch = shellLauncher.launch()
+        let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
         showShellNotice(launch.notice)
         let session = TerminalSession(
             title: tabs.nextTitle,
