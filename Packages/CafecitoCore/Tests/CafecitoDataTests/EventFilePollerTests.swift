@@ -20,19 +20,18 @@ private final class DeletingDecoder: JSONDecoder, @unchecked Sendable {
 
 @Suite("EventFilePoller.follow", .timeLimit(.minutes(1)))
 struct EventFilePollerFollowTests {
-    @Test func `reports malformed lines to the callback`() async throws {
+    @Test func `streams the malformed line count with the events`() async throws {
         try await withTemporaryDirectory { directory in
             let url = directory.appendingPathComponent("tab.jsonl")
             try appendRaw("garbage\n" + #"{"kind":"session_started","timestamp":1}"# + "\n", to: url)
 
-            let callLog = CallLog()
-            let stream = EventFilePoller(url: url).follow(every: .milliseconds(10)) { count in
-                callLog.record("\(count)")
-            }
-            for try await _ in stream {
+            var first: EventBatch?
+            for try await batch in EventFilePoller(url: url).follow(every: .milliseconds(10)) {
+                first = batch
                 break
             }
-            #expect(callLog.calls == ["1"])
+            #expect(first?.malformedLineCount == 1)
+            #expect(first?.events == [makeEvent(.sessionStarted, at: 1)])
         }
     }
 
@@ -44,8 +43,8 @@ struct EventFilePollerFollowTests {
 
             let stream = EventFilePoller(url: url).follow(every: .milliseconds(10))
             var received: [ActivityEvent] = []
-            for try await event in stream {
-                received.append(event)
+            for try await batch in stream {
+                received += batch.events
                 if received.count == 1 {
                     try await log.append(makeEvent(.toolStarted, at: 2))
                 }
@@ -85,11 +84,14 @@ struct EventFilePollerTests {
 
             try FileManager.default.removeItem(at: url)
             let whileMissing = try poller.poll()
-            #expect(whileMissing == .empty)
+            #expect(whileMissing == EventBatch(events: [], malformedLineCount: 0, startsOver: true))
+            let stillMissing = try poller.poll()
+            #expect(stillMissing == .empty)
 
             try appendRaw(line("turn_finished", at: 9), to: url)
             let batch = try poller.poll()
             #expect(batch.events == [makeEvent(.turnFinished, at: 9)])
+            #expect(!batch.startsOver)
         }
     }
 
@@ -103,6 +105,7 @@ struct EventFilePollerTests {
             try Data(line("turn_finished", at: 7).utf8).write(to: url)
             let batch = try poller.poll()
             #expect(batch.events == [makeEvent(.turnFinished, at: 7)])
+            #expect(batch.startsOver)
         }
     }
 
@@ -113,6 +116,7 @@ struct EventFilePollerTests {
             var poller = EventFilePoller(url: url)
             let batch = try poller.poll()
             #expect(batch.events == [makeEvent(.sessionStarted, at: 1), makeEvent(.toolStarted, at: 2)])
+            #expect(!batch.startsOver)
         }
     }
 
@@ -236,6 +240,7 @@ struct EventFilePollerTests {
             let batch = try poller.poll()
             #expect(batch.events.count == 20)
             #expect(batch.events.first == makeEvent(.toolStarted, at: 10))
+            #expect(batch.startsOver)
         }
     }
 

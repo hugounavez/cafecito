@@ -25,6 +25,10 @@ public struct ToolCalls: Sendable, Equatable {
     private var indexByToolUseID: [String: Int] = [:]
     private var runningIndices: Set<Int> = []
 
+    public var hasRunning: Bool {
+        !runningIndices.isEmpty
+    }
+
     public init() {}
 
     public static func project(_ events: [ActivityEvent]) -> ToolCalls {
