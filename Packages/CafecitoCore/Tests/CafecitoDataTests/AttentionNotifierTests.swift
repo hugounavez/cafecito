@@ -202,7 +202,7 @@ struct AttentionNotifierTests {
                 captureModeFiles: CaptureModeFiles(),
                 defaultCaptureMode: .full,
                 shellEnvironment: [],
-                interval: .milliseconds(10),
+                pacer: PollPacer.fast(),
             )
             let notifier = await enabledNotifier()
             notifier.observe(activity, isInForeground: { false }, select: {})

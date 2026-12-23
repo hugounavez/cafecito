@@ -85,6 +85,7 @@ struct ContentView: View {
                 }
             }
         }
+        .onChange(of: selection, syncVisibility)
         .task { await notifier.refreshAuthorization() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await notifier.refreshAuthorization() }
@@ -110,6 +111,12 @@ struct ContentView: View {
         terminal.window?.makeFirstResponder(terminal)
     }
 
+    private func syncVisibility() {
+        for session in sessions {
+            session.activity.setVisible(session.id == selection)
+        }
+    }
+
     private func addSession() {
         let session = TerminalSession(
             title: "tab \(sessions.count + 1)",
@@ -132,6 +139,7 @@ struct ContentView: View {
         )
         sessions.append(session)
         selection = session.id
+        syncVisibility()
     }
 }
 

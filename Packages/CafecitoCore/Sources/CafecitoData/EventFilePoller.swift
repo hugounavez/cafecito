@@ -75,7 +75,10 @@ public struct EventFilePoller: Sendable {
 }
 
 public extension EventFilePoller {
-    func follow(every interval: Duration = .milliseconds(200)) -> AsyncThrowingStream<EventBatch, Error> {
+    func follow(
+        pacer: PollPacer = PollPacer(),
+        clock: some Clock<Duration> = ContinuousClock(),
+    ) -> AsyncThrowingStream<EventBatch, Error> {
         AsyncThrowingStream { continuation in
             let task = Task.detached {
                 var poller = self
@@ -85,7 +88,7 @@ public extension EventFilePoller {
                         if batch != .empty {
                             continuation.yield(batch)
                         }
-                        try await Task.sleep(for: interval)
+                        try await pacer.pause(on: clock)
                     }
                 } catch is CancellationError {
                     continuation.finish()
