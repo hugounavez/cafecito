@@ -65,6 +65,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     }
 
     public static let agentToolName = "Agent"
+    public static let shellToolName = "Bash"
 
     public let timestamp: Date
     public let kind: Kind

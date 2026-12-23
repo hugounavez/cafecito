@@ -64,7 +64,7 @@ struct CaptureReportTests {
         }
         #expect(text.contains("detail.prompt (Full only)"))
         #expect(text.contains("tool_name (Full and Metadata only)"))
-        #expect(text.contains("detail.exit_status (never recorded)"))
+        #expect(text.contains("detail.exit_status (Full and Metadata only)"))
         #expect(text.contains("cut to \(ActivityEvent.Detail.textLimit) characters"))
     }
 
@@ -76,13 +76,18 @@ struct CaptureReportTests {
         "tool_input":{"command":"c","file_path":"f","subagent_type":"g"}}
         """.utf8)
 
+        let failure = Data(#"{"tool_name":"Bash","error":"Exit code 2\nboom"}"#.utf8)
+
         for mode in CaptureMode.allCases where mode != .off {
-            let record = try #require(HookRecord.make(
-                kind: .subagentStopped, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1),
-            ))
-            let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
-            let detail = object["detail"] as? [String: Any] ?? [:]
-            let written = Set(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
+            var written: Set<String> = []
+            for (kind, data) in [(ActivityEvent.Kind.subagentStopped, payload), (.toolFailed, failure)] {
+                let record = try #require(HookRecord.make(
+                    kind: kind, payload: data, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1),
+                ))
+                let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
+                let detail = object["detail"] as? [String: Any] ?? [:]
+                written.formUnion(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
+            }
 
             #expect(written == Set(CapturedField.all.filter { $0.isRecorded(in: mode) }.map(\.key)))
         }
