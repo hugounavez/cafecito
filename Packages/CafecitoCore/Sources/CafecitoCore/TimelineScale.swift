@@ -72,6 +72,16 @@ public struct TimelineTick: Sendable, Equatable {
         self.position = position
         self.label = label
     }
+
+    public func relative(to now: Date) -> TimelineTick {
+        let offset = now.timeIntervalSince(date)
+        return TimelineTick(
+            date: date,
+            secondsBeforeEnd: secondsBeforeEnd,
+            position: position,
+            label: TimelineScale.relativeLabel(secondsBeforeEnd: offset),
+        )
+    }
 }
 
 extension TimelineScale {

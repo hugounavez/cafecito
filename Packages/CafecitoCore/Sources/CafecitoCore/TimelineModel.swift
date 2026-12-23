@@ -10,6 +10,23 @@ public struct TimelineTab: Sendable, Equatable {
         self.title = title
         self.events = events
     }
+
+    public struct History: Sendable, Equatable {
+        public let count: Int
+        public let earliest: Date?
+    }
+
+    public static func history(in tabs: [TimelineTab]) -> History {
+        var count = 0
+        var earliest: Date?
+        for tab in tabs {
+            count += tab.events.count
+            for event in tab.events where event.timestamp.timeIntervalSinceReferenceDate.isFinite {
+                earliest = min(earliest ?? event.timestamp, event.timestamp)
+            }
+        }
+        return History(count: count, earliest: earliest)
+    }
 }
 
 public enum TimelineKind: Int, Sendable, Equatable, CaseIterable, Comparable {
