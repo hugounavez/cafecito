@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ActivityFeedView: View {
     let activity: TabActivity
+    let isWrapped: Bool
     let isFocused: FocusState<Bool>.Binding
     let showTerminal: () -> Void
     @State private var selection: ActivityFeed.Row.ID?
@@ -59,7 +60,11 @@ struct ActivityFeedView: View {
 
     @ViewBuilder private var emptyState: some View {
         if activity.captureState.isRecording {
-            ContentUnavailableView("No activity yet", systemImage: "list.bullet.rectangle")
+            ContentUnavailableView {
+                Label("No activity yet", systemImage: "list.bullet.rectangle")
+            } description: {
+                Text(EmptyFeedHint.detail(isWrapped: isWrapped))
+            }
         } else {
             ContentUnavailableView("Capture is off", systemImage: "eye.slash")
         }

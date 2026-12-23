@@ -55,7 +55,7 @@ struct ContentView: View {
                             .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                             .layoutPriority(1)
                         if showsActivityFeed {
-                            ActivityFeedView(activity: session.activity, isFocused: $isFeedFocused) {
+                            ActivityFeedView(activity: session.activity, isWrapped: session.isWrapped, isFocused: $isFeedFocused) {
                                 focusTerminal(session.view)
                             }
                                 .id(session.id)
