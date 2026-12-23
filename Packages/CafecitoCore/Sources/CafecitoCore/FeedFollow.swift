@@ -24,6 +24,12 @@ public struct FeedFollow: Sendable, Equatable {
         }
     }
 
+    public mutating func selected(isLatest: Bool) {
+        if !isLatest {
+            isFollowing = false
+        }
+    }
+
     public mutating func jumpToLatest() {
         isFollowing = true
     }

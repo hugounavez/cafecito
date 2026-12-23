@@ -5,6 +5,7 @@ import SwiftUI
 struct ActivityFeedView: View {
     let activity: TabActivity
     let isFocused: FocusState<Bool>.Binding
+    @State private var selection: ActivityFeed.Row.ID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,10 +21,35 @@ struct ActivityFeedView: View {
                     .focusable()
                     .focused(isFocused)
             } else {
-                ActivityFeedList(rows: activity.feed.rows, isFocused: isFocused)
-                ActivityFeedFooter(activity: activity)
+                feedAndInspector
             }
         }
+    }
+
+    private var feedAndInspector: some View {
+        VSplitView {
+            VStack(spacing: 0) {
+                ActivityFeedList(rows: activity.feed.rows, selection: $selection, isFocused: isFocused)
+                ActivityFeedFooter(activity: activity)
+            }
+            .frame(minHeight: 120, maxHeight: .infinity)
+            if let inspection {
+                VStack(spacing: 0) {
+                    EventInspector(inspection: inspection) { selection = nil }
+                        .id(selection)
+                }
+                .frame(minHeight: 120, idealHeight: 240, maxHeight: .infinity)
+            }
+        }
+        .onKeyPress(.escape) {
+            guard inspection != nil else { return .ignored }
+            selection = nil
+            return .handled
+        }
+    }
+
+    private var inspection: EventInspection? {
+        selection.flatMap { activity.feed.row(id: $0) }.flatMap { EventInspection($0.content) }
     }
 
     @ViewBuilder private var emptyState: some View {

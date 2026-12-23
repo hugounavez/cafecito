@@ -3,12 +3,18 @@ import SwiftUI
 
 struct ActivityFeedList: View {
     let rows: ActivityFeed.Rows
+    @Binding var selection: ActivityFeed.Row.ID?
     let isFocused: FocusState<Bool>.Binding
     @State private var follow: FeedFollow
-    @State private var selection: ActivityFeed.Row.ID?
 
-    init(rows: ActivityFeed.Rows, isFocused: FocusState<Bool>.Binding, follow: FeedFollow = FeedFollow()) {
+    init(
+        rows: ActivityFeed.Rows,
+        selection: Binding<ActivityFeed.Row.ID?>,
+        isFocused: FocusState<Bool>.Binding,
+        follow: FeedFollow = FeedFollow(),
+    ) {
         self.rows = rows
+        _selection = selection
         self.isFocused = isFocused
         _follow = State(initialValue: follow)
     }
@@ -29,6 +35,18 @@ struct ActivityFeedList: View {
                 follow.moved(from: old, to: new)
                 if follow.needsScrollToEnd(at: new) {
                     scrollToEnd(proxy)
+                }
+            }
+            .onScrollGeometryChange(for: Double.self) { geometry in
+                geometry.containerSize.height
+            } action: { old, new in
+                if new < old, !follow.isFollowing, let selection {
+                    proxy.scrollTo(selection, anchor: .center)
+                }
+            }
+            .onChange(of: selection) {
+                if let selection {
+                    follow.selected(isLatest: selection == rows.last?.id)
                 }
             }
             .onChange(of: rows.last?.id) {

@@ -16,6 +16,8 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     }
 
     public struct Detail: Sendable, Equatable, Codable {
+        package static let textLimit = 2000
+
         public let command: String?
         public let error: String?
         public let exitStatus: Int?
@@ -59,6 +61,11 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     public let durationMS: Int?
     public let isInterrupt: Bool?
     public let notificationType: String?
+    private let captureModeName: String?
+
+    var recordedCaptureMode: CaptureMode? {
+        captureModeName.flatMap(CaptureMode.init(rawValue:)) ?? (detail == nil ? nil : .full)
+    }
 
     public init(
         timestamp: Date,
@@ -71,6 +78,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         durationMS: Int? = nil,
         isInterrupt: Bool? = nil,
         notificationType: String? = nil,
+        captureMode: CaptureMode? = nil,
     ) {
         self.timestamp = timestamp
         self.kind = kind
@@ -82,6 +90,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         self.durationMS = durationMS
         self.isInterrupt = isInterrupt
         self.notificationType = notificationType
+        captureModeName = captureMode?.rawValue
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -95,6 +104,7 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case durationMS = "duration_ms"
         case isInterrupt = "is_interrupt"
         case notificationType = "notification_type"
+        case captureModeName = "capture_mode"
     }
 }
 

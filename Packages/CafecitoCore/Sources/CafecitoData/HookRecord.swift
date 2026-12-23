@@ -2,8 +2,6 @@ import CafecitoCore
 import Foundation
 
 package struct HookRecord: Sendable {
-    private static let textLimit = 2000
-
     package let event: ActivityEvent
     package let isPayloadReadable: Bool
 
@@ -27,6 +25,7 @@ package struct HookRecord: Sendable {
             durationMS: fields?.durationMS?.value,
             isInterrupt: fields?.isInterrupt?.value,
             notificationType: fields?.notificationType?.value,
+            captureMode: captureMode,
         )
         return HookRecord(event: event, isPayloadReadable: fields != nil)
     }
@@ -44,7 +43,7 @@ package struct HookRecord: Sendable {
     }
 
     private static func cut(_ text: String?) -> String? {
-        text.map { String($0.prefix(textLimit)) }
+        text.map { String($0.prefix(ActivityEvent.Detail.textLimit)) }
     }
 }
 
