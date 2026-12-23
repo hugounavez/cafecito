@@ -215,3 +215,48 @@ struct ReporterPluginTests {
         return process.terminationStatus
     }
 }
+
+@Suite("Bundled plugin")
+struct BundledPluginTests {
+    private let source = URL(filePath: #filePath)
+        .appending(path: "../../../../../integrations/claude-code", directoryHint: .isDirectory)
+        .standardizedFileURL
+
+    private func bundle(copyingInto directory: URL) throws -> Bundle {
+        let resources = directory.appending(path: "Test.app/Contents/Resources", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: source, to: resources.appending(path: "claude-code", directoryHint: .isDirectory))
+        return try #require(Bundle(url: directory.appending(path: "Test.app", directoryHint: .isDirectory)))
+    }
+
+    @Test func `finds the plugin folder with its structure in the app`() async throws {
+        try await withTemporaryDirectory { directory in
+            let bundle = try bundle(copyingInto: directory)
+
+            let plugin = ReporterPlugin.bundled(bundle)
+
+            let folder = try #require(plugin.directory)
+            #expect(folder.lastPathComponent == "claude-code")
+            for path in [".claude-plugin/plugin.json", "hooks/hooks.json", "skills/session-reporter/SKILL.md"] {
+                let bundled = try Data(contentsOf: folder.appending(path: path, directoryHint: .notDirectory))
+                #expect(bundled == (try Data(contentsOf: source.appending(path: path, directoryHint: .notDirectory))))
+            }
+            #expect(try !plugin.hooks().isEmpty)
+            #expect(try ReporterSkill(bundle: bundle).text().hasPrefix("---"))
+        }
+    }
+
+    @Test func `reports no plugin when the app has no plugin folder`() async throws {
+        try await withTemporaryDirectory { directory in
+            let resources = directory.appending(path: "Empty.app/Contents/Resources", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+            let bundle = try #require(Bundle(url: directory.appending(path: "Empty.app", directoryHint: .isDirectory)))
+
+            let plugin = ReporterPlugin.bundled(bundle)
+
+            #expect(plugin.directory == nil)
+            #expect(throws: (any Error).self) { try plugin.hooks() }
+            #expect(throws: (any Error).self) { try ReporterSkill(bundle: bundle).text() }
+        }
+    }
+}

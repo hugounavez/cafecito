@@ -14,9 +14,8 @@ public struct ReporterPlugin {
         }
     }
 
-    private static let hooksName = "hooks"
-    private static let hooksExtension = "json"
     private static let directoryName = "claude-code"
+    private static let buildFolderMarkers = ["/DerivedData/", "/Build/Products/"]
 
     private let hooksURL: URL?
     public let directory: URL?
@@ -27,10 +26,16 @@ public struct ReporterPlugin {
     }
 
     public static func bundled(_ bundle: Bundle = .main) -> ReporterPlugin {
-        ReporterPlugin(
-            hooksURL: bundle.url(forResource: hooksName, withExtension: hooksExtension),
-            directory: bundle.url(forResource: directoryName, withExtension: nil),
+        let directory = bundle.url(forResource: directoryName, withExtension: nil)
+        return ReporterPlugin(
+            hooksURL: directory?.appending(path: "hooks/hooks.json", directoryHint: .notDirectory),
+            directory: directory,
         )
+    }
+
+    public var runsFromBuildFolder: Bool {
+        guard let path = directory?.path else { return false }
+        return Self.buildFolderMarkers.contains { path.contains($0) }
     }
 
     public func hooks() throws -> [Hook] {

@@ -24,8 +24,6 @@
   ],
   "files": [
     { "kind": "folder", "path": "Cafecito", "target-membership": [ "Cafecito" ] },
-    { "kind": "folder", "path": "../integrations/claude-code/skills/session-reporter", "target-membership": [ "Cafecito" ] },
-    { "kind": "folder", "path": "../integrations/claude-code/hooks", "target-membership": [ "Cafecito" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -44,6 +42,22 @@
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "script",
+          "name": "Bundle Claude Code Plugin",
+          "shell": "/bin/sh",
+          "script": "mkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/claude-code\" && rsync -a --delete \"$SRCROOT/../integrations/claude-code/\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/claude-code/\"",
+          "input-paths": [
+            "$(SRCROOT)/../integrations/claude-code/.claude-plugin/plugin.json",
+            "$(SRCROOT)/../integrations/claude-code/hooks/hooks.json",
+            "$(SRCROOT)/../integrations/claude-code/skills/session-reporter/SKILL.md",
+          ],
+          "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/claude-code/.claude-plugin/plugin.json",
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/claude-code/hooks/hooks.json",
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/claude-code/skills/session-reporter/SKILL.md",
+          ],
+        },
         {
           "kind": "copy",
           "name": "Embed Recorder",

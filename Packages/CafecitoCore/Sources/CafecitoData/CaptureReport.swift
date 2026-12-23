@@ -18,7 +18,10 @@ public struct CaptureReport: Sendable, Equatable {
     private static func commandSection(_ plugin: ReporterPlugin) -> String {
         var lines = ["COMMAND LINE", "  \(plugin.commandLine())"]
         if plugin.directory == nil {
-            lines.append("  This app does not contain the plugin as a folder yet. Replace <integrations/claude-code> with the path of that folder in the Cafecito source.")
+            lines.append("  This copy of Cafecito has no plugin folder. Replace <integrations/claude-code> with the path of that folder in the Cafecito source.")
+        }
+        if plugin.runsFromBuildFolder {
+            lines.append("  This Cafecito runs from a build folder. The path above changes when the app is rebuilt or cleaned, so run the command again from the current report.")
         }
         lines.append("  Cafecito does not start claude for you. Run this command in a Cafecito tab.")
         lines.append("  Each tab sets these variables, and the hooks do nothing without them:")
