@@ -21,7 +21,7 @@ package struct HookRecord: Sendable {
             sessionID: fields?.sessionID?.value,
             toolName: fields?.toolName?.value,
             toolUseID: fields?.toolUseID?.value,
-            detail: captureMode == .full ? fields.flatMap { Self.detail(from: $0, kind: kind) } : nil,
+            detail: fields.flatMap { Self.detail(from: $0, kind: kind, captureMode: captureMode) },
             agentID: fields?.agentID?.value,
             durationMS: fields?.durationMS?.value,
             isInterrupt: fields?.isInterrupt?.value,
@@ -34,13 +34,28 @@ package struct HookRecord: Sendable {
         return HookRecord(event: event, isPayloadReadable: fields != nil)
     }
 
-    private static func detail(from payload: Payload, kind: ActivityEvent.Kind) -> ActivityEvent.Detail? {
+    private static let exitCodePrefix = "Exit code "
+
+    private static func exitStatus(from payload: Payload, kind: ActivityEvent.Kind) -> Int? {
+        guard kind == .toolFailed, payload.toolName?.value == ActivityEvent.shellToolName,
+              let error = payload.error?.value, error.hasPrefix(exitCodePrefix)
+        else { return nil }
+        let digits = error.dropFirst(exitCodePrefix.count).prefix { $0.isASCII && $0.isNumber }
+        return Int(digits)
+    }
+
+    private static func detail(from payload: Payload, kind: ActivityEvent.Kind, captureMode: CaptureMode) -> ActivityEvent.Detail? {
+        let exitStatus = exitStatus(from: payload, kind: kind)
+        guard captureMode == .full else {
+            return exitStatus.map { ActivityEvent.Detail(exitStatus: $0) }
+        }
         let input = payload.toolInput?.value
         let isAgentCall = payload.toolName?.value == ActivityEvent.agentToolName
         let paths = [input?.filePath, input?.notebookPath, input?.path].compactMap { cut($0?.value) }
         let detail = ActivityEvent.Detail(
             command: cut(input?.command?.value),
             error: cut(payload.error?.value),
+            exitStatus: exitStatus,
             paths: paths.isEmpty ? nil : paths,
             prompt: cut(payload.prompt?.value ?? (isAgentCall ? input?.prompt?.value : nil)),
             result: kind == .subagentStopped ? cut(payload.lastAssistantMessage?.value) : nil,

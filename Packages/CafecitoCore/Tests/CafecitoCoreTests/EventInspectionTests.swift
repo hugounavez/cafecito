@@ -75,7 +75,7 @@ struct EventInspectionTests {
         #expect(values[4] == recorded(prompt))
     }
 
-    @Test func `a shell call in metadata mode captures neither command nor exit status`() throws {
+    @Test func `a shell call in metadata mode captures no command and reports no exit status without one`() throws {
         let values = try values(
             event(.toolStarted, tool: "Bash", mode: .metadataOnly),
             event(.toolFinished, tool: "Bash", mode: .metadataOnly),
@@ -132,6 +132,16 @@ struct EventInspectionTests {
         let values = try values(event(.permissionRequested, tool: "Bash", detail: .init(command: "rm x")))
 
         #expect(values == [recorded("rm x"), .notPartOfEvent, .notPartOfEvent, .notPartOfEvent, .notPartOfEvent, .notPartOfEvent])
+    }
+
+    @Test func `an exit status recorded in metadata mode is shown`() throws {
+        let values = try values(
+            event(.toolStarted, tool: "Bash", mode: .metadataOnly),
+            event(.toolFailed, tool: "Bash", detail: .init(exitStatus: 3), mode: .metadataOnly),
+        )
+
+        #expect(values[0] == .notCaptured)
+        #expect(values[2] == recorded("3"))
     }
 
     @Test func `a recorded exit status is shown`() throws {

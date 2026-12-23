@@ -49,9 +49,8 @@ struct CapturedFieldTests {
         #expect(recorded.count == CapturedField.all.count { $0.availability == .always })
     }
 
-    @Test func `full records the text but not a field the recorder never writes`() {
-        let skipped = CapturedField.all.filter { !$0.isRecorded(in: .full) }
-        #expect(skipped.map(\.key) == ["detail.exit_status"])
+    @Test func `full records every field`() {
+        #expect(CapturedField.all.allSatisfy { $0.isRecorded(in: .full) })
     }
 
     @Test func `every kind of tab file says what it holds`() {

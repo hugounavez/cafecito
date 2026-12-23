@@ -58,8 +58,8 @@ public extension CapturedField {
         CapturedField(key: "detail.error", summary: "The error text of a failed tool.", availability: .fullCaptureOnly),
         CapturedField(
             key: "detail.exit_status",
-            summary: "Part of the file format, but the recorder does not write it.",
-            availability: .neverRecorded,
+            summary: "The exit code of a failed Bash command, only when Claude Code reports one. It is a number, not text.",
+            availability: .always,
         ),
     ]
 }
