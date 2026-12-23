@@ -30,6 +30,16 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
             self.prompt = prompt
         }
 
+        func merging(_ newer: Detail?) -> Detail {
+            Detail(
+                command: newer?.command ?? command,
+                error: newer?.error ?? error,
+                exitStatus: newer?.exitStatus ?? exitStatus,
+                paths: newer?.paths ?? paths,
+                prompt: newer?.prompt ?? prompt,
+            )
+        }
+
         private enum CodingKeys: String, CodingKey {
             case command
             case error
