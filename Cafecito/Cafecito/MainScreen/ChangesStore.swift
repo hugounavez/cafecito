@@ -24,9 +24,13 @@ final class ChangesStore {
     private var generation = 0
     private(set) var loadedFolder: URL?
 
-    init(loader: ChangesLoader? = nil, writer: GitWriter? = nil, discarder: GitDiscarder? = nil) {
+    init(
+        loader: ChangesLoader? = nil,
+        writer: GitWriter? = nil,
+        discarder: GitDiscarder? = nil,
+        queue: RepositoryWriteQueue = RepositoryWriteQueue(),
+    ) {
         let git = GitService(runner: ProcessGitRunner())
-        let queue = RepositoryWriteQueue()
         writeQueue = queue
         self.loader = loader ?? ChangesLoader(git: git)
         self.writer = writer ?? GitWriter(git: git, queue: queue)

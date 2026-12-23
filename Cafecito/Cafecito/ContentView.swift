@@ -9,7 +9,8 @@ struct ContentView: View {
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var store: SessionStore
     @State private var detailMode = DetailModeState()
-    @State private var changes = ChangesStore()
+    @State private var changes: ChangesStore
+    @State private var worktreeActions: WorktreeActionsStore
     @State private var fleet = FleetStore()
     @SceneStorage("showsActivityFeed") private var showsActivityFeed = true
     @State private var paneSwitchRequests = 0
@@ -22,6 +23,9 @@ struct ContentView: View {
     ) {
         self.dataRetention = dataRetention
         self.notifier = notifier
+        let queue = RepositoryWriteQueue()
+        _changes = State(initialValue: ChangesStore(queue: queue))
+        _worktreeActions = State(initialValue: WorktreeActionsStore(queue: queue))
         _store = State(initialValue: SessionStore(
             dataRetention: dataRetention,
             notifier: notifier,
@@ -70,6 +74,7 @@ struct ContentView: View {
             } else if detailMode.mode == .fleet {
                 FleetScreen(
                     store: fleet,
+                    actions: worktreeActions,
                     folder: store.selectedSession?.currentDirectory,
                     defaultFolder: { store.defaultFleetFolder },
                     sessions: store.sessions,
