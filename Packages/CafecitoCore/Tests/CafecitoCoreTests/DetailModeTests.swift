@@ -1,0 +1,53 @@
+import CafecitoCore
+import Testing
+
+@Suite("DetailMode")
+struct DetailModeTests {
+    private func overview() -> DetailModeState {
+        var state = DetailModeState()
+        state.show(.overview)
+        return state
+    }
+
+    @Test func `starts in the terminal`() {
+        #expect(DetailModeState().mode == .terminal)
+    }
+
+    @Test func `showing the overview and the terminal switches the mode`() {
+        var state = overview()
+        #expect(state.mode == .overview)
+        state.show(.terminal)
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `opening a card returns to the terminal`() {
+        var state = overview()
+        state.cardOpened()
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `clicking a sidebar tab returns to the terminal`() {
+        var state = overview()
+        state.sidebarClicked()
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `a selection change to another tab returns to the terminal`() {
+        var state = overview()
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+
+    @Test func `closing the selected tab keeps the overview open`() {
+        var state = overview()
+        state.selectionChanged(previousTabClosed: true)
+        #expect(state.mode == .overview)
+    }
+
+    @Test func `selection changes in the terminal stay in the terminal`() {
+        var state = DetailModeState()
+        state.selectionChanged(previousTabClosed: true)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+}
