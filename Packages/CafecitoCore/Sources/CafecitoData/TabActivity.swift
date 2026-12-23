@@ -18,11 +18,15 @@ public final class TabActivity {
     private let interval: Duration
     private let lock: TabLock?
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
+    private var lastEventAt: Date?
+    private var claudeRunningSince: Date?
     private let poller: EventFilePoller
+    private let recorder: URL?
     public nonisolated let shellEnvironment: [String]
     private var skippedLineCount = 0
     public private(set) var status = AgentStatus.noSession
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var processTask: Task<Void, Never>?
 
     public var eventFile: URL {
         poller.url
@@ -44,6 +48,7 @@ public final class TabActivity {
         failure: String? = nil,
         feed: ActivityFeed = ActivityFeed(),
         lock: TabLock? = nil,
+        recorder: URL? = nil,
         shellEnvironment: [String],
         interval: Duration = .milliseconds(200),
     ) {
@@ -55,14 +60,59 @@ public final class TabActivity {
         self.interval = interval
         self.lock = lock
         self.poller = poller
+        self.recorder = recorder
         self.shellEnvironment = shellEnvironment
     }
 
     deinit {
         task?.cancel()
+        processTask?.cancel()
         if let onRelease {
             Task { @MainActor in onRelease() }
         }
+    }
+
+    public func health(at now: Date) -> CaptureHealth {
+        CaptureHealth(
+            CaptureHealth.Inputs(
+                recorder: CaptureHealth.RecorderState(inspecting: recorder),
+                eventFileIsWritable: EventFileAccess.isWritable(eventFile),
+                captureMode: captureState.inEffect,
+                lastEventAt: lastEventAt,
+                claudeRunningSince: claudeRunningSince,
+                skippedLineCount: skippedLineCount,
+                now: now,
+            ),
+        )
+    }
+
+    public func watchClaude(processID: @escaping @MainActor () -> pid_t, every interval: Duration = .seconds(2)) {
+        guard processTask == nil else { return }
+        processTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let running = await Self.isClaudeRunning(below: processID())
+                guard let self else { return }
+                noteClaude(running: running, at: .now)
+                do {
+                    try await Task.sleep(for: interval)
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    func noteClaude(running: Bool, at date: Date) {
+        if !running {
+            claudeRunningSince = nil
+        } else if claudeRunningSince == nil {
+            claudeRunningSince = date
+        }
+    }
+
+    @concurrent
+    private static func isClaudeRunning(below processID: pid_t) async -> Bool {
+        ProcessTree.hasDescendant(named: "claude", below: processID)
     }
 
     public func retryCaptureMode() {
@@ -112,6 +162,10 @@ public final class TabActivity {
         if batch.startsOver {
             feed.reset()
             skippedLineCount = 0
+            lastEventAt = nil
+        }
+        if let latest = batch.events.map(\.timestamp).max() {
+            lastEventAt = max(latest, lastEventAt ?? latest)
         }
         skippedLineCount += batch.malformedLineCount
         status = batch.events.reduce(status) { $0.applying($1) }

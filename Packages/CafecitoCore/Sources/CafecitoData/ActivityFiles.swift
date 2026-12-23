@@ -56,6 +56,7 @@ public struct ActivityFiles {
             defaultCaptureMode: settings.defaultMode,
             failure: failure,
             lock: lock,
+            recorder: recorder,
             shellEnvironment: environment,
         )
         activity.applyCaptureMode()

@@ -13,8 +13,12 @@ struct ActivityFeedView: View {
             if let failure = activity.failure {
                 problem(failure)
             }
-            if let warning = activity.skippedLinesWarning {
-                problem(warning)
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(spacing: 0) {
+                    ForEach(activity.health(at: context.date).visibleReasons) { reason in
+                        problem(reason.message)
+                    }
+                }
             }
             if activity.feed.rows.isEmpty {
                 emptyState
