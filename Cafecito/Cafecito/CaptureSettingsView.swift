@@ -26,19 +26,7 @@ struct CaptureSettingsView: View {
             Section {
                 Toggle("Start claude with activity capture", isOn: $wrapsClaude)
             } footer: {
-                Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude.")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Picker("Default capture", selection: $settings.defaultMode) {
-                    ForEach(CaptureMode.allCases, id: \.self) { mode in
-                        Text(mode.title)
-                            .tag(mode)
-                    }
-                }
-                .pickerStyle(.radioGroup)
-            } footer: {
-                Text("\(explanation) Changes apply to open tabs from the next event. What was already captured stays on this Mac.")
+                Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude. Cafecito records events, tool names and timings, and the text of prompts, commands and file paths and errors.")
                     .foregroundStyle(.secondary)
             }
             ForEach(settings.failures) { failure in
@@ -61,7 +49,7 @@ struct CaptureSettingsView: View {
                         .textSelection(.enabled)
                 }
             } footer: {
-                Text("The age counts from the last activity of a tab, and data that is already older is deleted as soon as you choose. Clear All also deletes what open tabs have recorded so far. Capture settings are not changed.")
+                Text("The age counts from the last activity of a tab, and data that is already older is deleted as soon as you choose. Clear All also deletes what open tabs have recorded so far.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -156,14 +144,6 @@ struct CaptureSettingsView: View {
 
     private func showReport() {
         report = ReportPresentation(result: Result { try CaptureReport(plugin: plugin, retention: retention.selectedPeriod).text })
-    }
-
-    private var explanation: String {
-        switch settings.defaultMode {
-        case .full: "Records events plus the text of prompts, commands, file paths and errors."
-        case .metadataOnly: "Records events, tool names and timings, without prompt, command, path or error text."
-        case .off: "Records nothing, and tab status does not update."
-        }
     }
 }
 

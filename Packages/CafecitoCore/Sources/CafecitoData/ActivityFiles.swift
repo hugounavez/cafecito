@@ -47,7 +47,7 @@ public struct ActivityFiles {
             id: tab,
             poller: EventFilePoller(url: file),
             captureModeFiles: captureModeFiles,
-            defaultCaptureMode: settings.defaultMode,
+            defaultCaptureMode: .full,
             failure: failure,
             lock: lock,
             shellEnvironment: environment,
