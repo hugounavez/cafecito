@@ -15,7 +15,7 @@
       "kind": "remote",
       "repository": "https://github.com/migueldeicaza/SwiftTerm.git",
       "version": {
-        "up-to-next-major-version": "1.5.0",
+        "version": "1.99.3",
       },
     }, {
       "kind": "local",
