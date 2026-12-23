@@ -114,6 +114,21 @@ struct TabActivityTests {
         }
     }
 
+    @Test func `projects the card from followed events and clears it with the data`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            let activity = makeActivity(url)
+            #expect(activity.card == .empty)
+            activity.start()
+
+            try appendRaw(line("session_started") + line("turn_finished"), to: url)
+            try await wait { activity.card.state == .done }
+
+            try FileManager.default.removeItem(at: url)
+            try await wait { activity.card == .empty }
+        }
+    }
+
     @Test func `empties the feed when the data is deleted and keeps the status`() async throws {
         try await withTemporaryDirectory { directory in
             let url = directory.appending(path: "tab.jsonl")

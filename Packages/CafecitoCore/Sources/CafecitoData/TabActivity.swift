@@ -9,6 +9,7 @@ public final class TabActivity {
         didSet { retryCaptureMode() }
     }
 
+    public private(set) var card = AgentCard.empty
     public private(set) var captureState = CaptureState.applied(.off)
     public private(set) var defaultCaptureMode: CaptureMode
     public private(set) var failure: String?
@@ -19,6 +20,7 @@ public final class TabActivity {
     private let lock: TabLock?
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
+    private var events: [ActivityEvent] = []
     private var lastEventAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
@@ -166,6 +168,8 @@ public final class TabActivity {
     private func apply(_ batch: EventBatch) {
         if batch.startsOver {
             feed.reset()
+            events = []
+            card = .empty
             skippedLineCount = 0
             lastEventAt = nil
         }
@@ -175,6 +179,8 @@ public final class TabActivity {
         skippedLineCount += batch.malformedLineCount
         status = batch.events.reduce(status) { $0.applying($1) }
         feed.apply(contentsOf: batch.events)
+        events += batch.events
+        card = AgentCard.project(events)
         onBatch?(batch)
     }
 }
