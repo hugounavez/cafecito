@@ -61,6 +61,27 @@ struct TabActivityTests {
         }
     }
 
+    @Test func `forgets the status once capture resumes`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            let activity = makeActivity(url)
+            activity.applyCaptureMode()
+            activity.start()
+            try appendRaw(line("tool_started"), to: url)
+            try await wait { activity.status == .running }
+
+            activity.captureModeOverride = .full
+            #expect(activity.status == .running)
+            activity.captureModeOverride = .off
+            #expect(activity.status == .running)
+            activity.captureModeOverride = .metadataOnly
+
+            #expect(activity.status == .unknown)
+            try appendRaw(line("turn_finished"), to: url)
+            try await wait { activity.status == .idle }
+        }
+    }
+
     @Test func `stops following when the tab releases it`() async throws {
         try await withTemporaryDirectory { directory in
             let url = directory.appending(path: "tab.jsonl")
@@ -83,6 +104,8 @@ struct TabActivityTests {
         TabActivity(
             id: UUID(),
             poller: EventFilePoller(url: url),
+            captureModeFiles: CaptureModeFiles(),
+            defaultCaptureMode: .metadataOnly,
             shellEnvironment: [],
             interval: .milliseconds(10),
         )

@@ -2,8 +2,11 @@
 import Foundation
 import Testing
 
+@MainActor
 @Suite("ActivityFiles")
 struct ActivityFilesTests {
+    private let settings = CaptureSettings(defaults: makeDefaults())
+
     @Test func `each tab gets its own file in the directory`() {
         let directory = URL(filePath: "/tmp/activity", directoryHint: .isDirectory)
         let files = ActivityFiles(directory: directory)
@@ -13,29 +16,28 @@ struct ActivityFilesTests {
         #expect(files.eventFile(for: first) != files.eventFile(for: UUID()))
     }
 
-    @MainActor
     @Test func `made activity reports a preparation failure`() async throws {
         try await withTemporaryDirectory { root in
             let blocker = root.appending(path: "blocker", directoryHint: .notDirectory)
             try appendRaw("a file, not a folder", to: blocker)
             let files = ActivityFiles(directory: blocker.appending(path: "Events", directoryHint: .isDirectory))
 
-            let activity = files.makeActivity(recorder: URL(filePath: "/tmp/recorder"), captureMode: .metadataOnly)
+            let activity = files.makeActivity(recorder: URL(filePath: "/tmp/recorder"), settings: settings)
 
             #expect(activity.failure?.hasPrefix("Activity unavailable") == true)
         }
     }
 
-    @MainActor
     @Test func `made activity watches the prepared file of its tab`() async throws {
         try await withTemporaryDirectory { directory in
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
+            settings.defaultMode = .full
 
             let activity = files.makeActivity(
                 for: tab,
                 recorder: URL(filePath: "/tmp/the recorder"),
-                captureMode: .full,
+                settings: settings,
             )
 
             #expect(activity.id == tab)
@@ -51,17 +53,15 @@ struct ActivityFilesTests {
         }
     }
 
-    @MainActor
     @Test func `made activity reports a missing recorder`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = ActivityFiles(directory: directory).makeActivity(recorder: nil, captureMode: .metadataOnly)
+            let activity = ActivityFiles(directory: directory).makeActivity(recorder: nil, settings: settings)
 
             #expect(activity.failure?.contains("recorder is missing") == true)
             #expect(activity.shellEnvironment == ["CAFECITO_EVENT_FILE=\(activity.eventFile.path)"])
         }
     }
 
-    @MainActor
     @Test func `made activity reports a capture mode that cannot be written`() async throws {
         try await withTemporaryDirectory { directory in
             let files = ActivityFiles(
@@ -73,10 +73,11 @@ struct ActivityFilesTests {
             let activity = files.makeActivity(
                 for: tab,
                 recorder: URL(filePath: "/tmp/recorder"),
-                captureMode: .full,
+                settings: settings,
             )
 
-            #expect(activity.failure?.hasPrefix("Activity unavailable") == true)
+            #expect(activity.captureState.failureMessage?.contains("Nothing is being recorded") == true)
+            #expect(settings.failures.count == 1)
             #expect(throws: (any Error).self) { try CaptureModeFiles().read(for: activity.eventFile) }
         }
     }
@@ -85,12 +86,11 @@ struct ActivityFilesTests {
         try await withTemporaryDirectory { directory in
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
-            try files.prepareEventFile(for: tab, captureMode: .full)
+            try files.prepareEventFile(for: tab)
             try appendRaw("line\n", to: files.eventFile(for: tab))
 
-            try files.prepareEventFile(for: tab, captureMode: .off)
+            try files.prepareEventFile(for: tab)
 
-            #expect(try CaptureModeFiles().read(for: files.eventFile(for: tab)) == .off)
             let text = try String(contentsOf: files.eventFile(for: tab), encoding: .utf8)
             #expect(text == "line\n")
         }
@@ -102,7 +102,7 @@ struct ActivityFilesTests {
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
 
-            try files.prepareEventFile(for: tab, captureMode: .metadataOnly)
+            try files.prepareEventFile(for: tab)
 
             let folder = try FileManager.default.attributesOfItem(atPath: directory.path)
             let file = try FileManager.default.attributesOfItem(atPath: files.eventFile(for: tab).path)
@@ -119,7 +119,7 @@ struct ActivityFilesTests {
             let files = ActivityFiles(directory: blocker.appending(path: "Activity", directoryHint: .isDirectory))
 
             #expect(throws: (any Error).self) {
-                try files.prepareEventFile(for: UUID(), captureMode: .metadataOnly)
+                try files.prepareEventFile(for: UUID())
             }
         }
     }
@@ -133,7 +133,7 @@ struct ActivityFilesTests {
                 attributes: [.posixPermissions: 0o755]
             )
 
-            try ActivityFiles(directory: directory).prepareEventFile(for: UUID(), captureMode: .metadataOnly)
+            try ActivityFiles(directory: directory).prepareEventFile(for: UUID())
 
             let folder = try FileManager.default.attributesOfItem(atPath: directory.path)
             #expect(folder[.posixPermissions] as? Int == 0o700)

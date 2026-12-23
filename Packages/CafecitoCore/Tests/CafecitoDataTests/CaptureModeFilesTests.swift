@@ -30,6 +30,17 @@ struct CaptureModeFilesTests {
         }
     }
 
+    @Test func `writing restores a missing private directory`() async throws {
+        try await withTemporaryDirectory { root in
+            let directory = root.appending(path: "Events", directoryHint: .isDirectory)
+
+            try CaptureModeFiles().write(.off, for: directory.appending(path: "tab.jsonl"))
+
+            let attributes = try FileManager.default.attributesOfItem(atPath: directory.path)
+            #expect(attributes[.posixPermissions] as? Int == 0o700)
+        }
+    }
+
     @Test func `a missing file cannot be read`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "tab.jsonl")

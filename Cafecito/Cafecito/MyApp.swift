@@ -1,11 +1,13 @@
+import CafecitoData
 import SwiftUI
 
 @main struct MyApp: App {
+    @State private var captureSettings = CaptureSettings()
     @AppStorage("fontSize") private var fontSize = 13.0
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(captureSettings: captureSettings)
         }
         .commands {
             CommandGroup(after: .toolbar) {
@@ -18,6 +20,10 @@ import SwiftUI
                 Button("Reset Font Size") { fontSize = 13 }
                     .keyboardShortcut("0", modifiers: .command)
             }
+        }
+
+        Settings {
+            CaptureSettingsView(settings: captureSettings)
         }
     }
 }
