@@ -12,12 +12,12 @@ struct TerminalPane: NSViewRepresentable {
     let session: TerminalSession
     @AppStorage("fontSize") private var fontSize = 13.0
 
-    func makeNSView(context: Context) -> LocalProcessTerminalView {
+    func makeNSView(context: Context) -> DroppableTerminalView {
         session.view
     }
 
     func updateNSView(
-        _ nsView: LocalProcessTerminalView,
+        _ nsView: DroppableTerminalView,
         context: Context
     ) {
         nsView.font = NSFont.monospacedSystemFont(
