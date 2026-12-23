@@ -6,6 +6,7 @@ import SwiftUI
 @Observable
 final class SessionStore {
     private(set) var sessions: [TerminalSession] = []
+    private(set) var failure: String?
     private var tabs = TabSelection<TerminalSession.ID>()
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
@@ -25,6 +26,7 @@ final class SessionStore {
         get { tabs.selected }
         set {
             tabs.selected = newValue
+            failure = nil
             syncVisibility()
         }
     }
@@ -33,7 +35,27 @@ final class SessionStore {
         sessions.first { tabs.isSelected($0.id) }
     }
 
+    func addSessionInCurrentFolder(fontSize: Double) {
+        guard let selected = selectedSession else {
+            addSession(fontSize: fontSize)
+            return
+        }
+        let current = ProcessDirectory.current(ofProcess: selected.view.process.shellPid)
+        let resolved = NewTabDirectory.inCurrentFolder(of: current)
+        openSession(fontSize: fontSize, directory: resolved.directory)
+        failure = resolved.failure?.errorDescription
+    }
+
+    func dismissFailure() {
+        failure = nil
+    }
+
     func addSession(fontSize: Double) {
+        failure = nil
+        openSession(fontSize: fontSize, directory: NewTabDirectory.home)
+    }
+
+    private func openSession(fontSize: Double, directory: URL) {
         let session = TerminalSession(
             title: tabs.nextTitle,
             fontSize: fontSize,
@@ -42,6 +64,7 @@ final class SessionStore {
                 settings: captureSettings,
             ),
             branch: TabBranch(),
+            directory: directory,
         )
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }

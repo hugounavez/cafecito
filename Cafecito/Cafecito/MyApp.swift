@@ -16,6 +16,9 @@ import SwiftUI
             ContentView(captureSettings: captureSettings, dataRetention: dataRetention, notifier: notifier)
         }
         .commands {
+            CommandGroup(after: .newItem) {
+                NewTabCommands()
+            }
             CommandGroup(after: .toolbar) {
                 Button("Increase Font Size") { fontSize = min(fontSize + 1, 72) }
                     .keyboardShortcut("=", modifiers: .command)
