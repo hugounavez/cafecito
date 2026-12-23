@@ -49,8 +49,10 @@ public struct StatusEntry: Equatable, Sendable {
         case ordinary, renamedOrCopied, untracked, ignored, conflicted
     }
 
-    public let path: String
-    public let originalPath: String?
+    public let gitPath: GitPath
+    public let originalGitPath: GitPath?
+    public var path: String { gitPath.display }
+    public var originalPath: String? { originalGitPath?.display }
     public let index: StatusCode
     public let worktree: StatusCode
 
@@ -89,8 +91,22 @@ public struct StatusEntry: Equatable, Sendable {
         index: StatusCode,
         worktree: StatusCode,
     ) {
-        self.path = path
-        self.originalPath = originalPath
+        self.init(
+            gitPath: GitPath(path),
+            originalGitPath: originalPath.map(GitPath.init),
+            index: index,
+            worktree: worktree,
+        )
+    }
+
+    public init(
+        gitPath: GitPath,
+        originalGitPath: GitPath?,
+        index: StatusCode,
+        worktree: StatusCode,
+    ) {
+        self.gitPath = gitPath
+        self.originalGitPath = originalGitPath
         self.index = index
         self.worktree = worktree
     }
