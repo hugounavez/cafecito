@@ -25,6 +25,7 @@
   "files": [
     { "kind": "folder", "path": "Cafecito", "target-membership": [ "Cafecito" ] },
     { "kind": "folder", "path": "../integrations/claude-code/skills/session-reporter", "target-membership": [ "Cafecito" ] },
+    { "kind": "folder", "path": "../integrations/claude-code/hooks", "target-membership": [ "Cafecito" ] },
     {
       "kind": "group",
       "name": "Products",

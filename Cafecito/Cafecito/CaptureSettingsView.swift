@@ -8,6 +8,8 @@ struct CaptureSettingsView: View {
     @State private var isConfirmingClear = false
     var skill = ReporterSkill()
     @State private var skillResult: Result<String, any Error>?
+    var plugin = ReporterPlugin.bundled()
+    @State private var report: ReportPresentation?
 
     var body: some View {
         Form {
@@ -50,6 +52,12 @@ struct CaptureSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
+                Button("Show What Is Captured…", action: showReport)
+            } footer: {
+                Text("The exact hooks, the command line to start claude, every captured field and how long it is kept.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Show Reporter Skill…") {
                     skillResult = Result(catching: skill.text)
                 }
@@ -63,6 +71,9 @@ struct CaptureSettingsView: View {
                 ReporterSkillView(result: skillResult)
             }
         }
+        .sheet(item: $report) { presentation in
+            CaptureReportView(result: presentation.result)
+        }
         .onAppear(perform: retention.reload)
         .confirmationDialog("Delete all captured data?", isPresented: $isConfirmingClear) {
             Button("Clear All Data", role: .destructive, action: retention.clearAll)
@@ -74,6 +85,10 @@ struct CaptureSettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func showReport() {
+        report = ReportPresentation(result: Result { try CaptureReport(plugin: plugin, retention: retention.selectedPeriod).text })
+    }
+
     private var explanation: String {
         switch settings.defaultMode {
         case .full: "Records events plus the text of prompts, commands, file paths and errors."
@@ -81,4 +96,9 @@ struct CaptureSettingsView: View {
         case .off: "Records nothing, and tab status does not update."
         }
     }
+}
+
+private struct ReportPresentation: Identifiable {
+    let id = UUID()
+    let result: Result<String, any Error>
 }
