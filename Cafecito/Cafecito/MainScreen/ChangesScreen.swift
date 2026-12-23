@@ -5,6 +5,7 @@ struct ChangesScreen: View {
     @Bindable var store: ChangesStore
     let folder: URL?
     @State private var diff = DiffStore()
+    @State private var conflict = ConflictPreviewStore()
     @State private var pendingDiscard: DiscardPlan?
 
     private struct DiffTaskID: Equatable {
@@ -91,7 +92,18 @@ struct ChangesScreen: View {
             } else {
                 row = nil
             }
-            diff.load(row: row, folder: folder)
+            if row?.section == .conflicts {
+                diff.load(row: nil, folder: folder)
+                conflict.load(row: row, folder: folder)
+            } else {
+                conflict.load(row: nil, folder: folder)
+                diff.load(row: row, folder: folder)
+            }
+        }
+        .onChange(of: conflict.needsListRefresh) { _, needed in
+            if needed, conflict.consumeListRefresh() {
+                store.load(folder: folder)
+            }
         }
         .onChange(of: store.writeFailure) { _, failure in
             if let failure {
@@ -101,6 +113,7 @@ struct ChangesScreen: View {
         .onDisappear {
             store.stop()
             diff.stop()
+            conflict.stop()
         }
     }
 
@@ -222,11 +235,24 @@ struct ChangesScreen: View {
                         }
                     }
                     .frame(minWidth: 260)
-                    DiffPane(state: diff.state(for: store.selection, folder: folder)) {
-                        store.load(folder: folder)
-                    }
+                    detail(for: model)
                         .frame(minWidth: 200)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detail(for model: ChangesModel) -> some View {
+        if let selection = store.selection, selection.section == .conflicts {
+            ConflictPreviewPane(state: conflict.state(for: selection, folder: folder)) {
+                if let row = model.row(for: selection) {
+                    conflict.load(row: row, folder: folder)
+                }
+            }
+        } else {
+            DiffPane(state: diff.state(for: store.selection, folder: folder)) {
+                store.load(folder: folder)
             }
         }
     }

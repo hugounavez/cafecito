@@ -15,7 +15,7 @@ struct ConflictSidesTests {
         ]
         for (operation, ours, theirs, swapped) in cases {
             #expect(ConflictSides.make(operation: operation, head: "abc1234") ==
-                ConflictSides(ours: ours, theirs: theirs, swapped: swapped, operation: operation))
+                ConflictSides(ours: ours, theirs: theirs, swapped: swapped, operation: operation, head: "abc1234"))
         }
     }
 }
