@@ -20,7 +20,12 @@ struct ContentView: View {
     ) {
         self.dataRetention = dataRetention
         self.notifier = notifier
-        _store = State(initialValue: SessionStore(captureSettings: captureSettings, notifier: notifier, activityFiles: activityFiles))
+        _store = State(initialValue: SessionStore(
+            captureSettings: captureSettings,
+            dataRetention: dataRetention,
+            notifier: notifier,
+            activityFiles: activityFiles,
+        ))
     }
 
     var body: some View {
@@ -29,7 +34,7 @@ struct ContentView: View {
                 store.sessions,
                 selection: $store.selection,
             ) { session in
-                SessionRow(session: session)
+                SessionRow(session: session) { store.requestClose(session) }
             }
             .toolbar {
                 Button(
@@ -64,6 +69,7 @@ struct ContentView: View {
                         .help("Show or hide the activity pane")
                 }
                 .focusedSceneValue(\.paneSwitchRequests, $paneSwitchRequests)
+                .focusedSceneValue(\.closeTab, { store.requestClose(session) })
                 .onChange(of: paneSwitchRequests) {
                     switchPaneFocus(terminal: session.view)
                 }
@@ -86,6 +92,20 @@ struct ContentView: View {
         }
         .focusedSceneValue(\.newTab, addSession)
         .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
+        .confirmationDialog(
+            "A program is still running",
+            isPresented: Binding(
+                get: { store.pendingClose != nil },
+                set: { if !$0 { store.cancelClose() } },
+            ),
+            titleVisibility: .visible,
+            presenting: store.pendingClose,
+        ) { _ in
+            Button("Close Tab", role: .destructive, action: store.confirmClose)
+            Button("Cancel", role: .cancel, action: store.cancelClose)
+        } message: { session in
+            Text("Closing \(session.title) will terminate the running program.")
+        }
         .task { await notifier.refreshAuthorization() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await notifier.refreshAuthorization() }

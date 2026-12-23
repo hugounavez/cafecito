@@ -17,6 +17,13 @@ public struct TabSelection<ID: Hashable & Sendable>: Sendable, Equatable {
         selected = id
     }
 
+    public mutating func remove(_ id: ID) {
+        guard let index = ids.firstIndex(of: id) else { return }
+        ids.remove(at: index)
+        guard selected == id else { return }
+        selected = ids.indices.contains(index) ? ids[index] : ids.last
+    }
+
     public func isSelected(_ id: ID) -> Bool {
         selected == id
     }

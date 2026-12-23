@@ -10,6 +10,7 @@ import SwiftUI
 
 struct SessionRow: View {
     @Bindable var session: TerminalSession
+    let onClose: () -> Void
     @State private var isEditing = false
     @FocusState private var focused: Bool
 
@@ -35,10 +36,18 @@ struct SessionRow: View {
                     BranchLabel(head: head)
                 }
             }
+            Spacer()
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Close \(session.title)")
+            .help("Close Tab")
         }
         .contextMenu {
             Button("Rename") { beginEditing() }
             CapturePicker(activity: session.activity)
+            Button("Close Tab", action: onClose)
         }
     }
 

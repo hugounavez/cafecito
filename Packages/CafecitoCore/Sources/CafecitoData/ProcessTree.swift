@@ -9,6 +9,10 @@ public enum ProcessTree {
         return search(name, below: processID, depth: 0)
     }
 
+    public static func hasChild(below processID: pid_t) -> Bool {
+        processID > 0 && !children(of: processID).isEmpty
+    }
+
     private static func search(_ name: String, below processID: pid_t, depth: Int) -> Bool {
         guard depth < maximumDepth else { return false }
         for child in children(of: processID) {
@@ -22,9 +26,9 @@ public enum ProcessTree {
     private static func children(of processID: pid_t) -> [pid_t] {
         let capacity = 256
         var buffer = [pid_t](repeating: 0, count: capacity)
-        let bytes = proc_listchildpids(processID, &buffer, Int32(capacity * MemoryLayout<pid_t>.size))
-        guard bytes > 0 else { return [] }
-        return buffer.prefix(Int(bytes) / MemoryLayout<pid_t>.size).filter { $0 > 0 }
+        let found = proc_listchildpids(processID, &buffer, Int32(capacity * MemoryLayout<pid_t>.size))
+        guard found > 0 else { return [] }
+        return buffer.filter { $0 > 0 }
     }
 
     private static func name(of processID: pid_t) -> String? {

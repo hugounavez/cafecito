@@ -16,7 +16,8 @@ public final class TabActivity {
     public nonisolated let id: UUID
     private let captureModeFiles: CaptureModeFiles
     private let pacer: PollPacer
-    private let lock: TabLock?
+    private var lock: TabLock?
+    private var isStopped = false
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     private var lastEventAt: Date?
@@ -71,6 +72,16 @@ public final class TabActivity {
         if let onRelease {
             Task { @MainActor in onRelease() }
         }
+    }
+
+    public func stop() {
+        task?.cancel()
+        task = nil
+        processTask?.cancel()
+        processTask = nil
+        onBatch = nil
+        lock = nil
+        isStopped = true
     }
 
     public func setVisible(_ isVisible: Bool) {
@@ -129,6 +140,7 @@ public final class TabActivity {
     }
 
     func applyCaptureMode() {
+        guard !isStopped else { return }
         let mode = captureModeOverride ?? defaultCaptureMode
         do {
             try captureModeFiles.write(mode, for: eventFile)
