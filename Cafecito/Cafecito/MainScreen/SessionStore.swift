@@ -30,6 +30,7 @@ final class SessionStore {
     private let defaults: UserDefaults
     private let shellLauncher: ShellLauncher
     private let worktreeLister: WorktreeLister
+    private let droppedImages: DroppedImageStore
     private let hasRunningChild: (TerminalSession) -> Bool
 
     init(
@@ -41,6 +42,7 @@ final class SessionStore {
         shellLauncher: ShellLauncher = ShellLauncher(plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
         hasRunningChild: @escaping (TerminalSession) -> Bool = { ProcessTree.hasChild(below: $0.view.process.shellPid) },
         worktreeLister: WorktreeLister = WorktreeLister(runner: ProcessGitRunner()),
+        droppedImages: DroppedImageStore = DroppedImageStore(),
     ) {
         self.layoutStore = layoutStore
         self.defaults = defaults
@@ -50,6 +52,8 @@ final class SessionStore {
         self.dataRetention = dataRetention
         self.notifier = notifier
         self.worktreeLister = worktreeLister
+        self.droppedImages = droppedImages
+        Task.detached { droppedImages.cleanUp() }
     }
 
     deinit {
@@ -297,6 +301,8 @@ final class SessionStore {
             shellEnvironment: launch.environment,
             userEnvironment: UserEnvironment.entries(in: defaults),
         )
+        session.view.imageStore = droppedImages
+        session.view.onImageDropFailure = { [weak self] message in self?.appendFailure(message) }
         if session.isWrapped {
             Task { [weak activity = session.activity] in
                 let path = await LoginShellPath().path(
