@@ -7,6 +7,7 @@ import Observation
 @Observable
 final class ChangesStore {
     private(set) var state: ChangesLoadState = .noFolder
+    private(set) var revision = 0
     var selection: ChangeRowID?
 
     private let loader: ChangesLoader
@@ -38,12 +39,13 @@ final class ChangesStore {
             guard !Task.isCancelled, let self, self.generation == generation else { return }
             let result = loaded ?? .gitFailed(message: "Loading the changes was interrupted. Try again.")
             if case .loaded(let model) = result,
-               let selection, model.sections.contains(where: { $0.rows.contains { $0.id == selection } }) {
+               let selection, model.row(for: selection) != nil {
                 self.selection = selection
             } else {
                 selection = nil
             }
             state = result
+            revision += 1
             task = nil
         }
     }

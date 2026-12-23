@@ -70,6 +70,7 @@ public struct ChangeRow: Identifiable, Equatable, Sendable {
     public let section: ChangeSection
     public let kind: ChangeKind
     public let gitPath: GitPath
+    public let originalGitPath: GitPath?
     public let displayPath: String
     private let spokenPath: String
 
@@ -80,6 +81,7 @@ public struct ChangeRow: Identifiable, Equatable, Sendable {
         self.section = section
         self.kind = kind
         gitPath = entry.gitPath
+        originalGitPath = kind == .renamed || kind == .copied ? entry.originalGitPath : nil
         if let original = entry.originalPath, kind == .renamed || kind == .copied {
             displayPath = "\(original) -> \(entry.path)"
             spokenPath = "\(original) to \(entry.path)"
@@ -107,6 +109,10 @@ public struct ChangesModel: Equatable, Sendable {
     public var warningNote: String? {
         guard warningCount > 0 else { return nil }
         return warningCount == 1 ? "1 entry could not be read" : "\(warningCount) entries could not be read"
+    }
+
+    public func row(for id: ChangeRowID) -> ChangeRow? {
+        sections.first { $0.section == id.section }?.rows.first { $0.id == id }
     }
 
     public var summary: String {

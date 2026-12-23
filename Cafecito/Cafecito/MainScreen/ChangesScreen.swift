@@ -4,6 +4,13 @@ import SwiftUI
 struct ChangesScreen: View {
     @Bindable var store: ChangesStore
     let folder: URL?
+    @State private var diff = DiffStore()
+
+    private struct DiffTaskID: Equatable {
+        let selection: ChangeRowID?
+        let revision: Int
+        let folder: URL?
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -31,8 +38,22 @@ struct ChangesScreen: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task(id: folder) { store.load(folder: folder) }
-        .onDisappear { store.stop() }
+        .task(id: folder) {
+            store.load(folder: folder)
+        }
+        .task(id: DiffTaskID(selection: store.selection, revision: store.revision, folder: folder)) {
+            let row: ChangeRow?
+            if case .loaded(let model) = visibleState, let selection = store.selection {
+                row = model.row(for: selection)
+            } else {
+                row = nil
+            }
+            diff.load(row: row, folder: folder)
+        }
+        .onDisappear {
+            store.stop()
+            diff.stop()
+        }
     }
 
     private var visibleState: ChangesLoadState {
@@ -90,7 +111,9 @@ struct ChangesScreen: View {
                         }
                     }
                     .frame(minWidth: 260)
-                    ContentUnavailableView("Select a file to see its diff", systemImage: "doc.text")
+                    DiffPane(state: diff.state(for: store.selection, folder: folder)) {
+                        store.load(folder: folder)
+                    }
                         .frame(minWidth: 200)
                 }
             }
