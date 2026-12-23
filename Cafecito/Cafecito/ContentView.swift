@@ -109,6 +109,7 @@ struct ContentView: View {
             branch: TabBranch(),
         )
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
+        session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }
         sessions.append(session)
         selection = session.id
     }

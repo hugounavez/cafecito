@@ -10,6 +10,9 @@ struct CaptureSettingsView: View {
     @State private var skillResult: Result<String, any Error>?
     var plugin = ReporterPlugin.bundled()
     @State private var report: ReportPresentation?
+    var recorder = Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder")
+    var recorderSelfTest = RecorderSelfTest()
+    @State private var selfTest: SelfTestState = .idle
 
     var body: some View {
         Form {
@@ -58,6 +61,25 @@ struct CaptureSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
+                HStack {
+                    Button("Test Recorder", action: runSelfTest)
+                        .disabled(selfTest == .running)
+                    if selfTest == .running {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityLabel("Testing the recorder")
+                    }
+                }
+                if case let .finished(result) = selfTest {
+                    Label(result.message, systemImage: result.isPassed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(result.isPassed ? .green : .orange)
+                        .textSelection(.enabled)
+                }
+            } footer: {
+                Text("Runs the recorder of this app once against a temporary file and reads the event back, then deletes the file. It writes nothing into any tab and cannot show that claude runs its hooks.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Show Reporter Skill…") {
                     skillResult = Result(catching: skill.text)
                 }
@@ -85,6 +107,13 @@ struct CaptureSettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func runSelfTest() {
+        selfTest = .running
+        Task {
+            selfTest = .finished(await recorderSelfTest.run(recorder: recorder))
+        }
+    }
+
     private func showReport() {
         report = ReportPresentation(result: Result { try CaptureReport(plugin: plugin, retention: retention.selectedPeriod).text })
     }
@@ -101,4 +130,10 @@ struct CaptureSettingsView: View {
 private struct ReportPresentation: Identifiable {
     let id = UUID()
     let result: Result<String, any Error>
+}
+
+private enum SelfTestState: Equatable {
+    case idle
+    case running
+    case finished(SelfTestResult)
 }
