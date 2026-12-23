@@ -25,7 +25,7 @@ struct CaptureSettingsView: View {
             Section {
                 Toggle("Start claude with activity capture", isOn: $wrapsClaude)
             } footer: {
-                Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude. Cafecito records events, tool names and timings, and the text of prompts, commands and file paths and errors.")
+                Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude. Cafecito records events, tool names, timings, and the text of prompts, commands, file paths and sub-agent results. The error output text of a failed tool is not recorded; for a failed shell command only its exit code is.")
                     .foregroundStyle(.secondary)
             }
             Section {

@@ -80,7 +80,6 @@ def event_detail(payload, kind, tool_input, is_agent_call):
         prompt = field(tool_input, "prompt")
     return without_none({
         "command": cut(field(tool_input, "command")),
-        "error": cut(field(payload, "error")),
         "exit_status": status,
         "paths": paths or None,
         "prompt": cut(prompt),

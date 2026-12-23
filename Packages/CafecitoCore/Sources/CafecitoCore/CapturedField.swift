@@ -45,7 +45,11 @@ public extension CapturedField {
         CapturedField(key: "detail.result", summary: "The last message a sub-agent wrote when it stopped.", availability: .always),
         CapturedField(key: "detail.command", summary: "The shell command a tool was asked to run.", availability: .always),
         CapturedField(key: "detail.paths", summary: "The file, notebook or folder paths in the tool input.", availability: .always),
-        CapturedField(key: "detail.error", summary: "The error text of a failed tool.", availability: .always),
+        CapturedField(
+            key: "detail.error",
+            summary: "The error output text of a failed tool. It is never recorded; for a failed shell command only the exit code is. Events recorded by older versions of Cafecito may still contain it.",
+            availability: .neverRecorded,
+        ),
         CapturedField(
             key: "detail.exit_status",
             summary: "The exit code of a failed Bash command, only when Claude Code reports one. It is a number, not text.",

@@ -59,12 +59,13 @@ struct CaptureReportTests {
         let text = try report()
 
         for field in CapturedField.all {
-            #expect(text.contains("  \(field.key) (Always)"))
+            #expect(text.contains("  \(field.key) (\(field.availability.label))"))
             #expect(text.contains(field.summary))
         }
         #expect(text.contains("detail.prompt (Always)"))
         #expect(text.contains("tool_name (Always)"))
         #expect(text.contains("detail.exit_status (Always)"))
+        #expect(text.contains("detail.error (never recorded)"))
         #expect(text.contains("cut to \(ActivityEvent.Detail.textLimit) characters"))
     }
 
