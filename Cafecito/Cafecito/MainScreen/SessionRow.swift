@@ -21,14 +21,19 @@ struct SessionRow: View {
                 status: session.activity.status,
                 warning: session.activity.skippedLinesWarning,
             )
-            if isEditing {
-                TextField("Name", text: $session.title)
-                    .focused($focused)
-                    .onSubmit { isEditing = false }
-                    .onExitCommand { isEditing = false }
-            } else {
-                Text(session.title)
-                    .onTapGesture(count: 2) { beginEditing() }
+            VStack(alignment: .leading) {
+                if isEditing {
+                    TextField("Name", text: $session.title)
+                        .focused($focused)
+                        .onSubmit { isEditing = false }
+                        .onExitCommand { isEditing = false }
+                } else {
+                    Text(session.title)
+                        .onTapGesture(count: 2) { beginEditing() }
+                }
+                if let head = session.branch.head {
+                    BranchLabel(head: head)
+                }
             }
         }
         .contextMenu {
