@@ -4,11 +4,16 @@ import SwiftUI
 @main struct MyApp: App {
     @State private var captureSettings = CaptureSettings()
     @State private var dataRetention = DataRetention()
+    @State private var notifier: AttentionNotifier
     @AppStorage("fontSize") private var fontSize = 13.0
+
+    init() {
+        _notifier = State(initialValue: AttentionNotifier(center: SystemNotificationCenter()))
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(captureSettings: captureSettings, dataRetention: dataRetention)
+            ContentView(captureSettings: captureSettings, dataRetention: dataRetention, notifier: notifier)
         }
         .commands {
             CommandGroup(after: .toolbar) {
@@ -25,7 +30,7 @@ import SwiftUI
         }
 
         Settings {
-            CaptureSettingsView(settings: captureSettings, retention: dataRetention)
+            CaptureSettingsView(settings: captureSettings, retention: dataRetention, notifier: notifier)
         }
     }
 }
