@@ -12,7 +12,10 @@ final class ChangesStore {
 
     private let loader: ChangesLoader
     private let writer: GitWriter
+    private let discarder: GitDiscarder
     private(set) var isWriting = false
+    private(set) var isPreparingDiscard = false
+    var isBusy: Bool { isWriting || isPreparingDiscard }
     private(set) var writeFailure: GitWriteFailure?
     private var lastWrite: (request: GitWriteRequest, folder: URL)?
     private var pendingLoadFolder: URL??
@@ -20,10 +23,12 @@ final class ChangesStore {
     private var generation = 0
     private(set) var loadedFolder: URL?
 
-    init(loader: ChangesLoader? = nil, writer: GitWriter? = nil) {
+    init(loader: ChangesLoader? = nil, writer: GitWriter? = nil, discarder: GitDiscarder? = nil) {
         let git = GitService(runner: ProcessGitRunner())
+        let queue = RepositoryWriteQueue()
         self.loader = loader ?? ChangesLoader(git: git)
-        self.writer = writer ?? GitWriter(git: git)
+        self.writer = writer ?? GitWriter(git: git, queue: queue)
+        self.discarder = discarder ?? GitDiscarder(git: git, queue: queue)
     }
 
     var isLoading: Bool { task != nil }
@@ -69,7 +74,7 @@ final class ChangesStore {
     }
 
     func perform(_ request: GitWriteRequest, folder: URL?) {
-        guard let folder, !isWriting else { return }
+        guard let folder, !isBusy else { return }
         if request.target == .everything, case .loaded(let model) = state,
            model.sections.contains(where: { $0.section == .conflicts }) {
             writeFailure = .conflictsPresent
@@ -90,6 +95,42 @@ final class ChangesStore {
                 GitWriteControls.selection(after: request, previous: self.selection, in: model)
             } : nil)
         }
+    }
+
+    func prepareDiscard(_ plan: DiscardPlan, folder: URL?) async -> DiscardPlan? {
+        guard let folder, !isBusy, !isLoading, loadedFolder == folder else { return nil }
+        isPreparingDiscard = true
+        defer { isPreparingDiscard = false }
+        let currentGeneration = generation
+        let result = await discarder.prepare(plan, folder: folder)
+        guard generation == currentGeneration, loadedFolder == folder else { return nil }
+        switch result {
+        case .success(let prepared): return prepared
+        case .failure(let refusal):
+            reportDiscardRefusal(refusal)
+            return nil
+        }
+    }
+
+    func discard(_ plan: DiscardPlan, folder: URL?) {
+        guard let folder, !isBusy else { return }
+        isWriting = true
+        writeFailure = nil
+        lastWrite = nil
+        stop()
+        Task { [self, discarder] in
+            let outcome = await discarder.perform(plan, folder: folder)
+            writeFailure = outcome.report.map { .report($0) }
+            isWriting = false
+            let target = pendingLoadFolder ?? folder
+            pendingLoadFolder = nil
+            load(folder: target)
+        }
+    }
+
+    func reportDiscardRefusal(_ refusal: DiscardRefusal) {
+        writeFailure = .report("Nothing was discarded. " + refusal.message)
+        lastWrite = nil
     }
 
     var canRetryWrite: Bool { lastWrite != nil }

@@ -39,11 +39,7 @@ public struct GitWriter: Sendable {
     @concurrent
     public func perform(_ request: GitWriteRequest, folder: URL) async -> GitWriteResult {
         do throws(GitError) {
-            let location = try await git.run(["rev-parse", "--show-toplevel"], in: folder)
-            var path = location.standardOutput
-            if path.hasSuffix("\n") { path.removeLast() }
-            guard path.hasPrefix("/") else { throw GitError.unexpectedOutput }
-            let top = URL(filePath: path, directoryHint: .isDirectory)
+            let top = try await git.repositoryTop(of: folder)
             return await queue.run(key: top.path) { [git] in
                 do throws(GitError) {
                     let head = try await git.run(["rev-parse", "--verify", "--quiet", "HEAD"], in: top, allowedStatuses: [0, 1])

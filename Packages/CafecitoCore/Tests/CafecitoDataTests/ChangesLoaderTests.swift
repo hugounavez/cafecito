@@ -39,6 +39,20 @@ struct ChangesLoaderTests {
         #expect(model.sections.flatMap(\.rows).map(\.displayPath) == ["old name -> new name", "file with spaces"])
     }
 
+    @Test func `preserves unreadable status paths for discard refusal`() async throws {
+        let bytes = Data([63, 63, 32, 255, 0])
+        let runner = ChangesGitRunner(.success(GitOutput(
+            status: 0, standardOutput: String(decoding: bytes, as: UTF8.self),
+            standardError: "", standardOutputData: bytes,
+        )))
+        let result = await ChangesLoader(git: GitService(runner: runner)).load(folder: folder)
+        guard case .loaded(let model) = result else {
+            Issue.record("Expected loaded changes")
+            return
+        }
+        #expect(DiscardPlan.section(.untracked, in: model) == .failure(.unreadablePath([GitPath(bytes: [255])])))
+    }
+
     @Test func `maps repository and git failures`() async {
         let outside = ChangesGitRunner(.success(GitOutput(status: 128, standardOutput: "", standardError: "fatal: not a git repository")))
         let result = await ChangesLoader(git: GitService(runner: outside)).load(folder: folder)

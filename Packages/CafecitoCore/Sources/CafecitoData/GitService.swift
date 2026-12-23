@@ -24,4 +24,12 @@ public struct GitService: Sendable {
         }
         return output
     }
+
+    func repositoryTop(of folder: URL) async throws(GitError) -> URL {
+        let location = try await run(["rev-parse", "--show-toplevel"], in: folder)
+        var path = location.standardOutput
+        if path.hasSuffix("\n") { path.removeLast() }
+        guard path.hasPrefix("/") else { throw GitError.unexpectedOutput }
+        return URL(filePath: path, directoryHint: .isDirectory)
+    }
 }

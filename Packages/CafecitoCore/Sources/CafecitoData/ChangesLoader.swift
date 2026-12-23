@@ -14,7 +14,7 @@ public struct ChangesLoader: Sendable {
         do {
             let output = try await git.run(["-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=normal"], in: folder)
             guard !Task.isCancelled else { return nil }
-            let result = StatusParser.parseWithWarnings(output.standardOutput)
+            let result = StatusParser.parseWithWarnings(output.standardOutputData)
             return .loaded(ChangesModel(entries: result.entries, warningCount: result.warnings.count))
         } catch {
             guard !Task.isCancelled else { return nil }

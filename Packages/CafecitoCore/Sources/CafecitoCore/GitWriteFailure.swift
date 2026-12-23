@@ -39,6 +39,10 @@ public struct GitWriteFailure: Equatable, Sendable {
         GitWriteFailure(unreadablePaths: paths)
     }
 
+    public static func report(_ text: String) -> GitWriteFailure {
+        GitWriteFailure(message: text)
+    }
+
     public var summary: String {
         var summary = message
         if !failedPaths.isEmpty {

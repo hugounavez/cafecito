@@ -5,6 +5,7 @@ struct ChangesScreen: View {
     @Bindable var store: ChangesStore
     let folder: URL?
     @State private var diff = DiffStore()
+    @State private var pendingDiscard: DiscardPlan?
 
     private struct DiffTaskID: Equatable {
         let selection: ChangeRowID?
@@ -29,15 +30,15 @@ struct ChangesScreen: View {
                         .controlSize(.small)
                         .accessibilityLabel("Refreshing changes")
                 }
-                if store.isWriting {
+                if store.isBusy {
                     ProgressView()
                         .controlSize(.small)
-                        .accessibilityLabel("Updating changes")
+                        .accessibilityLabel(store.isPreparingDiscard ? "Preparing discard" : "Updating changes")
                 }
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     store.load(folder: folder)
                 }
-                .disabled(folder == nil || store.isLoading || store.isWriting)
+                .disabled(folder == nil || store.isLoading || store.isBusy)
             }
             if let failure = store.writeFailure {
                 HStack(alignment: .top) {
@@ -49,6 +50,7 @@ struct ChangesScreen: View {
                     Spacer()
                     if store.canRetryWrite {
                         Button("Retry") { store.retryWrite() }
+                            .disabled(store.isBusy)
                     }
                     Button("Dismiss") { store.dismissWriteFailure() }
                 }
@@ -59,6 +61,26 @@ struct ChangesScreen: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .confirmationDialog(
+            pendingDiscard.map { DiscardConfirmation(plan: $0).title } ?? "",
+            isPresented: Binding(
+                get: { pendingDiscard != nil },
+                set: { if !$0 { pendingDiscard = nil } },
+            ),
+            titleVisibility: .visible,
+            presenting: pendingDiscard,
+        ) { plan in
+            Button(DiscardConfirmation(plan: plan).confirmTitle, role: .destructive) {
+                store.discard(plan, folder: folder)
+            }
+            Button("Cancel", role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: { plan in
+            Text(DiscardConfirmation(plan: plan).message)
+        }
+        .onChange(of: folder) { _, _ in
+            pendingDiscard = nil
+        }
         .task(id: folder) {
             store.load(folder: folder)
         }
@@ -138,7 +160,18 @@ struct ChangesScreen: View {
                                             .buttonStyle(.borderless)
                                             .accessibilityLabel(GitWriteControls.rowLabel(action, row: row))
                                             .help(GitWriteControls.rowHelp(action, row: row))
-                                            .disabled(store.isWriting || store.isLoading)
+                                            .disabled(store.isBusy || store.isLoading)
+                                        }
+                                        if DiscardConfirmation.canOfferDiscard(section: row.section) {
+                                            Button(role: .destructive) {
+                                                prepareDiscard(DiscardPlan.make(rows: [row], in: model))
+                                            } label: {
+                                                Image(systemName: "trash")
+                                            }
+                                            .buttonStyle(.borderless)
+                                            .accessibilityLabel(DiscardConfirmation.rowLabel(row))
+                                            .help(DiscardConfirmation.rowHelp(row))
+                                            .disabled(store.isBusy || store.isLoading)
                                         }
                                     }
                                     .contextMenu {
@@ -146,7 +179,13 @@ struct ChangesScreen: View {
                                             Button(GitWriteControls.rowLabel(action, row: row)) {
                                                 store.perform(GitWriteRequest(action: action, rows: [row]), folder: folder)
                                             }
-                                            .disabled(store.isWriting || store.isLoading)
+                                            .disabled(store.isBusy || store.isLoading)
+                                        }
+                                        if DiscardConfirmation.canOfferDiscard(section: row.section) {
+                                            Button("Discard…", role: .destructive) {
+                                                prepareDiscard(DiscardPlan.make(rows: [row], in: model))
+                                            }
+                                            .disabled(store.isBusy || store.isLoading)
                                         }
                                     }
                                     .tag(row.id)
@@ -167,10 +206,16 @@ struct ChangesScreen: View {
                                         }
                                         .disabled(!GitWriteControls.isEnabled(
                                             rowCount: section.totalCount,
-                                            isBusy: store.isWriting || store.isLoading,
+                                            isBusy: store.isBusy || store.isLoading,
                                             hasConflicts: hasConflicts,
                                         ))
                                         .help(GitWriteControls.headerHelp(action, hasConflicts: hasConflicts))
+                                    }
+                                    if DiscardConfirmation.canOfferDiscard(section: section.section) {
+                                        Button(DiscardConfirmation.headerLabel(section.section), role: .destructive) {
+                                            prepareDiscard(DiscardPlan.section(section.section, in: model))
+                                        }
+                                        .disabled(store.isBusy || store.isLoading || section.totalCount == 0)
                                     }
                                 }
                             }
@@ -183,6 +228,18 @@ struct ChangesScreen: View {
                         .frame(minWidth: 200)
                 }
             }
+        }
+    }
+
+    private func prepareDiscard(_ result: Result<DiscardPlan, DiscardRefusal>) {
+        switch result {
+        case .success(let plan):
+            Task {
+                if let prepared = await store.prepareDiscard(plan, folder: folder) {
+                    pendingDiscard = prepared
+                }
+            }
+        case .failure(let refusal): store.reportDiscardRefusal(refusal)
         }
     }
 }
