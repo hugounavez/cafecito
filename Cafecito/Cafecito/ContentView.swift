@@ -73,6 +73,9 @@ struct ContentView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
+                if let message = store.shellNotice {
+                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
+                }
                 if let message = dataRetention.failure {
                     CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
                 }
