@@ -129,7 +129,6 @@ struct DelegationTests {
             sessionID: "s",
             detail: result.map { ActivityEvent.Detail(result: $0) },
             agentID: "s1",
-            captureMode: .full,
         )
     }
 }

@@ -13,7 +13,6 @@ struct ContentView: View {
     @FocusState private var isFeedFocused: Bool
 
     init(
-        captureSettings: CaptureSettings,
         dataRetention: DataRetention,
         notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
@@ -21,7 +20,6 @@ struct ContentView: View {
         self.dataRetention = dataRetention
         self.notifier = notifier
         _store = State(initialValue: SessionStore(
-            captureSettings: captureSettings,
             dataRetention: dataRetention,
             notifier: notifier,
             activityFiles: activityFiles,
@@ -76,16 +74,16 @@ struct ContentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if let message = store.failure {
-                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissFailure)
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissFailure)
                 }
                 if let message = store.shellNotice {
-                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
                 }
                 if let message = dataRetention.failure {
-                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
                 }
                 if let message = notifier.failure {
-                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: notifier.dismissFailure)
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: notifier.dismissFailure)
                 }
             }
         }
@@ -142,5 +140,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(captureSettings: CaptureSettings(), dataRetention: DataRetention(), notifier: AttentionNotifier(center: SystemNotificationCenter()))
+    ContentView(dataRetention: DataRetention(), notifier: AttentionNotifier(center: SystemNotificationCenter()))
 }

@@ -18,7 +18,6 @@ struct CapturedFieldTests {
         agentType: "t",
         spawnedAgentID: "sa",
         spawnedAgentType: "st",
-        captureMode: .full,
     )
 
     @Test func `lists exactly the keys an event can be written with`() throws {

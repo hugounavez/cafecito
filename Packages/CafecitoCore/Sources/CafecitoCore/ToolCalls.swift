@@ -20,8 +20,6 @@ public struct ToolCall: Sendable, Equatable {
     public fileprivate(set) var detail: ActivityEvent.Detail?
     public fileprivate(set) var spawnedAgentID: String?
     public fileprivate(set) var spawnedAgentType: String?
-    public fileprivate(set) var inputCaptureMode: CaptureMode?
-    public fileprivate(set) var resultCaptureMode: CaptureMode?
 }
 
 public struct ToolCalls: Sendable, Equatable {
@@ -70,8 +68,6 @@ public struct ToolCalls: Sendable, Equatable {
         all[index].detail = all[index].detail?.merging(event.detail) ?? event.detail
         all[index].spawnedAgentID = event.spawnedAgentID ?? all[index].spawnedAgentID
         all[index].spawnedAgentType = event.spawnedAgentType ?? all[index].spawnedAgentType
-        all[index].inputCaptureMode = Self.combined(all[index].inputCaptureMode, event.recordedCaptureMode)
-        all[index].resultCaptureMode = event.recordedCaptureMode
     }
 
     private mutating func append(_ event: ActivityEvent, outcome: ToolCall.Outcome) {
@@ -90,14 +86,7 @@ public struct ToolCalls: Sendable, Equatable {
             detail: event.detail,
             spawnedAgentID: event.spawnedAgentID,
             spawnedAgentType: event.spawnedAgentType,
-            inputCaptureMode: event.recordedCaptureMode,
-            resultCaptureMode: outcome == .running ? nil : event.recordedCaptureMode,
         ))
-    }
-
-    private static func combined(_ first: CaptureMode?, _ second: CaptureMode?) -> CaptureMode? {
-        if first == .full || second == .full { return .full }
-        return first == second ? first : nil
     }
 
     private mutating func abandonRunning(where isAbandoned: (ToolCall) -> Bool) {

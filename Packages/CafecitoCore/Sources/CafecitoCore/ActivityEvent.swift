@@ -80,11 +80,6 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
     public let agentType: String?
     public let spawnedAgentID: String?
     public let spawnedAgentType: String?
-    private let captureModeName: String?
-
-    var recordedCaptureMode: CaptureMode? {
-        captureModeName.flatMap(CaptureMode.init(rawValue:)) ?? (detail == nil ? nil : .full)
-    }
 
     public init(
         timestamp: Date,
@@ -100,7 +95,6 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         agentType: String? = nil,
         spawnedAgentID: String? = nil,
         spawnedAgentType: String? = nil,
-        captureMode: CaptureMode? = nil,
     ) {
         self.timestamp = timestamp
         self.kind = kind
@@ -115,7 +109,6 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         self.agentType = agentType
         self.spawnedAgentID = spawnedAgentID
         self.spawnedAgentType = spawnedAgentType
-        captureModeName = captureMode?.rawValue
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -132,7 +125,6 @@ public struct ActivityEvent: Sendable, Equatable, Codable {
         case agentType = "agent_type"
         case spawnedAgentID = "spawned_agent_id"
         case spawnedAgentType = "spawned_agent_type"
-        case captureModeName = "capture_mode"
     }
 }
 

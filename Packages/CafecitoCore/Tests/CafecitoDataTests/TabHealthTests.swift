@@ -120,11 +120,11 @@ struct TabHealthTests {
             let activity = makeActivity(in: directory)
             let file = activity.eventFile.deletingPathExtension().appendingPathExtension("failure")
             try Data("  disk full  \nignored".utf8).write(to: file)
-            #expect(activity.health(at: start).visibleReasons == [.hookWriteFailed("disk full")])
+            #expect(activity.health(at: start).reasons == [.hookWriteFailed("disk full")])
             try FileManager.default.removeItem(at: file)
-            #expect(activity.health(at: start).visibleReasons.isEmpty)
+            #expect(activity.health(at: start).reasons.isEmpty)
             activity.notePython(available: false)
-            #expect(activity.health(at: start).visibleReasons == [.pythonMissing])
+            #expect(activity.health(at: start).reasons == [.pythonMissing])
         }
     }
 

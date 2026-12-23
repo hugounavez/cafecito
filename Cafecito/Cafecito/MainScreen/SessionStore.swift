@@ -12,7 +12,6 @@ final class SessionStore {
     private(set) var pendingClose: TerminalSession?
     private var tabs = TabSelection<TerminalSession.ID>()
     private let activityFiles: ActivityFiles
-    private let captureSettings: CaptureSettings
     private let dataRetention: DataRetention
     private let notifier: AttentionNotifier
     private let defaults: UserDefaults
@@ -20,7 +19,6 @@ final class SessionStore {
     private let hasRunningChild: (TerminalSession) -> Bool
 
     init(
-        captureSettings: CaptureSettings,
         dataRetention: DataRetention,
         notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
@@ -32,7 +30,6 @@ final class SessionStore {
         self.shellLauncher = shellLauncher
         self.hasRunningChild = hasRunningChild
         self.activityFiles = activityFiles
-        self.captureSettings = captureSettings
         self.dataRetention = dataRetention
         self.notifier = notifier
     }
@@ -137,9 +134,7 @@ final class SessionStore {
         let session = TerminalSession(
             title: tabs.nextTitle,
             fontSize: fontSize,
-            activity: activityFiles.makeActivity(
-                settings: captureSettings,
-            ),
+            activity: activityFiles.makeActivity(),
             branch: TabBranch(),
             directory: directory,
             shellEnvironment: launch.environment,

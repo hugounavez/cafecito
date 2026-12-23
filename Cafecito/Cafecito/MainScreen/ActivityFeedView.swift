@@ -16,7 +16,7 @@ struct ActivityFeedView: View {
             }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 0) {
-                    ForEach(activity.health(at: context.date).visibleReasons) { reason in
+                    ForEach(activity.health(at: context.date).reasons) { reason in
                         problem(reason.message)
                     }
                 }

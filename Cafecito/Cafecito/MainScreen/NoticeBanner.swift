@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct CaptureFailureBanner: View {
+struct NoticeBanner: View {
     let message: String
     var actionTitle: LocalizedStringResource = "Retry"
     let retry: () -> Void

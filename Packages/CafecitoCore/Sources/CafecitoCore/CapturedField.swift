@@ -36,7 +36,6 @@ public extension CapturedField {
         CapturedField(key: "duration_ms", summary: "How long the tool ran, as reported by Claude Code.", availability: .always),
         CapturedField(key: "is_interrupt", summary: "Whether a failed tool was stopped by the user.", availability: .always),
         CapturedField(key: "notification_type", summary: "The kind of notification Claude Code showed.", availability: .always),
-        CapturedField(key: "capture_mode", summary: "The capture mode recorded in the event.", availability: .always),
         CapturedField(
             key: "detail.prompt",
             summary: "The text of the prompt you submitted, or the instruction an Agent tool call gave to a sub-agent.",

@@ -106,7 +106,6 @@ def make_event(payload, kind, timestamp):
         "agent_type": field(payload, "agent_type"),
         "spawned_agent_id": field(tool_response, "agentId") if is_agent_call else None,
         "spawned_agent_type": field(tool_input, "subagent_type") if is_agent_call else None,
-        "capture_mode": "full",
     })
 
 
