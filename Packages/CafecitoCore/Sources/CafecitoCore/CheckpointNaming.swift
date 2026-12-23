@@ -49,6 +49,16 @@ public enum CheckpointNaming {
         return name
     }
 
+    public static let rollbackTagPrefix = "cafecito/before-rollback/"
+
+    public static func rollbackTagName(at date: Date, attempt: Int = 1) -> String {
+        rollbackTagPrefix + timestamp(date) + (attempt > 1 ? "-\(attempt)" : "")
+    }
+
+    public static func rollbackTagMessage(label: String) -> String {
+        "Created before rolling back to \(label)"
+    }
+
     public static func message(label: String, branch: String?) -> String {
         var lines = [label, "", "\(trailerKey): \(formatVersion)"]
         if let branch = branch?.trimmingCharacters(in: .whitespacesAndNewlines), !branch.isEmpty,

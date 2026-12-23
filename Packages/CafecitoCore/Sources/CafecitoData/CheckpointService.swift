@@ -116,16 +116,11 @@ public struct CheckpointService: Sendable {
     }
 
     private func operationInProgress(in top: URL) async throws(CheckpointError) -> String? {
-        let names = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]
-        let labels = ["merge", "cherry-pick", "revert", "rebase", "rebase"]
-        let output = try await run(["rev-parse", "--path-format=absolute"] + names.flatMap { ["--git-path", $0] }, in: top)
-        var lines = output.standardOutput.components(separatedBy: "\n")
-        if lines.last == "" { lines.removeLast() }
-        guard lines.count == names.count, lines.allSatisfy({ $0.hasPrefix("/") }) else { throw CheckpointError.unexpectedOutput }
-        for (path, label) in zip(lines, labels) where FileManager.default.fileExists(atPath: path) {
-            return label
+        do throws(GitError) {
+            return try await GitOperationProbe(git: git).current(in: top)
+        } catch {
+            throw error == .unexpectedOutput ? CheckpointError.unexpectedOutput : CheckpointError(error)
         }
-        return nil
     }
 
     private func run(
