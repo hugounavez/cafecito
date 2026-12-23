@@ -73,6 +73,9 @@ struct ContentView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
+                if let message = store.failure {
+                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissFailure)
+                }
                 if let message = dataRetention.failure {
                     CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
                 }
@@ -81,6 +84,8 @@ struct ContentView: View {
                 }
             }
         }
+        .focusedSceneValue(\.newTab, addSession)
+        .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
         .task { await notifier.refreshAuthorization() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await notifier.refreshAuthorization() }
@@ -109,6 +114,10 @@ struct ContentView: View {
 
     private func addSession() {
         store.addSession(fontSize: fontSize)
+    }
+
+    private func addSessionInCurrentFolder() {
+        store.addSessionInCurrentFolder(fontSize: fontSize)
     }
 }
 

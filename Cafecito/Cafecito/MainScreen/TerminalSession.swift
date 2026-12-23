@@ -21,6 +21,7 @@ final class TerminalSession: Identifiable {
         fontSize: Double,
         activity: TabActivity,
         branch: TabBranch,
+        directory: URL,
     ) {
         self.activity = activity
         self.branch = branch
@@ -36,7 +37,7 @@ final class TerminalSession: Identifiable {
             args: ["-l"],
             environment: Terminal.getEnvironmentVariables(termName: "xterm-256color")
                 + activity.shellEnvironment,
-            currentDirectory: NSHomeDirectory(),
+            currentDirectory: directory.path,
         )
     }
 }
