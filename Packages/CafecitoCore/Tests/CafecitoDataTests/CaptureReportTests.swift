@@ -55,20 +55,20 @@ struct CaptureReportTests {
         }
     }
 
-    @Test func `shows every field the app can capture and says which mode records it`() throws {
+    @Test func `shows every field the app can capture with its availability`() throws {
         let text = try report()
 
         for field in CapturedField.all {
-            #expect(text.contains("  \(field.key) ("))
+            #expect(text.contains("  \(field.key) (Always)"))
             #expect(text.contains(field.summary))
         }
-        #expect(text.contains("detail.prompt (Full only)"))
-        #expect(text.contains("tool_name (Full and Metadata only)"))
-        #expect(text.contains("detail.exit_status (Full and Metadata only)"))
+        #expect(text.contains("detail.prompt (Always)"))
+        #expect(text.contains("tool_name (Always)"))
+        #expect(text.contains("detail.exit_status (Always)"))
         #expect(text.contains("cut to \(ActivityEvent.Detail.textLimit) characters"))
     }
 
-    @Test func `the fields it lists are the fields the hook recorder writes in each mode`() throws {
+    @Test func `the fields it lists are the fields the hook recorder writes in full`() throws {
         let payload = Data("""
         {"session_id":"s","tool_name":"Agent","tool_use_id":"t","agent_id":"a","agent_type":"g","duration_ms":3,
         "is_interrupt":true,"notification_type":"n","prompt":"p","error":"e","last_assistant_message":"r",
@@ -78,31 +78,26 @@ struct CaptureReportTests {
 
         let failure = Data(#"{"tool_name":"Bash","error":"Exit code 2\nboom"}"#.utf8)
 
-        for mode in CaptureMode.allCases where mode != .off {
-            var written: Set<String> = []
-            for (kind, data) in [(ActivityEvent.Kind.subagentStopped, payload), (.toolFailed, failure)] {
-                let record = try #require(HookRecord.make(
-                    kind: kind, payload: data, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1),
-                ))
-                let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
-                let detail = object["detail"] as? [String: Any] ?? [:]
-                written.formUnion(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
-            }
-
-            #expect(written == Set(CapturedField.all.filter { $0.isRecorded(in: mode) }.map(\.key)))
+        var written: Set<String> = []
+        for (kind, data) in [(ActivityEvent.Kind.subagentStopped, payload), (.toolFailed, failure)] {
+            let record = try #require(HookRecord.make(
+                kind: kind, payload: data, captureMode: .full, timestamp: Date(timeIntervalSince1970: 1),
+            ))
+            let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
+            let detail = object["detail"] as? [String: Any] ?? [:]
+            written.formUnion(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
         }
+
+        #expect(written == Set(CapturedField.all.filter { $0.availability == .always }.map(\.key)))
     }
 
-    @Test func `shows every capture mode and every kind of file`() throws {
+    @Test func `shows every kind of file without a capture modes section`() throws {
         let text = try report()
 
-        for mode in CaptureMode.allCases {
-            #expect(text.contains("  \(mode.title):"))
-        }
+        #expect(!text.contains("CAPTURE MODES"))
         for kind in TabFile.Kind.allCases {
             #expect(text.contains("<tab id>.\(kind.rawValue)\n    \(kind.purpose)"))
         }
-        #expect(text.contains("Off: records nothing"))
         #expect(text.contains("<tab id>.failure"))
     }
 

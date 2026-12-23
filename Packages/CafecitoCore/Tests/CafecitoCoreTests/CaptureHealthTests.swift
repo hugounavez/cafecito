@@ -17,20 +17,6 @@ struct CaptureHealthTests {
         #expect(CaptureHealth(inputs(writable: false)).reasons == [.eventFileNotWritable])
     }
 
-    @Test func `reports a capture mode that is not known`() {
-        let health = CaptureHealth(inputs(mode: .some(nil)))
-
-        #expect(health.reasons == [.captureModeUnknown])
-        #expect(!health.isHealthy)
-    }
-
-    @Test func `notes that capture is off without calling it a fault`() {
-        let health = CaptureHealth(inputs(mode: .off))
-
-        #expect(health.reasons == [.captureOff])
-        #expect(health.isHealthy)
-    }
-
     @Test func `reports no event after claude ran past the grace period`() {
         let health = CaptureHealth(inputs(running: start, now: start + 40))
 
@@ -53,11 +39,6 @@ struct CaptureHealthTests {
         let health = CaptureHealth(inputs(last: start - 5, running: start, now: start + 30))
 
         #expect(health.reasons == [.noEventSinceClaudeStarted(30)])
-    }
-
-    @Test func `does not expect events when capture is off or unknown`() {
-        #expect(CaptureHealth(inputs(mode: .off, running: start, now: start + 60)).reasons == [.captureOff])
-        #expect(CaptureHealth(inputs(mode: .some(nil), running: start, now: start + 60)).reasons == [.captureModeUnknown])
     }
 
     @Test func `does not expect events when no claude process is seen`() {
@@ -89,11 +70,10 @@ struct CaptureHealthTests {
 
     @Test func `gives every reason a severity and a message`() {
         let reasons: [CaptureHealth.Reason] = [
-            .eventFileNotWritable, .captureModeUnknown,
-            .captureOff, .noEventSinceClaudeStarted(20), .unreadableLines(2),
+            .eventFileNotWritable, .noEventSinceClaudeStarted(20), .unreadableLines(2),
         ]
 
-        #expect(reasons.map(\.severity) == [.problem, .problem, .note, .warning, .warning])
+        #expect(reasons.map(\.severity) == [.problem, .warning, .warning])
         #expect(reasons.allSatisfy { !$0.message.isEmpty })
     }
 
@@ -113,7 +93,6 @@ struct CaptureHealthTests {
 
     private func inputs(
         writable: Bool = true,
-        mode: CaptureMode?? = .full,
         last: Date? = nil,
         running: Date? = nil,
         skipped: Int = 0,
@@ -121,7 +100,6 @@ struct CaptureHealthTests {
     ) -> CaptureHealth.Inputs {
         CaptureHealth.Inputs(
             eventFileIsWritable: writable,
-            captureMode: mode ?? nil,
             lastEventAt: last,
             claudeRunningSince: running,
             skippedLineCount: skipped,

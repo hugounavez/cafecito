@@ -3,7 +3,6 @@ import CafecitoData
 import SwiftUI
 
 struct CaptureSettingsView: View {
-    @Bindable var settings: CaptureSettings
     @Bindable var retention: DataRetention
     var notifier: AttentionNotifier
     @State private var isConfirmingClear = false
@@ -28,10 +27,6 @@ struct CaptureSettingsView: View {
             } footer: {
                 Text("Typing claude in a tab then runs it with the Cafecito plugin. Applies to tabs opened after the change. To run claude without the plugin once, type command claude. Cafecito records events, tool names and timings, and the text of prompts, commands and file paths and errors.")
                     .foregroundStyle(.secondary)
-            }
-            ForEach(settings.failures) { failure in
-                Label(failure.message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
             }
             Section {
                 Picker("Delete data of closed tabs", selection: $retention.selectedPeriod) {

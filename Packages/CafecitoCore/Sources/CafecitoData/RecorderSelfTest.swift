@@ -32,7 +32,9 @@ public struct RecorderSelfTest: Sendable {
         let input = directory.appending(path: "payload.json", directoryHint: .notDirectory)
         do {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            try CaptureModeFiles(fileManager: fileManager).write(.metadataOnly, for: eventFile)
+            guard fileManager.createFile(atPath: eventFile.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
             try Data(#"{"session_id":"\#(sessionID)"}"#.utf8).write(to: input)
             _ = fileManager.createFile(atPath: errorFile.path, contents: nil, attributes: [.posixPermissions: 0o600])
         } catch {

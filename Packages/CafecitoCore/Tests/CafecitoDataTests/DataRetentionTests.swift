@@ -101,13 +101,13 @@ struct DataRetentionTests {
 
             retention.selectedPeriod = .oneDay
 
-            #expect(before.count == 3)
+            #expect(before.count == 2)
             #expect(try names(in: directory) == before)
             withExtendedLifetime(activity) {}
         }
     }
 
-    @Test func `clear all keeps the capture mode of an open tab`() async throws {
+    @Test func `clear all keeps the lock of an open tab`() async throws {
         try await withTemporaryDirectory { directory in
             _ = try makeClosedTab(in: directory)
             let activity = makeOpenTab(in: directory)
@@ -118,9 +118,21 @@ struct DataRetentionTests {
             retention.clearAll()
 
             let id = activity.id.uuidString
-            #expect(try names(in: directory) == ["\(id).capture", "\(id).lock"])
-            #expect(try CaptureModeFiles().read(for: activity.eventFile) == .full)
+            #expect(try names(in: directory) == ["\(id).lock"])
             #expect(retention.failure == nil)
+        }
+    }
+
+    @Test func `clear all removes the legacy capture file of a closed tab`() async throws {
+        try await withTemporaryDirectory { directory in
+            let closed = try makeClosedTab(in: directory)
+            let tab = String(closed[0].prefix(36))
+            try appendRaw("full", to: directory.appending(path: "\(tab).capture"))
+            let retention = DataRetention(directory: directory, defaults: defaults)
+
+            retention.clearAll()
+
+            #expect(try names(in: directory).isEmpty)
         }
     }
 
@@ -187,7 +199,7 @@ struct DataRetentionTests {
             retention.deleteClosedTab(activity.id)
 
             let remaining = try names(in: directory)
-            #expect(remaining == ["\(activity.id).capture", "\(activity.id).jsonl", "\(activity.id).lock"])
+            #expect(remaining == ["\(activity.id).jsonl", "\(activity.id).lock"])
         }
     }
 
@@ -233,13 +245,12 @@ struct DataRetentionTests {
         }
     }
 
-    @Test func `a linked lock keeps the capture mode and is reported`() async throws {
+    @Test func `a linked lock prevents idle deletion and is reported`() async throws {
         try await withTemporaryDirectory { root in
             let directory = root.appending(path: "Events", directoryHint: .isDirectory)
             let tab = UUID()
             let files = ActivityFiles(directory: directory)
             try files.prepareEventFile(for: tab)
-            try CaptureModeFiles().write(.full, for: files.eventFile(for: tab))
             try FileManager.default.createSymbolicLink(
                 at: files.file(for: tab, kind: .lock),
                 withDestinationURL: root.appending(path: "elsewhere"),
@@ -247,11 +258,11 @@ struct DataRetentionTests {
             let retention = DataRetention(directory: directory, defaults: defaults, timeSource: later)
 
             retention.selectedPeriod = .oneDay
-            #expect(try names(in: directory).count == 3)
+            #expect(try names(in: directory).count == 2)
             #expect(retention.failure?.contains(".lock") == true)
 
             retention.clearAll()
-            #expect(try names(in: directory) == ["\(tab.uuidString).capture", "\(tab.uuidString).lock"])
+            #expect(try names(in: directory) == ["\(tab.uuidString).lock"])
         }
     }
 
@@ -266,8 +277,8 @@ struct DataRetentionTests {
 
             retention.clearAll()
 
-            #expect(retention.failure?.contains("Problems: 4. First: ") == true)
-            #expect(retention.failure?.contains(".capture") == true)
+            #expect(retention.failure?.contains("Problems: 3. First: ") == true)
+            #expect(retention.failure?.contains(".failure") == true)
             retention.dismissFailure()
             #expect(retention.failure == nil)
         }
@@ -324,7 +335,7 @@ struct DataRetentionTests {
 
     private func makeClosedTab(in directory: URL) throws -> [String] {
         let tab = UUID().uuidString
-        let names = ["\(tab).capture", "\(tab).failure", "\(tab).jsonl", "\(tab).lock"]
+        let names = ["\(tab).failure", "\(tab).jsonl", "\(tab).lock"]
         for name in names {
             try appendRaw("full", to: directory.appending(path: name))
         }

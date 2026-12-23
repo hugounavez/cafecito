@@ -1,5 +1,5 @@
 {
   "name": "cafecito-reporter",
-  "description": "Reports Claude Code session state to the Cafecito tab it runs in. Records events, and records prompt, command, path and error text only when capture is set to full.",
+  "description": "Reports Claude Code session state to the Cafecito tab it runs in. Records events and prompt, command, path and error text.",
   "version": "0.2.0"
 }

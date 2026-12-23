@@ -48,36 +48,6 @@ struct ActivityFilesTests {
         }
     }
 
-    @Test func `new tabs capture in full`() async throws {
-        try await withTemporaryDirectory { directory in
-            let activity = ActivityFiles(directory: directory).makeActivity(settings: settings)
-
-            #expect(activity.defaultCaptureMode == .full)
-            #expect(activity.captureState == .applied(.full))
-            let mode = try CaptureModeFiles().read(for: activity.eventFile)
-            #expect(mode == .full)
-        }
-    }
-
-    @Test func `made activity reports a capture mode that cannot be written`() async throws {
-        try await withTemporaryDirectory { directory in
-            let files = ActivityFiles(
-                directory: directory,
-                captureModeFiles: CaptureModeFiles(fileManager: PermissionRefusingFileManager()),
-            )
-            let tab = UUID()
-
-            let activity = files.makeActivity(
-                for: tab,
-                settings: settings,
-            )
-
-            #expect(activity.captureState.failureMessage?.contains("Nothing is being recorded") == true)
-            #expect(settings.failures.count == 1)
-            #expect(throws: (any Error).self) { try CaptureModeFiles().read(for: activity.eventFile) }
-        }
-    }
-
     @Test func `preparing again keeps what was written`() async throws {
         try await withTemporaryDirectory { directory in
             let files = ActivityFiles(directory: directory)

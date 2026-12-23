@@ -37,7 +37,7 @@ struct RetentionTests {
         #expect(RetentionPeriod.thirtyDays.maximumAge == 2_592_000)
     }
 
-    @Test func `everything keeps the capture mode and lock of a live tab`() {
+    @Test func `everything keeps the lock of a live tab`() {
         let kinds = DeletionRule.everything.kinds(toDeleteFrom: all, isLive: true, lastModified: now, now: now)
 
         #expect(kinds == [.events, .failure])
@@ -46,7 +46,7 @@ struct RetentionTests {
     @Test func `everything removes a closed tab with its lock last`() {
         let kinds = DeletionRule.everything.kinds(toDeleteFrom: all, isLive: false, lastModified: now, now: now)
 
-        #expect(kinds == [.capture, .events, .failure, .lock])
+        #expect(kinds == [.events, .failure, .legacyCapture, .lock])
     }
 
     @Test(arguments: [(99.0, false), (100.0, true), (101.0, true), (-500.0, false)])

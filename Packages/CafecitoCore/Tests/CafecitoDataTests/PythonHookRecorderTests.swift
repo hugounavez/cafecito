@@ -65,12 +65,8 @@ struct PythonHookRecorderTests {
         _ kind: String,
         payload: String = PythonHookRecorderTests.payload,
         eventFile: URL,
-        mode: String? = "full",
         setEventFile: Bool = true,
     ) throws -> RecorderRun {
-        if let mode {
-            try Data(mode.utf8).write(to: eventFile.deletingPathExtension().appendingPathExtension("capture"))
-        }
         let process = Process()
         process.executableURL = try Self.python()
         process.arguments = ["-I", try Self.script().path, kind]
@@ -148,17 +144,14 @@ struct PythonHookRecorderTests {
         }
     }
 
-    @Test(arguments: PythonHookRecorderTests.kinds, CaptureMode.allCases)
-    func `records each hook kind according to its capture mode`(kind: String, mode: CaptureMode) async throws {
+    @Test(arguments: PythonHookRecorderTests.kinds)
+    func `records each hook kind in full`(kind: String) async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
+            try Data().write(to: eventFile)
             let payload = kind == "tool_finished" ? Self.agentPayload : Self.payload
-            let result = try run(kind, payload: payload, eventFile: eventFile, mode: mode.rawValue)
+            let result = try run(kind, payload: payload, eventFile: eventFile)
             result.expectSuccess()
-            if mode == .off {
-                #expect(!FileManager.default.fileExists(atPath: eventFile.path))
-                return
-            }
             let batch = EventCodec.standard.decode(try lines(in: eventFile))
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.count == 1)
@@ -166,37 +159,31 @@ struct PythonHookRecorderTests {
             let expected = try #require(HookRecord.make(
                 kind: ActivityEvent.Kind(name: kind),
                 payload: Data(payload.utf8),
-                captureMode: mode,
+                captureMode: .full,
                 timestamp: event.timestamp,
             ))
             #expect(event == expected.event)
         }
     }
 
-    @Test(arguments: [CaptureMode.full, .metadataOnly])
-    func `failed Bash command has the exact fields for its mode`(mode: CaptureMode) async throws {
+    @Test func `failed Bash command has the exact full fields`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
+            try Data().write(to: eventFile)
             let payload = #"{"session_id":"s1","tool_name":"Bash","tool_use_id":"t1","error":"Exit code 3\nboom","tool_input":{"command":"exit 3","file_path":"/a","notebook_path":"/b","path":"/c"}}"#
-            try run("tool_failed", payload: payload, eventFile: eventFile, mode: mode.rawValue).expectSuccess()
-            if mode == .full {
-                try expectExactLine(in: eventFile, dictionary: [
-                    "capture_mode": "full",
-                    "detail": ["command": "exit 3", "error": "Exit code 3\nboom", "exit_status": 3, "paths": ["/a", "/b", "/c"]],
-                    "kind": "tool_failed", "session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1",
-                ], compactJSON: #"{"capture_mode":"full","detail":{"command":"exit 3","error":"Exit code 3\nboom","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
-            } else {
-                try expectExactLine(in: eventFile, dictionary: [
-                    "capture_mode": "metadata", "detail": ["exit_status": 3],
-                    "kind": "tool_failed", "session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1",
-                ], compactJSON: #"{"capture_mode":"metadata","detail":{"exit_status":3},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
-            }
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "capture_mode": "full",
+                "detail": ["command": "exit 3", "error": "Exit code 3\nboom", "exit_status": 3, "paths": ["/a", "/b", "/c"]],
+                "kind": "tool_failed", "session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1",
+            ], compactJSON: #"{"capture_mode":"full","detail":{"command":"exit 3","error":"Exit code 3\nboom","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
         }
     }
 
     @Test func `long text is truncated to 2000 characters`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
+            try Data().write(to: eventFile)
             let long = String(repeating: "x", count: 3000)
             let cut = String(repeating: "x", count: 2000)
             try run("prompt_submitted", payload: #"{"prompt":"\#(long)"}"#, eventFile: eventFile).expectSuccess()
@@ -209,6 +196,7 @@ struct PythonHookRecorderTests {
     @Test func `unreadable payload still records the hook`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
+            try Data().write(to: eventFile)
             let result = try run("session_started", payload: "not json", eventFile: eventFile)
             #expect(result.status == 0)
             #expect(result.stderr.contains("payload is not readable"))
@@ -221,22 +209,12 @@ struct PythonHookRecorderTests {
     @Test func `two runs append two lines in order`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
+            try Data().write(to: eventFile)
             try run("session_started", eventFile: eventFile).expectSuccess()
             try run("session_ended", eventFile: eventFile).expectSuccess()
             let batch = EventCodec.standard.decode(try lines(in: eventFile, count: 2))
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.map(\.kind) == [.sessionStarted, .sessionEnded])
-        }
-    }
-
-    @Test(arguments: [nil, "invalid"] as [String?])
-    func `missing or invalid capture mode fails without writing`(mode: String?) async throws {
-        try await withTemporaryDirectory { directory in
-            let eventFile = directory.appending(path: "events.jsonl")
-            let result = try run("tool_failed", eventFile: eventFile, mode: mode)
-            #expect(result.status == 1)
-            #expect(result.stderr.contains("capture mode"))
-            #expect(!FileManager.default.fileExists(atPath: eventFile.path))
         }
     }
 
@@ -254,6 +232,7 @@ struct PythonHookRecorderTests {
             let attributes = try FileManager.default.attributesOfItem(atPath: failure.path)
             #expect(attributes[.posixPermissions] as? Int == 0o600)
             try FileManager.default.removeItem(at: eventFile)
+            try Data().write(to: eventFile)
             try run("session_started", eventFile: eventFile).expectSuccess()
             #expect(!FileManager.default.fileExists(atPath: failure.path))
         }
@@ -278,11 +257,20 @@ struct PythonHookRecorderTests {
         }
     }
 
+    @Test func `records in full when a stale capture file says off`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            try Data("off".utf8).write(to: directory.appending(path: "events.capture"))
+            try run("session_started", eventFile: eventFile).expectSuccess()
+            let text = try String(contentsOf: eventFile, encoding: .utf8)
+            #expect(text.contains(#""capture_mode":"full""#))
+        }
+    }
+
     @Test func `event destination in a nonexistent directory fails to write`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
             let destination = directory.appending(path: "missing/events.jsonl")
-            // Keep the capture file readable while directing the event write into a missing directory.
             try FileManager.default.createSymbolicLink(at: eventFile, withDestinationURL: destination)
             let result = try run("tool_failed", eventFile: eventFile)
             #expect(result.status == 1)

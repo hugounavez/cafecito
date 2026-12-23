@@ -33,27 +33,6 @@ final class RecordingFileManager: FileManager {
     }
 }
 
-final class PermissionRefusingFileManager: FileManager {
-    override func setAttributes(_: [FileAttributeKey: Any], ofItemAtPath _: String) throws {
-        throw CocoaError(.fileWriteNoPermission)
-    }
-}
-
-final class SwitchableFileManager: FileManager {
-    var refusesPermissions = false
-    var refusesRemoval = false
-
-    override func setAttributes(_ attributes: [FileAttributeKey: Any], ofItemAtPath path: String) throws {
-        if refusesPermissions { throw CocoaError(.fileWriteNoPermission) }
-        try super.setAttributes(attributes, ofItemAtPath: path)
-    }
-
-    override func removeItem(at url: URL) throws {
-        if refusesRemoval { throw CocoaError(.fileWriteNoPermission) }
-        try super.removeItem(at: url)
-    }
-}
-
 func makeDefaults() -> UserDefaults {
     let name = "cafecito-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name) ?? .standard

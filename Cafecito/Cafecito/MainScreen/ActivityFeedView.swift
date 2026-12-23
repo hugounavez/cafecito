@@ -59,14 +59,10 @@ struct ActivityFeedView: View {
     }
 
     @ViewBuilder private var emptyState: some View {
-        if activity.captureState.isRecording {
-            ContentUnavailableView {
-                Label("No activity yet", systemImage: "list.bullet.rectangle")
-            } description: {
-                Text(EmptyFeedHint.detail(isWrapped: isWrapped))
-            }
-        } else {
-            ContentUnavailableView("Capture is off", systemImage: "eye.slash")
+        ContentUnavailableView {
+            Label("No activity yet", systemImage: "list.bullet.rectangle")
+        } description: {
+            Text(EmptyFeedHint.detail(isWrapped: isWrapped))
         }
     }
 

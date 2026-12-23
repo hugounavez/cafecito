@@ -34,7 +34,7 @@ import SwiftUI
         }
 
         Settings {
-            CaptureSettingsView(settings: captureSettings, retention: dataRetention, notifier: notifier)
+            CaptureSettingsView(retention: dataRetention, notifier: notifier)
         }
     }
 }

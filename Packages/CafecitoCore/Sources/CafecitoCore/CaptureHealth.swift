@@ -3,7 +3,6 @@ import Foundation
 public struct CaptureHealth: Sendable, Equatable {
     public struct Inputs: Sendable, Equatable {
         public var eventFileIsWritable: Bool
-        public var captureMode: CaptureMode?
         public var lastEventAt: Date?
         public var claudeRunningSince: Date?
         public var skippedLineCount: Int
@@ -13,7 +12,6 @@ public struct CaptureHealth: Sendable, Equatable {
 
         public init(
             eventFileIsWritable: Bool,
-            captureMode: CaptureMode?,
             lastEventAt: Date?,
             claudeRunningSince: Date?,
             skippedLineCount: Int,
@@ -22,7 +20,6 @@ public struct CaptureHealth: Sendable, Equatable {
             hookWriteFailure: String? = nil,
         ) {
             self.eventFileIsWritable = eventFileIsWritable
-            self.captureMode = captureMode
             self.lastEventAt = lastEventAt
             self.claudeRunningSince = claudeRunningSince
             self.skippedLineCount = skippedLineCount
@@ -42,8 +39,6 @@ public struct CaptureHealth: Sendable, Equatable {
         case pythonMissing
         case hookWriteFailed(String)
         case eventFileNotWritable
-        case captureModeUnknown
-        case captureOff
         case noEventSinceClaudeStarted(TimeInterval)
         case unreadableLines(Int)
 
@@ -52,8 +47,6 @@ public struct CaptureHealth: Sendable, Equatable {
             case .pythonMissing: "pythonMissing"
             case .hookWriteFailed: "hookWriteFailed"
             case .eventFileNotWritable: "eventFileNotWritable"
-            case .captureModeUnknown: "captureModeUnknown"
-            case .captureOff: "captureOff"
             case .noEventSinceClaudeStarted: "noEventSinceClaudeStarted"
             case .unreadableLines: "unreadableLines"
             }
@@ -61,9 +54,8 @@ public struct CaptureHealth: Sendable, Equatable {
 
         public var severity: Severity {
             switch self {
-            case .eventFileNotWritable, .captureModeUnknown, .pythonMissing, .hookWriteFailed: .problem
+            case .eventFileNotWritable, .pythonMissing, .hookWriteFailed: .problem
             case .noEventSinceClaudeStarted, .unreadableLines: .warning
-            case .captureOff: .note
             }
         }
 
@@ -75,10 +67,6 @@ public struct CaptureHealth: Sendable, Equatable {
                 "A hook could not write an event: \(detail)"
             case .eventFileNotWritable:
                 "The event file of this tab cannot be written, so events cannot be recorded."
-            case .captureModeUnknown:
-                "The capture mode of this tab could not be set, so the recorder script may record nothing."
-            case .captureOff:
-                "Capture is off for this tab, so no events are recorded."
             case let .noEventSinceClaudeStarted(seconds):
                 "A claude process has run in this tab for \(Self.duration(seconds)) and no event has arrived. Claude may not have been started with the Cafecito plugin, or something may be stopping its hooks from running. Cafecito cannot tell which."
             case let .unreadableLines(count):
@@ -117,11 +105,6 @@ public struct CaptureHealth: Sendable, Equatable {
         if !inputs.eventFileIsWritable {
             reasons.append(.eventFileNotWritable)
         }
-        switch inputs.captureMode {
-        case nil: reasons.append(.captureModeUnknown)
-        case .off: reasons.append(.captureOff)
-        case .full, .metadataOnly: break
-        }
         if let missing = Self.silence(inputs, grace: grace) {
             reasons.append(.noEventSinceClaudeStarted(missing))
         }
@@ -133,7 +116,6 @@ public struct CaptureHealth: Sendable, Equatable {
 
     private static func silence(_ inputs: Inputs, grace: TimeInterval) -> TimeInterval? {
         guard let since = inputs.claudeRunningSince else { return nil }
-        guard inputs.captureMode != nil, inputs.captureMode != .off else { return nil }
         let elapsed = inputs.now.timeIntervalSince(since)
         guard elapsed >= grace else { return nil }
         if let last = inputs.lastEventAt, last >= since { return nil }

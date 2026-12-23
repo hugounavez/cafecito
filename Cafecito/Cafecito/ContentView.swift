@@ -46,9 +46,6 @@ struct ContentView: View {
         } detail: {
             if let session = store.selectedSession {
                 VStack(spacing: 0) {
-                    if let message = session.activity.captureState.failureMessage {
-                        CaptureFailureBanner(message: message, retry: session.activity.retryCaptureMode)
-                    }
                     HSplitView {
                         TerminalPane(session: session)
                             .id(session.id)
