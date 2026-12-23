@@ -182,12 +182,23 @@ final class SessionStore {
             currentFolder: choice.currentFolder.path,
             worktreePaths: choice.worktrees.map(\.path),
         )
+        openSession(fontSize: fontSize, inWorktree: worktree.path, startingAt: path)
+    }
+
+    // Opens a tab in a worktree's folder without asking, for callers that already know the worktree.
+    func openSession(fontSize: Double, inWorktree worktreePath: String, startingAt startPath: String? = nil) {
+        let path = startPath ?? worktreePath
         var resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: path, directoryHint: .isDirectory))
-        if resolved.failure != nil, path != worktree.path {
-            resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: worktree.path, directoryHint: .isDirectory))
+        if resolved.failure != nil, path != worktreePath {
+            resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: worktreePath, directoryHint: .isDirectory))
         }
         appendFailure(resolved.failure?.errorDescription)
         openSession(fontSize: fontSize, directory: resolved.directory)
+    }
+
+    // Checks the file system, so call it from a task, never while rendering.
+    var defaultFleetFolder: URL {
+        TerminalSetting.resolveFolder(configured: TerminalSetting.configuredFolder(in: defaults)).directory
     }
 
     func cancelWorktreeChoice() {

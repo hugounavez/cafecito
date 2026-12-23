@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var store: SessionStore
     @State private var detailMode = DetailModeState()
     @State private var changes = ChangesStore()
+    @State private var fleet = FleetStore()
     @SceneStorage("showsActivityFeed") private var showsActivityFeed = true
     @State private var paneSwitchRequests = 0
     @FocusState private var isFeedFocused: Bool
@@ -66,6 +67,21 @@ struct ContentView: View {
                     store.selection = id
                     detailMode.cardOpened()
                 }
+            } else if detailMode.mode == .fleet {
+                FleetScreen(
+                    store: fleet,
+                    folder: store.selectedSession?.currentDirectory,
+                    defaultFolder: { store.defaultFleetFolder },
+                    sessions: store.sessions,
+                    openTab: { id in
+                        store.selection = id
+                        detailMode.cardOpened()
+                    },
+                    openTerminal: { path in
+                        store.openSession(fontSize: fontSize, inWorktree: path)
+                        detailMode.cardOpened()
+                    },
+                )
             } else if detailMode.mode == .changes {
                 ChangesScreen(store: changes, folder: store.selectedSession?.currentDirectory)
             } else if let session = store.selectedSession {
@@ -117,10 +133,12 @@ struct ContentView: View {
                         .tag(DetailMode.timeline)
                     Label("Changes", systemImage: "plus.forwardslash.minus")
                         .tag(DetailMode.changes)
+                    Label("Fleet", systemImage: "rectangle.3.group")
+                        .tag(DetailMode.fleet)
                 }
                 .pickerStyle(.segmented)
                 .labelStyle(.titleAndIcon)
-                .help("Switch between Terminal, Overview, Timeline, and Changes")
+                .help("Switch between Terminal, Overview, Timeline, Changes, and Fleet")
             }
         }
         .onChange(of: store.selection) { old, _ in
