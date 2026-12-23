@@ -1,14 +1,7 @@
 import Foundation
 
 public struct CaptureHealth: Sendable, Equatable {
-    public enum RecorderState: Sendable, Equatable {
-        case ready
-        case missing
-        case notExecutable
-    }
-
     public struct Inputs: Sendable, Equatable {
-        public var recorder: RecorderState
         public var eventFileIsWritable: Bool
         public var captureMode: CaptureMode?
         public var lastEventAt: Date?
@@ -19,7 +12,6 @@ public struct CaptureHealth: Sendable, Equatable {
         public var now: Date
 
         public init(
-            recorder: RecorderState,
             eventFileIsWritable: Bool,
             captureMode: CaptureMode?,
             lastEventAt: Date?,
@@ -29,7 +21,6 @@ public struct CaptureHealth: Sendable, Equatable {
             pythonIsAvailable: Bool = true,
             hookWriteFailure: String? = nil,
         ) {
-            self.recorder = recorder
             self.eventFileIsWritable = eventFileIsWritable
             self.captureMode = captureMode
             self.lastEventAt = lastEventAt
@@ -48,8 +39,6 @@ public struct CaptureHealth: Sendable, Equatable {
     }
 
     public enum Reason: Sendable, Equatable, Identifiable {
-        case recorderMissing
-        case recorderNotExecutable
         case pythonMissing
         case hookWriteFailed(String)
         case eventFileNotWritable
@@ -60,8 +49,6 @@ public struct CaptureHealth: Sendable, Equatable {
 
         public var id: String {
             switch self {
-            case .recorderMissing: "recorderMissing"
-            case .recorderNotExecutable: "recorderNotExecutable"
             case .pythonMissing: "pythonMissing"
             case .hookWriteFailed: "hookWriteFailed"
             case .eventFileNotWritable: "eventFileNotWritable"
@@ -74,7 +61,7 @@ public struct CaptureHealth: Sendable, Equatable {
 
         public var severity: Severity {
             switch self {
-            case .recorderMissing, .recorderNotExecutable, .eventFileNotWritable, .captureModeUnknown, .pythonMissing, .hookWriteFailed: .problem
+            case .eventFileNotWritable, .captureModeUnknown, .pythonMissing, .hookWriteFailed: .problem
             case .noEventSinceClaudeStarted, .unreadableLines: .warning
             case .captureOff: .note
             }
@@ -82,10 +69,6 @@ public struct CaptureHealth: Sendable, Equatable {
 
         public var message: String {
             switch self {
-            case .recorderMissing:
-                "The recorder program is missing from the app, so hooks cannot write events."
-            case .recorderNotExecutable:
-                "The recorder program is in the app but cannot be run, so hooks cannot write events."
             case .pythonMissing:
                 "python3 was not found, so Cafecito cannot record claude activity. Install the Xcode command line tools or python3."
             case let .hookWriteFailed(detail):
@@ -93,7 +76,7 @@ public struct CaptureHealth: Sendable, Equatable {
             case .eventFileNotWritable:
                 "The event file of this tab cannot be written, so events cannot be recorded."
             case .captureModeUnknown:
-                "The capture mode of this tab could not be set, so the recorder may record nothing."
+                "The capture mode of this tab could not be set, so the recorder script may record nothing."
             case .captureOff:
                 "Capture is off for this tab, so no events are recorded."
             case let .noEventSinceClaudeStarted(seconds):
@@ -125,11 +108,6 @@ public struct CaptureHealth: Sendable, Equatable {
 
     public init(_ inputs: Inputs, grace: TimeInterval = Self.defaultGrace) {
         var reasons: [Reason] = []
-        switch inputs.recorder {
-        case .ready: break
-        case .missing: reasons.append(.recorderMissing)
-        case .notExecutable: reasons.append(.recorderNotExecutable)
-        }
         if !inputs.pythonIsAvailable {
             reasons.append(.pythonMissing)
         }

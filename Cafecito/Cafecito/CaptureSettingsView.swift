@@ -12,7 +12,12 @@ struct CaptureSettingsView: View {
     @State private var skillResult: Result<String, any Error>?
     var plugin = ReporterPlugin.bundled()
     @State private var report: ReportPresentation?
-    var recorder = Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder")
+    private var script: URL? {
+        guard let script = Bundle.main.resourceURL?.appending(path: "claude-code/hooks/record.py"),
+              FileManager.default.fileExists(atPath: script.path)
+        else { return nil }
+        return script
+    }
     var recorderSelfTest = RecorderSelfTest()
     @State private var selfTest: SelfTestState = .idle
 
@@ -94,7 +99,7 @@ struct CaptureSettingsView: View {
                     if selfTest == .running {
                         ProgressView()
                             .controlSize(.small)
-                            .accessibilityLabel("Testing the recorder")
+                            .accessibilityLabel("Testing the recorder script")
                     }
                 }
                 if case let .finished(result) = selfTest {
@@ -103,7 +108,7 @@ struct CaptureSettingsView: View {
                         .textSelection(.enabled)
                 }
             } footer: {
-                Text("Runs the recorder of this app once against a temporary file and reads the event back, then deletes the file. It writes nothing into any tab and cannot show that claude runs its hooks.")
+                Text("Runs the Python recorder hook (record.py) of this app once against a temporary file and reads the event back, then deletes the file. It writes nothing into any tab and cannot show that claude runs its hooks.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -138,7 +143,11 @@ struct CaptureSettingsView: View {
     private func runSelfTest() {
         selfTest = .running
         Task {
-            selfTest = .finished(await recorderSelfTest.run(recorder: recorder))
+            let path = await LoginShellPath().path(
+                shell: TerminalSession.shell,
+                fallback: LoginShellPath.fallback,
+            )
+            selfTest = .finished(await recorderSelfTest.run(script: script, path: path))
         }
     }
 

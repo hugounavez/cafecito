@@ -26,7 +26,6 @@ public final class TabActivity {
     private var lastEventAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
-    private let recorder: URL?
     public nonisolated let shellEnvironment: [String]
     private var skippedLineCount = 0
     public private(set) var status = AgentStatus.noSession
@@ -53,7 +52,6 @@ public final class TabActivity {
         failure: String? = nil,
         feed: ActivityFeed = ActivityFeed(),
         lock: TabLock? = nil,
-        recorder: URL? = nil,
         shellEnvironment: [String],
         pacer: PollPacer = PollPacer(),
     ) {
@@ -65,7 +63,6 @@ public final class TabActivity {
         self.pacer = pacer
         self.lock = lock
         self.poller = poller
-        self.recorder = recorder
         self.shellEnvironment = shellEnvironment
     }
 
@@ -98,7 +95,6 @@ public final class TabActivity {
     public func health(at now: Date) -> CaptureHealth {
         CaptureHealth(
             CaptureHealth.Inputs(
-                recorder: CaptureHealth.RecorderState(inspecting: recorder),
                 eventFileIsWritable: EventFileAccess.isWritable(eventFile),
                 captureMode: captureState.inEffect,
                 lastEventAt: lastEventAt,

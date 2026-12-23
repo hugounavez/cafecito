@@ -10,7 +10,7 @@ struct SelfTestResultTests {
 
     @Test func `every failure explains itself`() {
         let failures: [SelfTestResult.Failure] = [
-            .recorderMissing, .recorderNotExecutable, .couldNotPrepare("no space"), .couldNotStart("denied"),
+            .scriptMissing, .pythonMissing, .couldNotPrepare("no space"), .couldNotStart("denied"),
             .exited(status: 1, message: "cannot write"), .exited(status: 2, message: ""), .timedOut,
             .noEventWritten, .unexpectedEvent,
         ]

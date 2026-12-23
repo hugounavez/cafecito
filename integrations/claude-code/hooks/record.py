@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def report(message):
-    print(f"CafecitoRecorder: {message}", file=sys.stderr)
+    print(f"record.py: {message}", file=sys.stderr)
 
 
 def field(payload, key, expected_type=str):

@@ -68,7 +68,7 @@ struct CaptureReportTests {
         #expect(text.contains("cut to \(ActivityEvent.Detail.textLimit) characters"))
     }
 
-    @Test func `the fields it lists are the fields the recorder writes in each mode`() throws {
+    @Test func `the fields it lists are the fields the hook recorder writes in each mode`() throws {
         let payload = Data("""
         {"session_id":"s","tool_name":"Agent","tool_use_id":"t","agent_id":"a","agent_type":"g","duration_ms":3,
         "is_interrupt":true,"notification_type":"n","prompt":"p","error":"e","last_assistant_message":"r",

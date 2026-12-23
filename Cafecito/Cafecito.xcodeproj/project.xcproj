@@ -60,11 +60,6 @@
             "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/claude-code/skills/session-reporter/SKILL.md",
           ],
         },
-        {
-          "kind": "copy",
-          "name": "Embed Recorder",
-          "bundle-base-path": "executables-directory",
-        },
       ],
       "package-product-members": [
         {
@@ -72,12 +67,6 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "CafecitoData",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "product-name": "CafecitoRecorder",
-          "build-phase": { "build-phase": "copy/Embed Recorder", "code-sign-on-copy": true },
-        }, {
-          "product-name": "CafecitoRecorder",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "SwiftTerm",

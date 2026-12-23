@@ -8,25 +8,17 @@ import Testing
 struct TabHealthTests {
     private let start = Date(timeIntervalSince1970: 5000)
 
-    @Test func `is healthy with a recorder, a writable file and a capture mode`() async throws {
+    @Test func `is healthy with a writable file and a capture mode`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
 
             #expect(activity.health(at: start).reasons.isEmpty)
         }
     }
 
-    @Test func `reports a recorder that is missing from the app`() async throws {
-        try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: nil)
-
-            #expect(activity.health(at: start).reasons == [.recorderMissing])
-        }
-    }
-
     @Test func `reports an event file that cannot be written`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             let file = activity.eventFile
             try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: file.path)
             defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path) }
@@ -37,7 +29,7 @@ struct TabHealthTests {
 
     @Test func `does not mind an event file that is not created yet`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             try FileManager.default.removeItem(at: activity.eventFile)
 
             #expect(activity.health(at: start).reasons.isEmpty)
@@ -46,7 +38,7 @@ struct TabHealthTests {
 
     @Test func `reports no event once claude has run past the grace period`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
 
             activity.noteClaude(running: true, at: start)
             #expect(activity.health(at: start + 5).reasons.isEmpty)
@@ -62,7 +54,7 @@ struct TabHealthTests {
 
     @Test func `accepts the events that arrive after claude starts`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             activity.start()
             activity.noteClaude(running: true, at: Date(timeIntervalSince1970: 0))
 
@@ -75,7 +67,7 @@ struct TabHealthTests {
 
     @Test func `counts unreadable lines`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             activity.start()
 
             try appendRaw("oops\n", to: activity.eventFile)
@@ -87,7 +79,7 @@ struct TabHealthTests {
 
     @Test func `sees a claude process below the shell`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             let script = directory.appending(path: "claude")
             try FileManager.default.copyItem(at: URL(filePath: "/bin/sleep"), to: script)
             let process = Process()
@@ -125,7 +117,7 @@ struct TabHealthTests {
 
     @Test func `reports a hook failure until its file disappears`() async throws {
         try await withTemporaryDirectory { directory in
-            let activity = makeActivity(in: directory, recorder: URL(filePath: "/bin/sh"))
+            let activity = makeActivity(in: directory)
             let file = activity.eventFile.deletingPathExtension().appendingPathExtension("failure")
             try Data("  disk full  \nignored".utf8).write(to: file)
             #expect(activity.health(at: start).visibleReasons == [.hookWriteFailed("disk full")])
@@ -136,7 +128,7 @@ struct TabHealthTests {
         }
     }
 
-    private func makeActivity(in directory: URL, recorder: URL?) -> TabActivity {
+    private func makeActivity(in directory: URL) -> TabActivity {
         let file = directory.appending(path: "tab.jsonl")
         FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])
         let activity = TabActivity(
@@ -144,7 +136,6 @@ struct TabHealthTests {
             poller: EventFilePoller(url: file),
             captureModeFiles: CaptureModeFiles(),
             defaultCaptureMode: .metadataOnly,
-            recorder: recorder,
             shellEnvironment: [],
             pacer: PollPacer.fast(),
         )
