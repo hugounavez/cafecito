@@ -7,16 +7,21 @@ import SwiftUI
 final class SessionStore {
     private(set) var sessions: [TerminalSession] = []
     private(set) var failure: String?
+    private(set) var shellNotice: String?
+    private var dismissedShellNotice: String?
     private var tabs = TabSelection<TerminalSession.ID>()
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
     private let notifier: AttentionNotifier
+    private let shellLauncher: ShellLauncher
 
     init(
         captureSettings: CaptureSettings,
         notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
+        shellLauncher: ShellLauncher = ShellLauncher(shell: TerminalSession.shell, plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
     ) {
+        self.shellLauncher = shellLauncher
         self.activityFiles = activityFiles
         self.captureSettings = captureSettings
         self.notifier = notifier
@@ -56,6 +61,8 @@ final class SessionStore {
     }
 
     private func openSession(fontSize: Double, directory: URL) {
+        let launch = shellLauncher.launch()
+        showShellNotice(launch.notice)
         let session = TerminalSession(
             title: tabs.nextTitle,
             fontSize: fontSize,
@@ -65,6 +72,7 @@ final class SessionStore {
             ),
             branch: TabBranch(),
             directory: directory,
+            shellEnvironment: launch.environment,
         )
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }
@@ -79,6 +87,21 @@ final class SessionStore {
         sessions.append(session)
         tabs.add(session.id)
         syncVisibility()
+    }
+
+    func dismissShellNotice() {
+        dismissedShellNotice = shellNotice
+        shellNotice = nil
+    }
+
+    // A dismissed message stays hidden until the problem changes, so a permanent one does not nag on every tab.
+    private func showShellNotice(_ notice: String?) {
+        guard let notice else {
+            shellNotice = nil
+            dismissedShellNotice = nil
+            return
+        }
+        if notice != dismissedShellNotice { shellNotice = notice }
     }
 
     private func syncVisibility() {

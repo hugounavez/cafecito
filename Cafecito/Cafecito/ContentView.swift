@@ -76,6 +76,9 @@ struct ContentView: View {
                 if let message = store.failure {
                     CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissFailure)
                 }
+                if let message = store.shellNotice {
+                    CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
+                }
                 if let message = dataRetention.failure {
                     CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
                 }
