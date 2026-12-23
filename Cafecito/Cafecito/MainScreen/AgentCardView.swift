@@ -7,6 +7,7 @@ struct AgentCardView: View {
     let card: AgentCard
     let isFocused: Bool
     let open: () -> Void
+    let quickLook: () -> Void
 
     private static let minHeight: CGFloat = 150
 
@@ -65,8 +66,12 @@ struct AgentCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Quick Look", systemImage: "eye", action: quickLook)
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
+        .accessibilityAction(named: "Quick Look", quickLook)
     }
 
     private var accessibilitySummary: String {
