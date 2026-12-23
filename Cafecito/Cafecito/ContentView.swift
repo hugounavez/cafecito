@@ -50,10 +50,15 @@ struct ContentView: View {
             if let session = store.selectedSession {
                 VStack(spacing: 0) {
                     HSplitView {
-                        TerminalPane(session: session)
-                            .id(session.id)
-                            .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
-                            .layoutPriority(1)
+                        VStack(spacing: 0) {
+                            if session.find.isVisible {
+                                FindBar(find: session.find)
+                            }
+                            TerminalPane(session: session)
+                                .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        .id(session.id)
+                        .layoutPriority(1)
                         if showsActivityFeed {
                             ActivityFeedView(activity: session.activity, isWrapped: session.isWrapped, isFocused: $isFeedFocused) {
                                 focusTerminal(session.view)
@@ -68,6 +73,7 @@ struct ContentView: View {
                         .help("Show or hide the activity pane")
                 }
                 .focusedSceneValue(\.paneSwitchRequests, $paneSwitchRequests)
+                .focusedSceneValue(\.terminalFind, session.find)
                 .focusedSceneValue(\.closeTab, { store.requestClose(session) })
                 .onChange(of: paneSwitchRequests) {
                     switchPaneFocus(terminal: session.view)

@@ -25,6 +25,7 @@ final class TerminalSession: Identifiable {
         )
     }
     let view: LocalProcessTerminalView
+    let find: TerminalFind
     let isWrapped: Bool
 
     var isAtShellPrompt: Bool {
@@ -51,6 +52,7 @@ final class TerminalSession: Identifiable {
         currentDirectory = directory
         isWrapped = !shellEnvironment.isEmpty
         view = LocalProcessTerminalView(frame: .zero)
+        find = TerminalFind(view: view)
         view.font = NSFont.monospacedSystemFont(
             ofSize: fontSize,
             weight: .regular,
