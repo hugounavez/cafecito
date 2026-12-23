@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FeedRowView: View {
     let row: ActivityFeed.Row
+    let showTerminal: () -> Void
     @ScaledMetric private var symbolWidth = 18.0
 
     var body: some View {
@@ -21,6 +22,12 @@ struct FeedRowView: View {
                 }
             }
             Spacer()
+            if row.content.isFailedToolCall {
+                Button("Go to Terminal", systemImage: "terminal", action: showTerminal)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Go to the terminal of this tab")
+            }
             if let date {
                 Text(date, format: .dateTime.hour().minute().second())
                     .font(.caption.monospacedDigit())

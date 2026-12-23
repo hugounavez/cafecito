@@ -5,6 +5,7 @@ import SwiftUI
 struct ActivityFeedView: View {
     let activity: TabActivity
     let isFocused: FocusState<Bool>.Binding
+    let showTerminal: () -> Void
     @State private var selection: ActivityFeed.Row.ID?
 
     var body: some View {
@@ -29,7 +30,7 @@ struct ActivityFeedView: View {
     private var feedAndInspector: some View {
         VSplitView {
             VStack(spacing: 0) {
-                ActivityFeedList(rows: activity.feed.rows, selection: $selection, isFocused: isFocused)
+                ActivityFeedList(rows: activity.feed.rows, selection: $selection, isFocused: isFocused, showTerminal: showTerminal)
                 ActivityFeedFooter(activity: activity)
             }
             .frame(minHeight: 120, maxHeight: .infinity)

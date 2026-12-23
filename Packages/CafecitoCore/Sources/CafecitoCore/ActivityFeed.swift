@@ -11,6 +11,11 @@ public struct ActivityFeed: Sendable, Equatable {
             case event(ActivityEvent)
             case toolCall(ToolCall)
             case quiet(TimeInterval)
+
+            public var isFailedToolCall: Bool {
+                guard case let .toolCall(call) = self else { return false }
+                return call.outcome == .failed
+            }
         }
 
         public let id: ID
