@@ -101,6 +101,16 @@ struct ContentView: View {
         .focusedSceneValue(\.newTab, addSession)
         .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
         .focusedSceneValue(\.runClaude, { store.runClaude(fontSize: fontSize) })
+        .sheet(item: Binding(
+            get: { store.worktreeChoice },
+            set: { if $0 == nil { store.cancelWorktreeChoice() } },
+        )) { choice in
+            WorktreePickerSheet(
+                worktrees: choice.worktrees,
+                onChoose: { store.chooseWorktree($0, fontSize: fontSize) },
+                onCancel: store.cancelWorktreeChoice,
+            )
+        }
         .confirmationDialog(
             "A program is still running",
             isPresented: Binding(
@@ -143,7 +153,7 @@ struct ContentView: View {
     }
 
     private func addSession() {
-        store.addSession(fontSize: fontSize)
+        store.requestSession(fontSize: fontSize)
     }
 
     private func addSessionInCurrentFolder() {

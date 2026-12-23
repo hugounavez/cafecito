@@ -5,6 +5,11 @@ import SwiftUI
 
 @Observable
 final class SessionStore {
+    struct WorktreeChoice: Identifiable {
+        let id = UUID()
+        let worktrees: [Worktree]
+    }
+
     private(set) var sessions: [TerminalSession] = []
     private(set) var failure: String?
     private(set) var shellNotice: String?
@@ -13,6 +18,8 @@ final class SessionStore {
     private var isRestoring = true
     private var dismissedShellNotice: String?
     private(set) var pendingClose: TerminalSession?
+    private(set) var isListingWorktrees = false
+    private(set) var worktreeChoice: WorktreeChoice?
     private var tabs = TabSelection<TerminalSession.ID>()
     private let layoutStore: TabLayoutStore
     @ObservationIgnored private var layoutPoll: Task<Void, Never>?
@@ -21,6 +28,7 @@ final class SessionStore {
     private let notifier: AttentionNotifier
     private let defaults: UserDefaults
     private let shellLauncher: ShellLauncher
+    private let worktreeLister: WorktreeLister
     private let hasRunningChild: (TerminalSession) -> Bool
 
     init(
@@ -31,6 +39,7 @@ final class SessionStore {
         defaults: UserDefaults = .standard,
         shellLauncher: ShellLauncher = ShellLauncher(plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
         hasRunningChild: @escaping (TerminalSession) -> Bool = { ProcessTree.hasChild(below: $0.view.process.shellPid) },
+        worktreeLister: WorktreeLister = WorktreeLister(runner: ProcessGitRunner()),
     ) {
         self.layoutStore = layoutStore
         self.defaults = defaults
@@ -39,6 +48,7 @@ final class SessionStore {
         self.activityFiles = activityFiles
         self.dataRetention = dataRetention
         self.notifier = notifier
+        self.worktreeLister = worktreeLister
     }
 
     deinit {
@@ -128,6 +138,48 @@ final class SessionStore {
     func addSession(fontSize: Double) {
         failure = nil
         openDefaultSession(fontSize: fontSize)
+    }
+
+    func requestSession(fontSize: Double) {
+        // Ignore extra presses while the request is pending so there is only one sheet and one decision.
+        guard !isListingWorktrees, worktreeChoice == nil else { return }
+        failure = nil
+        let resolved = TerminalSetting.resolveFolder(configured: TerminalSetting.configuredFolder(in: defaults))
+        isListingWorktrees = true
+        Task { @MainActor [weak self, worktreeLister] in
+            let result: Result<[Worktree], GitError>
+            do throws(GitError) {
+                result = .success(try await worktreeLister.worktrees(inFolder: resolved.directory))
+            } catch {
+                result = .failure(error)
+            }
+            guard let self else { return }
+            isListingWorktrees = false
+            switch NewTabWorktreeDecision.decide(result) {
+            case .openNow:
+                appendFailure(resolved.notice)
+                openSession(fontSize: fontSize, directory: resolved.directory)
+            case let .openWithNotice(notice):
+                appendFailure(resolved.notice)
+                appendFailure(notice)
+                openSession(fontSize: fontSize, directory: resolved.directory)
+            case let .ask(worktrees):
+                worktreeChoice = WorktreeChoice(worktrees: worktrees)
+            }
+        }
+    }
+
+    func chooseWorktree(_ worktree: Worktree, fontSize: Double) {
+        guard worktreeChoice?.worktrees.contains(worktree) == true, worktree.unavailableReason == nil else { return }
+        worktreeChoice = nil
+        let folder = URL(filePath: worktree.path, directoryHint: .isDirectory)
+        let resolved = NewTabDirectory.inCurrentFolder(of: folder)
+        appendFailure(resolved.failure?.errorDescription)
+        openSession(fontSize: fontSize, directory: resolved.directory)
+    }
+
+    func cancelWorktreeChoice() {
+        worktreeChoice = nil
     }
 
     func restoreTabs(fontSize: Double) {
