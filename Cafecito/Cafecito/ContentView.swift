@@ -6,13 +6,19 @@ import SwiftUI
 struct ContentView: View {
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
+    private let dataRetention: DataRetention
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var selection: TerminalSession.ID?
     @State private var sessions: [TerminalSession] = []
 
-    init(captureSettings: CaptureSettings, activityFiles: ActivityFiles = ActivityFiles()) {
+    init(
+        captureSettings: CaptureSettings,
+        dataRetention: DataRetention,
+        activityFiles: ActivityFiles = ActivityFiles(),
+    ) {
         self.activityFiles = activityFiles
         self.captureSettings = captureSettings
+        self.dataRetention = dataRetention
     }
 
     var body: some View {
@@ -46,7 +52,13 @@ struct ContentView: View {
                 Text("Select a tab")
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let message = dataRetention.failure {
+                CaptureFailureBanner(message: message, actionTitle: "Dismiss", retry: dataRetention.dismissFailure)
+            }
+        }
         .onAppear {
+            dataRetention.startSchedule()
             if sessions.isEmpty {
                 addSession()
             }
@@ -68,5 +80,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(captureSettings: CaptureSettings())
+    ContentView(captureSettings: CaptureSettings(), dataRetention: DataRetention())
 }

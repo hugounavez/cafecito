@@ -31,6 +31,6 @@ public struct CaptureModeFiles {
     }
 
     private func url(for eventFile: URL) -> URL {
-        eventFile.deletingPathExtension().appendingPathExtension("capture")
+        eventFile.deletingPathExtension().appendingPathExtension(TabFile.Kind.capture.rawValue)
     }
 }
