@@ -32,6 +32,12 @@ final class RecordingFileManager: FileManager {
     }
 }
 
+final class PermissionRefusingFileManager: FileManager {
+    override func setAttributes(_: [FileAttributeKey: Any], ofItemAtPath _: String) throws {
+        throw CocoaError(.fileWriteNoPermission)
+    }
+}
+
 func appendRaw(_ text: String, to url: URL) throws {
     if let handle = try? FileHandle(forWritingTo: url) {
         defer { try? handle.close() }

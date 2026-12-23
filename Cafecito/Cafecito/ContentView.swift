@@ -1,3 +1,4 @@
+import CafecitoCore
 import CafecitoData
 import SwiftTerm
 import SwiftUI
@@ -48,6 +49,7 @@ struct ContentView: View {
             fontSize: fontSize,
             activity: activityFiles.makeActivity(
                 recorder: Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder"),
+                captureMode: .metadataOnly,
             ),
         )
         sessions.append(session)

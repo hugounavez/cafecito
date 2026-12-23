@@ -14,12 +14,19 @@ func record() -> Int32 {
         report("expected one event kind")
         return 0
     }
-    let record = HookRecord.make(
+    let captureMode: CaptureMode
+    do {
+        captureMode = try CaptureModeFiles().read(for: URL(filePath: path))
+    } catch {
+        report("cannot read the capture mode, nothing recorded: \(error.localizedDescription)")
+        return 1
+    }
+    guard let record = HookRecord.make(
         kind: ActivityEvent.Kind(name: CommandLine.arguments[1]),
         payload: payload,
-        captureMode: CaptureMode(environmentValue: environment[CaptureMode.environmentKey]),
+        captureMode: captureMode,
         timestamp: .now,
-    )
+    ) else { return 0 }
     if !record.isPayloadReadable {
         report("the hook payload is not readable, recording the event without it")
     }
