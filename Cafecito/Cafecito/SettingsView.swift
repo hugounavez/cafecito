@@ -6,6 +6,8 @@ struct SettingsView: View {
     @Bindable var retention: DataRetention
     var notifier: AttentionNotifier
     @State private var isConfirmingClear = false
+    @AppStorage(TerminalSetting.folderKey) private var defaultFolder = ""
+    @AppStorage(TerminalSetting.shellKey) private var shellPath = ""
     @AppStorage(ClaudeWrapperSetting.key) private var wrapsClaude = ClaudeWrapperSetting.defaultValue
     var skill = ReporterSkill()
     @State private var skillResult: Result<String, any Error>?
@@ -22,6 +24,26 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                HStack {
+                    TextField("Default folder", text: $defaultFolder, prompt: Text("Home folder"))
+                    Button("Choose…", action: chooseDirectory)
+                }
+                if let message = TerminalSetting.folderProblem(defaultFolder) {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                TextField("Shell", text: $shellPath, prompt: Text(TerminalSetting.resolveShell(configured: "").path))
+                if let message = TerminalSetting.shellProblem(shellPath) {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text("Terminal")
+            } footer: {
+                Text("Leave these empty to use your home folder and login shell. Changes apply to new tabs. The claude wrapper only works with zsh.")
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Start claude with activity capture", isOn: $wrapsClaude)
             } footer: {
@@ -120,11 +142,23 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func chooseDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        panel.directoryURL = TerminalSetting.resolveFolder(configured: defaultFolder).directory
+        if panel.runModal() == .OK, let url = panel.url {
+            defaultFolder = url.path
+        }
+    }
+
     private func runSelfTest() {
         selfTest = .running
         Task {
             let path = await LoginShellPath().path(
-                shell: TerminalSession.shell,
+                shell: TerminalSetting.resolveShell(configured: shellPath).path,
                 fallback: LoginShellPath.fallback,
             )
             selfTest = .finished(await recorderSelfTest.run(script: script, path: path))

@@ -12,8 +12,8 @@ struct ShellLauncherTests {
     func integrates() throws {
         try makePlugin()
         defer { try? FileManager.default.removeItem(at: root) }
-        let launch = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: root.appending(path: "shell"))
-            .launch(base: ["HOME": "/Users/test"])
+        let launch = ShellLauncher(plugin: root, directory: root.appending(path: "shell"))
+            .launch(shell: "/bin/zsh", base: ["HOME": "/Users/test"])
 
         #expect(launch.notice == nil)
         #expect(launch.environment.contains("ZDOTDIR=\(root.appending(path: "shell").path)"))
@@ -26,7 +26,7 @@ struct ShellLauncherTests {
         try makePlugin()
         defer { try? FileManager.default.removeItem(at: root) }
         let shell = root.appending(path: "shell")
-        let launch = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: shell).launch(wrapsClaude: false, base: [:])
+        let launch = ShellLauncher(plugin: root, directory: shell).launch(shell: "/bin/zsh", wrapsClaude: false, base: [:])
         #expect(launch == ShellLaunch(environment: [], notice: nil))
         #expect(!FileManager.default.fileExists(atPath: shell.path))
     }
@@ -45,7 +45,7 @@ struct ShellLauncherTests {
     func emptyPlugin() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let launch = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: root.appending(path: "shell")).launch(base: [:])
+        let launch = ShellLauncher(plugin: root, directory: root.appending(path: "shell")).launch(shell: "/bin/zsh", base: [:])
         #expect(launch.environment.isEmpty)
         #expect(launch.notice?.contains("plugin is missing") == true)
     }
@@ -54,7 +54,7 @@ struct ShellLauncherTests {
     func missingPlugin() {
         let shell = root.appending(path: "shell")
         for plugin in [nil, root.appending(path: "absent")] {
-            let launch = ShellLauncher(shell: "/bin/zsh", plugin: plugin, directory: shell).launch(base: [:])
+            let launch = ShellLauncher(plugin: plugin, directory: shell).launch(shell: "/bin/zsh", base: [:])
             #expect(launch.environment.isEmpty)
             #expect(launch.notice?.contains("plugin is missing") == true)
         }
@@ -67,7 +67,7 @@ struct ShellLauncherTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let blocker = root.appending(path: "file")
         try Data().write(to: blocker)
-        let launch = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: blocker.appending(path: "shell")).launch(base: [:])
+        let launch = ShellLauncher(plugin: root, directory: blocker.appending(path: "shell")).launch(shell: "/bin/zsh", base: [:])
 
         #expect(launch.environment.isEmpty)
         #expect(launch.notice?.contains("shell integration") == true)
@@ -75,14 +75,14 @@ struct ShellLauncherTests {
 
     @Test("other shells are left alone")
     func otherShell() {
-        let launch = ShellLauncher(shell: "/bin/bash", plugin: root, directory: root).launch(base: [:])
+        let launch = ShellLauncher(plugin: root, directory: root).launch(shell: "/bin/bash", base: [:])
         #expect(launch == ShellLaunch(environment: [], notice: nil))
     }
 
     @Test("the plugin directory is only reported when its manifest exists")
     func pluginDirectory() throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        let launcher = ShellLauncher(shell: "/bin/zsh", plugin: root, directory: root.appending(path: "shell"))
+        let launcher = ShellLauncher(plugin: root, directory: root.appending(path: "shell"))
         #expect(launcher.pluginDirectory == nil)
         try makePlugin()
         #expect(launcher.pluginDirectory == root)

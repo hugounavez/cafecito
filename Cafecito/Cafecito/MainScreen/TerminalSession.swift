@@ -12,8 +12,6 @@ import SwiftUI
 
 @Observable
 final class TerminalSession: Identifiable {
-    static let shell = "/bin/zsh"
-
     let activity: TabActivity
     let branch: TabBranch
     let id: UUID
@@ -42,6 +40,7 @@ final class TerminalSession: Identifiable {
         activity: TabActivity,
         branch: TabBranch,
         directory: URL,
+        shell: String,
         shellEnvironment: [String],
     ) {
         self.activity = activity
@@ -56,11 +55,12 @@ final class TerminalSession: Identifiable {
             weight: .regular,
         )
         view.startProcess(
-            executable: Self.shell,
+            executable: shell,
             args: ["-l"],
             environment: Terminal.getEnvironmentVariables(termName: "xterm-256color")
                 + activity.shellEnvironment
-                + shellEnvironment,
+                + shellEnvironment
+                + ["SHELL=\(shell)"],
             currentDirectory: directory.path,
         )
     }
