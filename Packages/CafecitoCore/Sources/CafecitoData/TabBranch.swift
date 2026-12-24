@@ -38,6 +38,11 @@ public final class TabBranch {
         }
     }
 
+    public func stop() {
+        task?.cancel()
+        task = nil
+    }
+
     private func refresh(_ processID: pid_t) async -> Bool {
         let latest = await Self.read(processID, directory: directory, reader: reader)
         if latest != head {

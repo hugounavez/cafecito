@@ -19,6 +19,9 @@ import SwiftUI
             CommandGroup(after: .newItem) {
                 NewTabCommands()
             }
+            CommandGroup(replacing: .saveItem) {
+                CloseTabCommand()
+            }
             CommandGroup(after: .toolbar) {
                 Button("Increase Font Size") { fontSize = min(fontSize + 1, 72) }
                     .keyboardShortcut("=", modifiers: .command)

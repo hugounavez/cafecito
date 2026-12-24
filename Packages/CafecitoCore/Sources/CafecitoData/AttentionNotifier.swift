@@ -49,6 +49,10 @@ public final class AttentionNotifier {
         activity.onBatch = { [weak self] batch in self?.handle(batch, tab: tab) }
     }
 
+    public func stopObserving(_ activity: TabActivity) {
+        tabs[activity.id] = nil
+    }
+
     func register(tab: UUID, isInForeground: @escaping @MainActor () -> Bool, select: @escaping @MainActor () -> Void) {
         tabs[tab] = ObservedTab(policy: AttentionPolicy(startedAt: timeSource.now()), isInForeground: isInForeground, select: select)
     }

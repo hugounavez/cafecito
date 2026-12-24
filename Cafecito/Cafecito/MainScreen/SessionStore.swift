@@ -7,18 +7,33 @@ import SwiftUI
 final class SessionStore {
     private(set) var sessions: [TerminalSession] = []
     private(set) var failure: String?
+    private(set) var shellNotice: String?
+    private var dismissedShellNotice: String?
+    private(set) var pendingClose: TerminalSession?
     private var tabs = TabSelection<TerminalSession.ID>()
     private let activityFiles: ActivityFiles
     private let captureSettings: CaptureSettings
+    private let dataRetention: DataRetention
     private let notifier: AttentionNotifier
+    private let defaults: UserDefaults
+    private let shellLauncher: ShellLauncher
+    private let hasRunningChild: (TerminalSession) -> Bool
 
     init(
         captureSettings: CaptureSettings,
+        dataRetention: DataRetention,
         notifier: AttentionNotifier,
         activityFiles: ActivityFiles = ActivityFiles(),
+        defaults: UserDefaults = .standard,
+        shellLauncher: ShellLauncher = ShellLauncher(shell: TerminalSession.shell, plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
+        hasRunningChild: @escaping (TerminalSession) -> Bool = { ProcessTree.hasChild(below: $0.view.process.shellPid) },
     ) {
+        self.defaults = defaults
+        self.shellLauncher = shellLauncher
+        self.hasRunningChild = hasRunningChild
         self.activityFiles = activityFiles
         self.captureSettings = captureSettings
+        self.dataRetention = dataRetention
         self.notifier = notifier
     }
 
@@ -33,6 +48,34 @@ final class SessionStore {
 
     var selectedSession: TerminalSession? {
         sessions.first { tabs.isSelected($0.id) }
+    }
+
+    func requestClose(_ session: TerminalSession) {
+        guard pendingClose == nil, sessions.contains(where: { $0.id == session.id }) else { return }
+        if hasRunningChild(session) {
+            pendingClose = session
+        } else {
+            close(session)
+        }
+    }
+
+    func confirmClose() {
+        guard let session = pendingClose else { return }
+        pendingClose = nil
+        close(session)
+    }
+
+    func cancelClose() {
+        pendingClose = nil
+    }
+
+    private func close(_ session: TerminalSession) {
+        session.shutdown()
+        notifier.stopObserving(session.activity)
+        sessions.removeAll { $0.id == session.id }
+        tabs.remove(session.id)
+        syncVisibility()
+        dataRetention.deleteClosedTab(session.id)
     }
 
     func addSessionInCurrentFolder(fontSize: Double) {
@@ -55,7 +98,42 @@ final class SessionStore {
         openSession(fontSize: fontSize, directory: NewTabDirectory.home)
     }
 
-    private func openSession(fontSize: Double, directory: URL) {
+    func runClaude(fontSize: Double) {
+        failure = nil
+        guard shellLauncher.pluginDirectory != nil else {
+            failure = "The Cafecito plugin is missing from the app, so Claude cannot be run with activity capture."
+            return
+        }
+        let session: TerminalSession
+        if let selected = selectedSession, selected.isAtShellPrompt {
+            session = selected
+        } else {
+            session = openSession(fontSize: fontSize, directory: NewTabDirectory.home)
+        }
+        guard let input = ClaudeCommand.terminalInput(
+            isWrapped: session.isWrapped,
+            pluginDirectory: shellLauncher.pluginDirectory,
+        ) else {
+            failure = "Could not build the Claude command."
+            return
+        }
+        guard let process = session.view.process else {
+            failure = "Could not send the Claude command to the terminal."
+            return
+        }
+        process.send(data: Array(input.utf8)[...]) { [weak self] result in
+            if case .failure = result {
+                Task { @MainActor in
+                    self?.failure = "Could not send the Claude command to the terminal."
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func openSession(fontSize: Double, directory: URL) -> TerminalSession {
+        let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
+        showShellNotice(launch.notice)
         let session = TerminalSession(
             title: tabs.nextTitle,
             fontSize: fontSize,
@@ -65,6 +143,7 @@ final class SessionStore {
             ),
             branch: TabBranch(),
             directory: directory,
+            shellEnvironment: launch.environment,
         )
         session.branch.start { [weak view = session.view] in view?.process.shellPid ?? 0 }
         session.activity.watchClaude { [weak view = session.view] in view?.process.shellPid ?? 0 }
@@ -79,6 +158,22 @@ final class SessionStore {
         sessions.append(session)
         tabs.add(session.id)
         syncVisibility()
+        return session
+    }
+
+    func dismissShellNotice() {
+        dismissedShellNotice = shellNotice
+        shellNotice = nil
+    }
+
+    // A dismissed message stays hidden until the problem changes, so a permanent one does not nag on every tab.
+    private func showShellNotice(_ notice: String?) {
+        guard let notice else {
+            shellNotice = nil
+            dismissedShellNotice = nil
+            return
+        }
+        if notice != dismissedShellNotice { shellNotice = notice }
     }
 
     private func syncVisibility() {
