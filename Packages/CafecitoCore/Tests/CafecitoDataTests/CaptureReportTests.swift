@@ -124,7 +124,6 @@ struct CaptureReportTests {
         let text = try report()
 
         #expect(text.contains(ActivityFiles.environmentKey))
-        #expect(text.contains(ActivityFiles.recorderEnvironmentKey))
     }
 
     @Test func `says the plugin is not in the app when it has no folder`() throws {

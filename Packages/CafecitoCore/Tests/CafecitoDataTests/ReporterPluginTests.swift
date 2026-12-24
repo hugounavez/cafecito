@@ -16,8 +16,6 @@ private struct HookConfiguration: Decodable {
     let hooks: [String: [Group]]
 }
 
-private final class BundleToken {}
-
 @Suite("Reporter plugin")
 struct ReporterPluginTests {
     private static let expected: [(hook: String, kind: ActivityEvent.Kind)] = [
@@ -43,15 +41,6 @@ struct ReporterPluginTests {
         try await withTemporaryDirectory { directory in
             let status = try run(try command(for: "Stop"), eventFile: nil, in: directory)
             #expect(status == 0)
-        }
-    }
-
-    @Test func `does nothing when the app set no recorder`() async throws {
-        try await withTemporaryDirectory { directory in
-            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
-            let status = try run(try command(for: "Stop"), eventFile: file, in: directory, usesRecorder: false)
-            #expect(status == 0)
-            #expect(!FileManager.default.fileExists(atPath: file.path))
         }
     }
 
@@ -112,13 +101,14 @@ struct ReporterPluginTests {
             try payload.write(to: input)
             try CaptureModeFiles().write(.full, for: file)
             let script = "for i in 1 2 3 4 5 6 7 8; do (for j in 1 2 3 4 5 6 7 8 9 10; do "
-                + "\"$CAFECITO_RECORDER\" prompt_submitted < \"$INPUT\"; done) & done; wait"
+                + "python3 -I \"$CLAUDE_PLUGIN_ROOT/hooks/record.py\" prompt_submitted < \"$INPUT\"; done) & done; wait"
             let process = Process()
             process.executableURL = URL(filePath: "/bin/sh")
             process.arguments = ["-c", script]
             process.environment = [
                 ActivityFiles.environmentKey: file.path,
-                ActivityFiles.recorderEnvironmentKey: recorder.path,
+                "CLAUDE_PLUGIN_ROOT": plugin.path,
+                "PATH": "/usr/bin:/bin",
                 "INPUT": input.path,
             ]
             try process.run()
@@ -157,7 +147,7 @@ struct ReporterPluginTests {
     @Test func `records nothing when the event kind is missing`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
-            let status = try run("\"$CAFECITO_RECORDER\"", eventFile: file, in: directory)
+            let status = try run("python3 -I \"$CLAUDE_PLUGIN_ROOT/hooks/record.py\"", eventFile: file, in: directory)
             #expect(status == 0)
             #expect(!FileManager.default.fileExists(atPath: file.path))
         }
@@ -173,12 +163,6 @@ struct ReporterPluginTests {
         #expect(hooks == Self.expected.map(\.hook).sorted())
     }
 
-    private var recorder: URL {
-        Bundle(for: BundleToken.self).bundleURL
-            .deletingLastPathComponent()
-            .appending(path: "CafecitoRecorder", directoryHint: .notDirectory)
-    }
-
     private func command(for hook: String) throws -> String {
         try #require(try configuration().hooks[hook]?.first?.hooks.first?.command)
     }
@@ -192,7 +176,6 @@ struct ReporterPluginTests {
         _ command: String,
         eventFile: URL?,
         in directory: URL,
-        usesRecorder: Bool = true,
         captureMode: CaptureMode? = .metadataOnly,
         payload: Data = Data(repeating: 0x20, count: 200_000),
     ) throws -> Int32 {
@@ -205,7 +188,7 @@ struct ReporterPluginTests {
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", command]
         var environment = ["PATH": "/usr/bin:/bin"]
-        environment[ActivityFiles.recorderEnvironmentKey] = usesRecorder ? recorder.path : nil
+        environment["CLAUDE_PLUGIN_ROOT"] = plugin.path
         environment[ActivityFiles.environmentKey] = eventFile?.path
         process.environment = environment
         process.standardError = FileHandle.nullDevice
