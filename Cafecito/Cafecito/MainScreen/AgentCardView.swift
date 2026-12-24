@@ -74,6 +74,7 @@ struct AgentCardView: View {
         if let head = session.branch.head { parts.append(head.summary) }
         if let action = card.latestAction { parts.append(action) }
         if card.subagentCount > 0 { parts.append("\(card.subagentCount) running subagents") }
+        if let date = card.lastEventAt { parts.append("last event \(date.formatted(.relative(presentation: .named)))") }
         return parts.joined(separator: ", ")
     }
 }
