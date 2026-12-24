@@ -55,5 +55,6 @@ struct CapturedFieldTests {
 
     @Test func `every kind of tab file says what it holds`() {
         #expect(TabFile.Kind.allCases.allSatisfy { !$0.purpose.isEmpty })
+        #expect(TabFile.Kind.failure.purpose.contains("hook event write failure"))
     }
 }

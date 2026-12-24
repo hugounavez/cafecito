@@ -112,6 +112,7 @@ struct DataRetentionTests {
             _ = try makeClosedTab(in: directory)
             let activity = makeOpenTab(in: directory)
             try appendRaw("line\n", to: activity.eventFile)
+            try appendRaw("failure", to: activity.eventFile.deletingPathExtension().appendingPathExtension("failure"))
             let retention = DataRetention(directory: directory, defaults: defaults)
 
             retention.clearAll()
@@ -167,6 +168,7 @@ struct DataRetentionTests {
             let activity = makeOpenTab(in: directory)
             let retention = DataRetention(directory: directory, defaults: defaults)
             retention.selectedPeriod = .oneDay
+            try appendRaw("failure", to: activity.eventFile.deletingPathExtension().appendingPathExtension("failure"))
             activity.stop()
 
             retention.deleteClosedTab(activity.id)
@@ -264,7 +266,7 @@ struct DataRetentionTests {
 
             retention.clearAll()
 
-            #expect(retention.failure?.contains("Problems: 3. First: ") == true)
+            #expect(retention.failure?.contains("Problems: 4. First: ") == true)
             #expect(retention.failure?.contains(".capture") == true)
             retention.dismissFailure()
             #expect(retention.failure == nil)
@@ -322,7 +324,7 @@ struct DataRetentionTests {
 
     private func makeClosedTab(in directory: URL) throws -> [String] {
         let tab = UUID().uuidString
-        let names = ["\(tab).capture", "\(tab).jsonl", "\(tab).lock"]
+        let names = ["\(tab).capture", "\(tab).failure", "\(tab).jsonl", "\(tab).lock"]
         for name in names {
             try appendRaw("full", to: directory.appending(path: name))
         }

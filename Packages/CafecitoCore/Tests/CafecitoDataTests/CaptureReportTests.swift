@@ -103,6 +103,7 @@ struct CaptureReportTests {
             #expect(text.contains("<tab id>.\(kind.rawValue)\n    \(kind.purpose)"))
         }
         #expect(text.contains("Off: records nothing"))
+        #expect(text.contains("<tab id>.failure"))
     }
 
     @Test func `shows the retention the user chose`() throws {
