@@ -29,7 +29,7 @@ struct ChangesLoaderTests {
             standardError: "",
         )))
         let result = await ChangesLoader(git: GitService(runner: runner)).load(folder: folder)
-        #expect(await runner.arguments == ["--no-pager", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=normal"])
+        #expect(await runner.arguments == ["--no-pager", "--no-optional-locks", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=normal"])
         #expect(await runner.folder == folder)
         guard case .loaded(let model) = result else {
             Issue.record("Expected loaded changes")

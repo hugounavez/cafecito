@@ -26,7 +26,7 @@ struct GitServiceTests {
             let runner = ServiceGitRunner(.success(output))
             let result = try await GitService(runner: runner).run(["branch", "--show-current"], in: folder)
             #expect(result == output)
-            #expect(await runner.arguments == ["--no-pager", "-c", "color.ui=false", "branch", "--show-current"])
+            #expect(await runner.arguments == ["--no-pager", "--no-optional-locks", "-c", "color.ui=false", "branch", "--show-current"])
             #expect(await runner.folder == folder)
         }
     }

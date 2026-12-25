@@ -53,7 +53,7 @@ struct DiffLoaderTests {
             }
             #expect(model.addedCount == 1)
             #expect(await runner.folders.map(\.path) == [nested.path, root.path])
-            let prefix = ["--no-pager", "-c", "color.ui=false"]
+            let prefix = ["--no-pager", "--no-optional-locks", "-c", "color.ui=false"]
             let args = [
                 "diff", "--no-index", "--no-color", "--no-ext-diff",
                 "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--", "/dev/null", "./file",

@@ -29,10 +29,31 @@ struct ChangesScreen: View {
                         .controlSize(.small)
                         .accessibilityLabel("Refreshing changes")
                 }
+                if store.isWriting {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Updating changes")
+                }
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     store.load(folder: folder)
                 }
-                .disabled(folder == nil || store.isLoading)
+                .disabled(folder == nil || store.isLoading || store.isWriting)
+            }
+            if let failure = store.writeFailure {
+                HStack(alignment: .top) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text(failure.summary)
+                        .textSelection(.enabled)
+                    Spacer()
+                    if store.canRetryWrite {
+                        Button("Retry") { store.retryWrite() }
+                    }
+                    Button("Dismiss") { store.dismissWriteFailure() }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Write failed")
             }
             content
         }
@@ -49,6 +70,11 @@ struct ChangesScreen: View {
                 row = nil
             }
             diff.load(row: row, folder: folder)
+        }
+        .onChange(of: store.writeFailure) { _, failure in
+            if let failure {
+                AccessibilityNotification.Announcement(failure.summary).post()
+            }
         }
         .onDisappear {
             store.stop()
@@ -84,28 +110,68 @@ struct ChangesScreen: View {
                 Button("Retry") { store.load(folder: folder) }
             }
         case .loaded(let model):
+            let hasConflicts = model.sections.contains { $0.section == .conflicts }
             if model.isEmpty {
                 ContentUnavailableView("No changes", systemImage: "checkmark.circle")
             } else {
                 HSplitView {
                     List(selection: $store.selection) {
                         ForEach(model.sections, id: \.section) { section in
-                            Section("\(section.section.title) (\(section.totalCount))") {
+                            Section {
                                 ForEach(section.rows) { row in
                                     HStack {
-                                        Label(row.kind.label, systemImage: row.kind.symbolName)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        Text(row.displayPath)
+                                        HStack {
+                                            Label(row.kind.label, systemImage: row.kind.symbolName)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                            Text(row.displayPath)
+                                        }
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel(row.accessibilityLabel)
+                                        Spacer()
+                                        if let action = GitWriteControls.rowAction(for: row.section) {
+                                            Button {
+                                                store.perform(GitWriteRequest(action: action, rows: [row]), folder: folder)
+                                            } label: {
+                                                Image(systemName: action == .stage ? "plus.circle" : "minus.circle")
+                                            }
+                                            .buttonStyle(.borderless)
+                                            .accessibilityLabel(GitWriteControls.rowLabel(action, row: row))
+                                            .help(GitWriteControls.rowHelp(action, row: row))
+                                            .disabled(store.isWriting || store.isLoading)
+                                        }
                                     }
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(row.accessibilityLabel)
+                                    .contextMenu {
+                                        if let action = GitWriteControls.rowAction(for: row.section) {
+                                            Button(GitWriteControls.rowLabel(action, row: row)) {
+                                                store.perform(GitWriteRequest(action: action, rows: [row]), folder: folder)
+                                            }
+                                            .disabled(store.isWriting || store.isLoading)
+                                        }
+                                    }
                                     .tag(row.id)
                                 }
                                 if section.hiddenCount > 0 {
                                     Text("\(section.hiddenCount) more not shown")
                                         .foregroundStyle(.secondary)
                                         .selectionDisabled()
+                                }
+                            } header: {
+                                HStack {
+                                    Text("\(section.section.title) (\(section.totalCount))")
+                                        .accessibilityAddTraits(.isHeader)
+                                    Spacer()
+                                    if let action = GitWriteControls.headerAction(for: section.section, in: model) {
+                                        Button(GitWriteControls.headerLabel(action)) {
+                                            store.perform(.all(action), folder: folder)
+                                        }
+                                        .disabled(!GitWriteControls.isEnabled(
+                                            rowCount: section.totalCount,
+                                            isBusy: store.isWriting || store.isLoading,
+                                            hasConflicts: hasConflicts,
+                                        ))
+                                        .help(GitWriteControls.headerHelp(action, hasConflicts: hasConflicts))
+                                    }
                                 }
                             }
                         }
