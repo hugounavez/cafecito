@@ -24,7 +24,7 @@ final class TerminalSession: Identifiable {
             automatic: TabTitle.automatic(directory: currentDirectory?.path, home: NSHomeDirectory()),
         )
     }
-    let view: LocalProcessTerminalView
+    let view: DroppableTerminalView
     let find: TerminalFind
     let isWrapped: Bool
 
@@ -51,7 +51,7 @@ final class TerminalSession: Identifiable {
         self.customName = customName
         currentDirectory = directory
         isWrapped = !shellEnvironment.isEmpty
-        view = LocalProcessTerminalView(frame: .zero)
+        view = DroppableTerminalView(frame: .zero)
         find = TerminalFind(view: view)
         view.font = NSFont.monospacedSystemFont(
             ofSize: fontSize,
