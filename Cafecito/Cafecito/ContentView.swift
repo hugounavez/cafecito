@@ -31,7 +31,7 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: Binding(
-                get: { detailMode.mode == .overview ? nil : store.selection },
+                get: { detailMode.mode != .terminal ? nil : store.selection },
                 set: {
                     guard detailMode.mode == .terminal || $0 != nil else { return }
                     store.selection = $0
@@ -57,6 +57,11 @@ struct ContentView: View {
         } detail: {
             if detailMode.mode == .overview {
                 OverviewView(sessions: store.sessions) { id in
+                    store.selection = id
+                    detailMode.cardOpened()
+                }
+            } else if detailMode.mode == .timeline {
+                TimelineScreen(sessions: store.sessions, clock: SystemTimeSource()) { id in
                     store.selection = id
                     detailMode.cardOpened()
                 }
@@ -105,10 +110,12 @@ struct ContentView: View {
                         .tag(DetailMode.terminal)
                     Label("Overview", systemImage: "square.grid.2x2")
                         .tag(DetailMode.overview)
+                    Label("Timeline", systemImage: "chart.bar.xaxis")
+                        .tag(DetailMode.timeline)
                 }
                 .pickerStyle(.segmented)
                 .labelStyle(.titleAndIcon)
-                .help("Switch between Terminal and Overview")
+                .help("Switch between Terminal, Overview, and Timeline")
             }
         }
         .onChange(of: store.selection) { old, _ in

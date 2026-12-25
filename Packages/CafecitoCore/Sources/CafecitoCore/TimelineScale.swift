@@ -1,6 +1,6 @@
 import Foundation
 
-public struct TimelineScale: Sendable, Equatable {
+public struct TimelineScale: Sendable, Hashable {
     public let span: TimeInterval
     public let tickInterval: TimeInterval
 
@@ -71,5 +71,19 @@ public struct TimelineTick: Sendable, Equatable {
         self.secondsBeforeEnd = secondsBeforeEnd
         self.position = position
         self.label = label
+    }
+}
+
+extension TimelineScale {
+    public static let pickerSpans = [60, 300, 900, 3600].map { TimelineScale(span: $0) }
+    public static let defaultWindow = TimelineScale(span: 900)
+
+    public func refreshInterval(trackWidth: Double) -> TimeInterval {
+        guard trackWidth.isFinite, trackWidth > 0 else { return 1 }
+        return max(1, span / trackWidth)
+    }
+
+    public var pickerLabel: String {
+        String(Self.relativeLabel(secondsBeforeEnd: span).dropFirst())
     }
 }

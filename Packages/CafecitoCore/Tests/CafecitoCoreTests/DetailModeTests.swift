@@ -51,3 +51,21 @@ struct DetailModeTests {
         #expect(state.mode == .terminal)
     }
 }
+
+extension DetailModeTests {
+    @Test func `timeline switches modes and terminal navigation returns to terminal`() {
+        var state = DetailModeState()
+        state.show(.timeline)
+        #expect(state.mode == .timeline)
+        state.cardOpened()
+        #expect(state.mode == .terminal)
+        state.show(.timeline)
+        state.sidebarClicked()
+        #expect(state.mode == .terminal)
+        state.show(.timeline)
+        state.selectionChanged(previousTabClosed: true)
+        #expect(state.mode == .timeline)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
+}

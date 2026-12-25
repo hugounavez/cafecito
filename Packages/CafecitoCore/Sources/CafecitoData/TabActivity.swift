@@ -13,7 +13,7 @@ public final class TabActivity {
     private let pacer: PollPacer
     private var lock: TabLock?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
-    private var events: [ActivityEvent] = []
+    public private(set) var events: [ActivityEvent] = []
     private var lastEventAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
