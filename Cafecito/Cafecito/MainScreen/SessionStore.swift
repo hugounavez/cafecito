@@ -29,7 +29,7 @@ final class SessionStore {
         layoutStore: TabLayoutStore,
         activityFiles: ActivityFiles = ActivityFiles(),
         defaults: UserDefaults = .standard,
-        shellLauncher: ShellLauncher = ShellLauncher(shell: TerminalSession.shell, plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
+        shellLauncher: ShellLauncher = ShellLauncher(plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
         hasRunningChild: @escaping (TerminalSession) -> Bool = { ProcessTree.hasChild(below: $0.view.process.shellPid) },
     ) {
         self.layoutStore = layoutStore
@@ -117,8 +117,8 @@ final class SessionStore {
         }
         let current = ProcessDirectory.current(ofProcess: selected.view.process.shellPid)
         let resolved = NewTabDirectory.inCurrentFolder(of: current)
-        openSession(fontSize: fontSize, directory: resolved.directory)
         failure = resolved.failure?.errorDescription
+        openSession(fontSize: fontSize, directory: resolved.directory)
     }
 
     func dismissFailure() {
@@ -127,7 +127,7 @@ final class SessionStore {
 
     func addSession(fontSize: Double) {
         failure = nil
-        openSession(fontSize: fontSize, directory: NewTabDirectory.home)
+        openDefaultSession(fontSize: fontSize)
     }
 
     func restoreTabs(fontSize: Double) {
@@ -156,7 +156,8 @@ final class SessionStore {
             if sessions.isEmpty {
                 addSession(fontSize: fontSize)
             } else {
-                selection = layout.selected ?? sessions.first?.id
+                tabs.selected = layout.selected ?? sessions.first?.id
+                syncVisibility()
             }
             restoreNotice = messages.isEmpty ? nil : messages.joined(separator: "\n")
         }
@@ -176,25 +177,42 @@ final class SessionStore {
         if let selected = selectedSession, selected.isAtShellPrompt {
             session = selected
         } else {
-            session = openSession(fontSize: fontSize, directory: NewTabDirectory.home)
+            session = openDefaultSession(fontSize: fontSize)
         }
         guard let input = ClaudeCommand.terminalInput(
             isWrapped: session.isWrapped,
             pluginDirectory: shellLauncher.pluginDirectory,
         ) else {
-            failure = "Could not build the Claude command."
+            appendFailure("Could not build the Claude command.")
             return
         }
         guard let process = session.view.process else {
-            failure = "Could not send the Claude command to the terminal."
+            appendFailure("Could not send the Claude command to the terminal.")
             return
         }
         process.send(data: Array(input.utf8)[...]) { [weak self] result in
             if case .failure = result {
                 Task { @MainActor in
-                    self?.failure = "Could not send the Claude command to the terminal."
+                    self?.appendFailure("Could not send the Claude command to the terminal.")
                 }
             }
+        }
+    }
+
+    @discardableResult
+    private func openDefaultSession(fontSize: Double) -> TerminalSession {
+        let resolved = TerminalSetting.resolveFolder(configured: TerminalSetting.configuredFolder(in: defaults))
+        appendFailure(resolved.notice)
+        return openSession(fontSize: fontSize, directory: resolved.directory)
+    }
+
+    private func appendFailure(_ notice: String?) {
+        guard let notice else { return }
+        if let failure {
+            guard !failure.components(separatedBy: "\n").contains(notice) else { return }
+            self.failure = failure + "\n" + notice
+        } else {
+            failure = notice
         }
     }
 
@@ -205,7 +223,9 @@ final class SessionStore {
         id: UUID = UUID(),
         customName: String? = nil,
     ) -> TerminalSession {
-        let launch = shellLauncher.launch(wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
+        let resolved = TerminalSetting.resolveShell(configured: TerminalSetting.configuredShell(in: defaults))
+        appendFailure(resolved.notice)
+        let launch = shellLauncher.launch(shell: resolved.path, wrapsClaude: ClaudeWrapperSetting.isEnabled(in: defaults))
         showShellNotice(launch.notice)
         let session = TerminalSession(
             customName: customName,
@@ -213,12 +233,13 @@ final class SessionStore {
             activity: activityFiles.makeActivity(for: id),
             branch: TabBranch(),
             directory: directory,
+            shell: resolved.path,
             shellEnvironment: launch.environment,
         )
         if session.isWrapped {
             Task { [weak activity = session.activity] in
                 let path = await LoginShellPath().path(
-                    shell: TerminalSession.shell,
+                    shell: resolved.path,
                     fallback: LoginShellPath.fallback,
                 )
                 activity?.notePython(available: PythonLocator().isAvailable(path: path))

@@ -12,7 +12,6 @@ public struct ShellLauncher {
 
     private let directory: URL
     private let integration: ZshIntegration
-    private let shell: String
     private let plugin: URL?
 
     public var pluginDirectory: URL? {
@@ -23,18 +22,16 @@ public struct ShellLauncher {
     }
 
     public init(
-        shell: String,
         plugin: URL?,
         directory: URL = ShellLauncher.standardDirectory,
     ) {
         self.directory = directory
         self.integration = ZshIntegration(directory: directory)
         self.plugin = plugin
-        self.shell = shell
     }
 
     /// Extra environment entries for a new shell. On any problem the shell still starts, plain, with a notice to show.
-    public func launch(wrapsClaude: Bool = true, base: [String: String] = ProcessInfo.processInfo.environment) -> ShellLaunch {
+    public func launch(shell: String, wrapsClaude: Bool = true, base: [String: String] = ProcessInfo.processInfo.environment) -> ShellLaunch {
         guard wrapsClaude else {
             return ShellLaunch(environment: [], notice: nil)
         }
