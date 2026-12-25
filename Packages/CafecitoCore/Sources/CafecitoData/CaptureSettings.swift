@@ -34,10 +34,6 @@ public final class CaptureSettings {
         }
     }
 
-    public var overridingTabCount: Int {
-        activities.count { $0.captureModeOverride != nil }
-    }
-
     private var activities: [TabActivity] {
         tabs.compactMap(\.activity)
     }

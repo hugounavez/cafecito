@@ -70,11 +70,11 @@ struct TabActivityTests {
             try appendRaw(line("tool_started"), to: url)
             try await wait { activity.status == .running }
 
-            activity.captureModeOverride = .full
+            activity.setDefaultCaptureMode(.full)
             #expect(activity.status == .running)
-            activity.captureModeOverride = .off
+            activity.setDefaultCaptureMode(.off)
             #expect(activity.status == .running)
-            activity.captureModeOverride = .metadataOnly
+            activity.setDefaultCaptureMode(.metadataOnly)
 
             #expect(activity.status == .unknown)
             try appendRaw(line("turn_finished"), to: url)

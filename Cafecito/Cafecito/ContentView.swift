@@ -64,7 +64,6 @@ struct ContentView: View {
                     }
                 }
                 .toolbar {
-                    CaptureMenu(activity: session.activity)
                     Toggle("Activity", systemImage: "sidebar.trailing", isOn: $showsActivityFeed)
                         .help("Show or hide the activity pane")
                 }
