@@ -57,7 +57,9 @@ enum DiffPaths {
         guard let path = GitPath.decode(bytes) else { return nil }
         if allowNull, path.bytes.elementsEqual("/dev/null".utf8) { return .some(nil) }
         guard path.bytes.starts(with: prefix.utf8), path.bytes.count > prefix.utf8.count else { return nil }
-        return .some(GitPath(bytes: Array(path.bytes.dropFirst(prefix.utf8.count))))
+        let relative = path.bytes.dropFirst(prefix.utf8.count)
+        let normalized = relative.starts(with: "./".utf8) ? relative.dropFirst(2) : relative
+        return .some(GitPath(bytes: Array(normalized)))
     }
 }
 
