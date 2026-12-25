@@ -2,6 +2,7 @@ import Foundation
 
 public enum TabLayoutRestore {
     public static let maxTabs = 50
+    private static let legacyVersion = 1
 
     public struct Restored: Equatable, Sendable {
         public var layout: TabLayout
@@ -31,7 +32,7 @@ public enum TabLayoutRestore {
         var layout: TabLayout
         do {
             let version = try decoder.decode(VersionProbe.self, from: data).version
-            guard version == TabLayout.currentVersion else {
+            guard version == legacyVersion || version == TabLayout.currentVersion else {
                 return .failure(.unsupportedVersion(version))
             }
             layout = try decoder.decode(TabLayout.self, from: data)
@@ -42,8 +43,8 @@ public enum TabLayoutRestore {
         var notices: [String] = []
         var ids: Set<UUID> = []
         var kept: [TabLayout.Tab] = []
-        for tab in layout.tabs {
-            guard !tab.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        for var tab in layout.tabs {
+            guard layout.version != legacyVersion || TabTitle.customName(from: tab.name) != nil else {
                 notices.append("A tab with a blank name was not restored.")
                 continue
             }
@@ -55,12 +56,18 @@ public enum TabLayoutRestore {
                 notices.append("The tab \"\(tab.name)\" was not restored because its ID is duplicated.")
                 continue
             }
+            if layout.version == legacyVersion {
+                tab.customName = TabTitle.legacyCustomName(from: tab.name)
+            } else {
+                tab.customName = tab.customName.flatMap { TabTitle.customName(from: $0) }
+            }
             kept.append(tab)
         }
         if kept.count > maxTabs {
             notices.append("\(kept.count - maxTabs) tabs were not restored because the limit is \(maxTabs).")
             kept = Array(kept.prefix(maxTabs))
         }
+        layout.version = TabLayout.currentVersion
         layout.tabs = kept
         if !kept.contains(where: { $0.id == layout.selected }) {
             layout.selected = nil

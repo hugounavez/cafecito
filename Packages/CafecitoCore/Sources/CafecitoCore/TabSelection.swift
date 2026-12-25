@@ -10,10 +10,6 @@ public struct TabSelection<ID: Hashable & Sendable>: Sendable, Equatable {
         ids.count
     }
 
-    public var nextTitle: String {
-        "tab \(ids.count + 1)"
-    }
-
     public mutating func add(_ id: ID) {
         ids.append(id)
         selected = id

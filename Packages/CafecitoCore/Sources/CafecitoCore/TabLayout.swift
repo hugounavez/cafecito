@@ -1,7 +1,7 @@
 import Foundation
 
 public struct TabLayout: Codable, Sendable, Equatable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
 
     public var version: Int
     public var tabs: [Tab]
@@ -17,11 +17,13 @@ public struct TabLayout: Codable, Sendable, Equatable {
         public var id: UUID
         public var name: String
         public var directory: String?
+        public var customName: String?
 
-        public init(id: UUID, name: String, directory: String?) {
+        public init(id: UUID, name: String, directory: String?, customName: String? = nil) {
             self.id = id
             self.name = name
             self.directory = directory
+            self.customName = customName
         }
     }
 }

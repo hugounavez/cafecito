@@ -9,9 +9,12 @@ import CafecitoData
 import SwiftUI
 
 struct SessionRow: View {
-    @Bindable var session: TerminalSession
+    let session: TerminalSession
+    let onRename: (String) -> Void
     let onClose: () -> Void
     @State private var isEditing = false
+    @State private var draft = ""
+    @State private var titleWhenEditingBegan = ""
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -23,9 +26,12 @@ struct SessionRow: View {
             )
             VStack(alignment: .leading) {
                 if isEditing {
-                    TextField("Name", text: $session.title)
+                    TextField("Name", text: $draft)
                         .focused($focused)
-                        .onSubmit { isEditing = false }
+                        .onSubmit { commitRename() }
+                        .onChange(of: focused) { _, isFocused in
+                            if !isFocused, isEditing { commitRename() }
+                        }
                         .onExitCommand { isEditing = false }
                 } else {
                     Text(session.title)
@@ -49,7 +55,14 @@ struct SessionRow: View {
         }
     }
 
+    private func commitRename() {
+        isEditing = false
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines) != titleWhenEditingBegan { onRename(draft) }
+    }
+
     private func beginEditing() {
+        titleWhenEditingBegan = session.title
+        draft = session.title
         isEditing = true
         focused = true
     }

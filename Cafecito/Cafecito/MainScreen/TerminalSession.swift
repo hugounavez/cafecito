@@ -4,6 +4,7 @@
 //
 //  Created by Hugo Reyes on 11/17/26.
 //
+import CafecitoCore
 import CafecitoData
 import Darwin
 import SwiftTerm
@@ -16,10 +17,17 @@ final class TerminalSession: Identifiable {
     let activity: TabActivity
     let branch: TabBranch
     let id: UUID
-    var title: String
+    var customName: String?
+    var currentDirectory: URL?
+
+    var title: String {
+        TabTitle.display(
+            customName: customName,
+            automatic: TabTitle.automatic(directory: currentDirectory?.path, home: NSHomeDirectory()),
+        )
+    }
     let view: LocalProcessTerminalView
     let isWrapped: Bool
-    let launchDirectory: URL
 
     var isAtShellPrompt: Bool {
         guard let process = view.process, process.running else { return false }
@@ -29,7 +37,7 @@ final class TerminalSession: Identifiable {
     }
 
     init(
-        title: String,
+        customName: String?,
         fontSize: Double,
         activity: TabActivity,
         branch: TabBranch,
@@ -39,8 +47,8 @@ final class TerminalSession: Identifiable {
         self.activity = activity
         self.branch = branch
         id = activity.id
-        self.title = title
-        launchDirectory = directory
+        self.customName = customName
+        currentDirectory = directory
         isWrapped = !shellEnvironment.isEmpty
         view = LocalProcessTerminalView(frame: .zero)
         view.font = NSFont.monospacedSystemFont(
