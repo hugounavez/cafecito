@@ -4,12 +4,15 @@ import SwiftUI
 
 struct FleetScreen: View {
     let store: FleetStore
+    let actions: WorktreeActionsStore
     let folder: URL?
     let defaultFolder: () -> URL
     let sessions: [TerminalSession]
     let openTab: (TerminalSession.ID) -> Void
     let openTerminal: (String) -> Void
 
+    @State private var addFolder: URL?
+    @State private var addRepositoryPath = ""
     @FocusState private var gridFocused: Bool
     @State private var focusedID: String?
     @State private var columnCount = 1
@@ -22,6 +25,8 @@ struct FleetScreen: View {
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: Self.minimumItemWidth, maximum: 460), spacing: Self.spacing)]
     }
+
+    private var repositoryFolder: URL { folder ?? defaultFolder() }
 
     private var liveTabs: [FleetTab] {
         sessions.compactMap { session in
@@ -45,6 +50,23 @@ struct FleetScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             header(model)
                 .padding([.horizontal, .top], Self.padding)
+            if let report = actions.report {
+                HStack {
+                    if report.isFailure {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel("Warning")
+                    }
+                    Text(report.text)
+                        .textSelection(.enabled)
+                    Spacer()
+                    if let path = report.createdPath {
+                        Button("Open Terminal Here") { openTerminal(path) }
+                    }
+                    Button("Dismiss", action: actions.dismissReport)
+                }
+                .padding(.horizontal, Self.padding)
+            }
             switch model.content {
             case .loading:
                 Group {
@@ -73,8 +95,38 @@ struct FleetScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task(id: folder) { store.load(folder: folder ?? defaultFolder(), tabs: liveTabs) }
+        .disabled(actions.isRunning)
+        .task(id: folder) { store.load(folder: repositoryFolder, tabs: liveTabs) }
+        .onAppear { updateRefreshAction() }
+        .onChange(of: liveTabs) { updateRefreshAction() }
+        .sheet(isPresented: Binding(
+            get: { addFolder != nil },
+            set: { if !$0 { addFolder = nil } },
+        )) {
+            if let addFolder {
+                NewWorktreeSheet(store: actions, folder: addFolder, repositoryPath: addRepositoryPath) {
+                    self.addFolder = nil
+                }
+            }
+        }
+        .sheet(item: Binding(
+            get: { actions.pendingRemove },
+            set: { if $0 == nil { actions.cancelRemove() } },
+        )) { pending in
+            RemoveWorktreeSheet(store: actions, confirmation: pending.confirmation, liveTabs: { liveTabs })
+        }
+        .sheet(item: Binding(
+            get: { actions.pendingPrune },
+            set: { if $0 == nil { actions.cancelPrune() } },
+        )) { pending in
+            PruneSheet(store: actions, confirmation: pending.confirmation)
+        }
         .onDisappear { store.stop() }
+    }
+
+    private func updateRefreshAction() {
+        let tabs = liveTabs
+        actions.onChanged = { [store] in store.refresh(tabs: tabs) }
     }
 
     private func header(_ model: FleetScreenModel) -> some View {
@@ -94,7 +146,11 @@ struct FleetScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(model.headerVoiceOver.isEmpty ? "Worktrees" : model.headerVoiceOver)
             Spacer()
-            if model.isRefreshing {
+            if actions.isRunning {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Running worktree action")
+            } else if model.isRefreshing {
                 Group {
                     if reduceMotion {
                         Text("Refreshing…")
@@ -107,6 +163,21 @@ struct FleetScreen: View {
                 .controlSize(.small)
                 .accessibilityLabel("Refreshing worktrees")
             }
+            let hasRepository = if case .cards = model.content { true } else { false }
+            let canPrune = WorktreePrunePlan.canPrune(entries: store.state.entries)
+            Button("New Worktree…", systemImage: "plus") {
+                let folder = repositoryFolder
+                addRepositoryPath = store.state.entries.first(where: \.isMain)?.path ?? folder.path
+                actions.beginAdd(repositoryPath: addRepositoryPath)
+                addFolder = folder
+            }
+            .disabled(!hasRepository || actions.isRunning)
+            Button("Prune…", systemImage: "scissors") {
+                let folder = repositoryFolder
+                Task { await actions.requestPrune(folder: folder) }
+            }
+            .disabled(!hasRepository || !canPrune || actions.isRunning)
+            .help(actions.isRunning ? "A Git write is running" : canPrune ? "Prune stale worktree records" : "No stale worktrees to prune")
             Button("Refresh", systemImage: "arrow.clockwise") {
                 store.refresh(tabs: liveTabs)
             }
@@ -130,6 +201,11 @@ struct FleetScreen: View {
                             openTab: openTab,
                             openTerminal: { openTerminal(card.entry.path) },
                             retry: { store.retry(path: card.entry.path, tabs: liveTabs) },
+                            remove: {
+                                let folder = repositoryFolder
+                                Task { await actions.requestRemove(entry: card.entry, folder: folder) }
+                            },
+                            removeDisabledReason: WorktreeRemovePlan(entry: card.entry, isWriteRunning: actions.isRunning).refusal?.message,
                         )
                     }
                 }
@@ -147,6 +223,7 @@ struct FleetScreen: View {
             .focused($gridFocused)
             .focusEffectDisabled()
             .onKeyPress(.return) {
+                guard !actions.isRunning else { return .ignored }
                 guard let card = cards.first(where: { $0.id == focusedID }) ?? cards.first else {
                     return .ignored
                 }

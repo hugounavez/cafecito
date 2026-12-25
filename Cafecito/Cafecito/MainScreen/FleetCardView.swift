@@ -7,6 +7,8 @@ struct FleetCardView: View {
     let openTab: (UUID) -> Void
     let openTerminal: () -> Void
     let retry: () -> Void
+    let remove: () -> Void
+    let removeDisabledReason: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -31,8 +33,11 @@ struct FleetCardView: View {
                         }
                     }
                     .controlSize(.small)
+                    .accessibilityLabel("Loading worktree")
+                    removeButton
                 }
-                .accessibilityElement(children: .ignore)
+                .accessibilityElement(children: .contain)
+                .contextMenu { removeButton }
                 .accessibilityLabel("Loading \(card.entry.displayName)")
             } else {
                 VStack(alignment: .leading, spacing: 6) {
@@ -45,6 +50,7 @@ struct FleetCardView: View {
                         Label(message, systemImage: "exclamationmark.triangle")
                             .font(.caption)
                             .foregroundStyle(.orange)
+                            .textSelection(.enabled)
                         Button("Retry", action: retry)
                     case .missing:
                         flags
@@ -69,6 +75,7 @@ struct FleetCardView: View {
                         }
                     }
                     terminalButton
+                    removeButton
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(card.voiceOver)
@@ -76,11 +83,17 @@ struct FleetCardView: View {
                     if card.canOpenTerminal {
                         Button("Open Terminal Here", action: openTerminal)
                     }
+                    if offersRemove, removeDisabledReason == nil {
+                        Button("Remove Worktree…", role: .destructive, action: remove)
+                    }
                     if let tab = card.firstTab {
                         Button("Open first tab") { openTab(tab.id) }
                     }
                 }
-                .contextMenu { terminalButton }
+                .contextMenu {
+                    terminalButton
+                    removeButton
+                }
             }
         }
         .padding(12)
@@ -138,6 +151,22 @@ struct FleetCardView: View {
     private var flags: some View {
         ForEach(card.flags, id: \.symbol) { item in
             badge(item.text, symbol: item.symbol, tint: .orange)
+        }
+    }
+
+    private var offersRemove: Bool {
+        !card.entry.isMain && card.entry.worktree.head != .bare
+    }
+
+    @ViewBuilder
+    private var removeButton: some View {
+        if offersRemove {
+            Button("Remove Worktree…", systemImage: "trash", role: .destructive, action: remove)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(removeDisabledReason != nil)
+                .accessibilityLabel("Remove \(card.entry.displayName)")
+                .help(removeDisabledReason ?? "Remove this worktree")
         }
     }
 

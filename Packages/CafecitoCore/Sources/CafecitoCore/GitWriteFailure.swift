@@ -1,15 +1,19 @@
-public struct GitWriteFailure: Equatable, Sendable {
+public struct GitWriteFailure: Error, Equatable, Sendable {
     public let message: String
     public let failedPaths: [String]
     public let isIndexLocked: Bool
     private let completedCommands: Int
     private let totalCommands: Int
 
-    public init(error: GitError, command: GitWriteCommand?, completedCommands: Int, totalCommands: Int) {
+    public init(error: GitError, command: GitWriteCommand?, completedCommands: Int, totalCommands: Int, preserveStandardError: Bool = false) {
         isIndexLocked = error.message.contains("index.lock")
-        message = isIndexLocked
-            ? "Another Git process is using this repository (index.lock exists). Wait for it to finish and try again. If no Git process is running, delete the stale .git/index.lock file."
-            : error.message
+        if preserveStandardError, case .failed(_, let stderr) = error, !stderr.isEmpty {
+            message = stderr
+        } else {
+            message = isIndexLocked
+                ? "Another Git process is using this repository (index.lock exists). Wait for it to finish and try again. If no Git process is running, delete the stale .git/index.lock file."
+                : error.message
+        }
         failedPaths = command?.paths.map(\.display) ?? []
         self.completedCommands = completedCommands
         self.totalCommands = totalCommands
