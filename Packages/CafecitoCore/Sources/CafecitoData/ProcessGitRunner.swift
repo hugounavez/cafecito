@@ -5,10 +5,19 @@ import Foundation
 public struct ProcessGitRunner: GitRunner {
     private let executable: URL
     private let timeout: Duration
+    private let outputLimit: Int
+    private let environmentOverrides: [String: String]
 
-    public init(executable: URL = URL(filePath: "/usr/bin/git"), timeout: Duration = .seconds(10)) {
+    public init(
+        executable: URL = URL(filePath: "/usr/bin/git"),
+        timeout: Duration = .seconds(10),
+        outputLimit: Int = 16 * 1024 * 1024,
+        environment: [String: String] = [:],
+    ) {
         self.executable = executable
         self.timeout = timeout
+        self.outputLimit = outputLimit
+        self.environmentOverrides = environment
     }
 
     @concurrent
@@ -34,7 +43,7 @@ public struct ProcessGitRunner: GitRunner {
         process.executableURL = executable
         process.arguments = arguments
         process.currentDirectoryURL = folder
-        process.environment = Self.environment()
+        process.environment = environment()
         process.standardInput = FileHandle.nullDevice
 
         let timeoutError = GitError.timedOut(seconds: Int(timeout.components.seconds) + (timeout.components.attoseconds > 0 ? 1 : 0))
@@ -62,6 +71,7 @@ public struct ProcessGitRunner: GitRunner {
             while process.isRunning {
                 if Task.isCancelled { throw GitError.cancelled }
                 if ContinuousClock.now >= deadline { throw timeoutError }
+                try checkOutputSizes([stdout, stderr], files: files)
                 do {
                     try await Task.sleep(for: .milliseconds(20))
                 } catch {
@@ -70,8 +80,13 @@ public struct ProcessGitRunner: GitRunner {
             }
 
             guard !Task.isCancelled else { throw GitError.cancelled }
-            let standardOutput = String(decoding: try Data(contentsOf: stdout), as: UTF8.self)
-            let standardError = String(decoding: try Data(contentsOf: stderr), as: UTF8.self)
+            try checkOutputSizes([stdout, stderr], files: files)
+            // Invalid UTF-8 bytes are intentionally replaced with U+FFFD.
+            let standardOutput = String(decoding: try read(stdout), as: UTF8.self)
+            let standardError = String(decoding: try read(stderr), as: UTF8.self)
+            if process.terminationReason == .uncaughtSignal {
+                throw GitError.failed(status: process.terminationStatus, message: "Git was terminated by signal \(process.terminationStatus).")
+            }
             if process.terminationStatus != 0, standardError.contains("xcode-select") {
                 throw GitError.gitNotInstalled
             }
@@ -100,14 +115,42 @@ public struct ProcessGitRunner: GitRunner {
         }.value
     }
 
-    private static func environment() -> [String: String] {
+    private func read(_ url: URL) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: min(outputLimit, Int.max - 1) + 1) ?? Data()
+        if data.count > outputLimit { throw GitError.outputTooLarge(limit: outputLimit) }
+        return data
+    }
+
+    // The cap is approximate while git runs: it is polled every 20 ms, per stream.
+    // Stopping only signals git itself; children such as hooks or alias shells may outlive it.
+    private func checkOutputSizes(_ urls: [URL], files: FileManager) throws {
+        for url in urls {
+            let attributes = try files.attributesOfItem(atPath: url.path)
+            if let size = attributes[.size] as? NSNumber, size.int64Value > outputLimit {
+                throw GitError.outputTooLarge(limit: outputLimit)
+            }
+        }
+    }
+
+    private func environment() -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
-        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"] {
+        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
+            "GIT_EXTERNAL_DIFF", "GIT_CONFIG", "SSH_ASKPASS"] {
             environment[name] = nil
         }
         environment["LC_ALL"] = "C"
         environment["GIT_TERMINAL_PROMPT"] = "0"
+        // Disable optional locks so status never takes index.lock; writes still take required locks.
         environment["GIT_OPTIONAL_LOCKS"] = "0"
-        return environment
+        environment["GIT_PAGER"] = "cat"
+        environment["PAGER"] = "cat"
+        environment["GIT_EDITOR"] = "true"
+        environment["GIT_SEQUENCE_EDITOR"] = "true"
+        environment["GIT_ASKPASS"] = "true"
+        environment["SSH_ASKPASS_REQUIRE"] = "never"
+        return environment.merging(environmentOverrides) { _, override in override }
     }
 }

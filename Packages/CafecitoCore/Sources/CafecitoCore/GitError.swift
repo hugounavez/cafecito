@@ -6,6 +6,7 @@ public enum GitError: Error, Equatable, Sendable, LocalizedError {
     case folderUnavailable(folder: String)
     case timedOut(seconds: Int)
     case failed(status: Int32, message: String)
+    case outputTooLarge(limit: Int)
     case unexpectedOutput
     case cancelled
 
@@ -23,6 +24,10 @@ public enum GitError: Error, Equatable, Sendable, LocalizedError {
             message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? "git exited with status \(status)"
                 : message.trimmingCharacters(in: .whitespacesAndNewlines)
+        case let .outputTooLarge(limit):
+            limit >= 1024 * 1024
+                ? "Git produced more than \(limit / (1024 * 1024)) MB of output."
+                : "Git produced more than \(limit) bytes of output."
         case .unexpectedOutput:
             "Git returned unexpected output."
         case .cancelled:
