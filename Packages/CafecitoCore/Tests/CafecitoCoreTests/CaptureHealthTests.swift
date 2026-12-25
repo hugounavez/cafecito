@@ -105,6 +105,20 @@ struct CaptureHealthTests {
         #expect(reasons.allSatisfy { !$0.message.isEmpty })
     }
 
+    @Test func `reports missing Python and hook write failures as visible problems`() {
+        var input = inputs()
+        input.pythonIsAvailable = false
+        input.hookWriteFailure = "disk full"
+        let reasons = CaptureHealth(input).visibleReasons
+        #expect(reasons == [.pythonMissing, .hookWriteFailed("disk full")])
+        #expect(reasons.map(\.severity) == [.problem, .problem])
+        #expect(reasons.map(\.message) == [
+            "python3 was not found, so Cafecito cannot record claude activity. Install the Xcode command line tools or python3.",
+            "A hook could not write an event: disk full",
+        ])
+        #expect(Set(reasons.map(\.id)).count == 2)
+    }
+
     private func inputs(
         recorder: CaptureHealth.RecorderState = .ready,
         writable: Bool = true,

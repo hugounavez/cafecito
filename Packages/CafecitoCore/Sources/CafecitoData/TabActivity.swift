@@ -12,6 +12,7 @@ public final class TabActivity {
     public private(set) var card = AgentCard.empty
     public private(set) var captureState = CaptureState.applied(.off)
     public private(set) var defaultCaptureMode: CaptureMode
+    public private(set) var pythonIsAvailable = true
     public private(set) var failure: String?
     public private(set) var feed: ActivityFeed
     public nonisolated let id: UUID
@@ -90,6 +91,10 @@ public final class TabActivity {
         pacer.setVisible(isVisible)
     }
 
+    public func notePython(available: Bool) {
+        pythonIsAvailable = available
+    }
+
     public func health(at now: Date) -> CaptureHealth {
         CaptureHealth(
             CaptureHealth.Inputs(
@@ -100,6 +105,8 @@ public final class TabActivity {
                 claudeRunningSince: claudeRunningSince,
                 skippedLineCount: skippedLineCount,
                 now: now,
+                pythonIsAvailable: pythonIsAvailable,
+                hookWriteFailure: HookFailureFile().read(for: eventFile),
             ),
         )
     }

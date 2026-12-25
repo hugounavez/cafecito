@@ -32,6 +32,7 @@ public struct TabFile: Hashable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case capture
         case events = "jsonl"
+        case failure
         case lock
     }
 
@@ -72,7 +73,7 @@ public extension DeletionRule {
         now: Date,
     ) -> [TabFile.Kind] {
         let selected: Set<TabFile.Kind> = switch self {
-        case .everything: isLive ? present.intersection([.events]) : present
+        case .everything: isLive ? present.intersection([.events, .failure]) : present
         case .closedTab: isLive ? [] : present
         case let .idle(age): !isLive && now.timeIntervalSince(lastModified) >= age ? present : []
         }
