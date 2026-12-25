@@ -1,10 +1,16 @@
 import CafecitoCore
+import Foundation
 import Testing
 
 struct DiffParserFuzzTests {
     private func check(_ text: String) {
-        let result = DiffParser.parseWithWarnings(text)
+        check(Data(text.utf8))
+    }
+
+    private func check(_ data: Data) {
+        let result = DiffParser.parseWithWarnings(data)
         for file in result.files {
+            #expect(!file.isBinary || file.hunks.isEmpty)
             for hunk in file.hunks {
                 let context = hunk.lines.filter { $0.kind == .context }.count
                 let old = context + hunk.removedCount
@@ -35,6 +41,22 @@ struct DiffParserFuzzTests {
         }
     }
 
+    @Test(arguments: [
+        RealDiffFixtures.defaultOutput, RealDiffFixtures.binaryOutput,
+        RealDiffFixtures.unquotedUnicode, RealDiffFixtures.copyDetection,
+        RealDiffFixtures.combinedConflict, RealDiffFixtures.submoduleChange,
+        RealDiffFixtures.submoduleRemoval, RealDiffFixtures.invalidUTF8Path,
+    ])
+    func realFixtureCuts(_ fixture: String) {
+        let bytes = Array(fixture.utf8)
+        for offset in 0...bytes.count {
+            check(Data(bytes.prefix(offset)))
+        }
+        for index in bytes.indices where bytes[index] == 10 {
+            check(Data(bytes.prefix(index + 1)))
+        }
+    }
+
     @Test func randomMutations() {
         let original = Array(DiffFixtures.multi.utf8)
         var generator = SplitMix64(state: 42)
@@ -44,7 +66,7 @@ struct DiffParserFuzzTests {
                 let index = Int(generator.next() % UInt64(bytes.count))
                 bytes[index] = UInt8(truncatingIfNeeded: generator.next())
             }
-            check(String(decoding: bytes, as: UTF8.self))
+            check(Data(bytes))
         }
     }
 }

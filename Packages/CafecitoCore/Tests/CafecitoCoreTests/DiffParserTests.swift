@@ -157,10 +157,12 @@ struct DiffParserTests {
         #expect(result.files.first?.hunks.map(\.lines.count) == [1, 0])
     }
 
-    @Test func unsupportedHeaders() {
+    @Test func quotedBinaryHeaders() {
         let result = DiffParser.parseWithWarnings("diff --git \"a/x\" \"b/x\"\nBinary files a/x and b/x differ")
         #expect(result.files.count == 1)
-        #expect(result.warnings.count == 2)
+        #expect(result.warnings.isEmpty)
+        #expect(result.files.first?.path == "x")
+        #expect(result.files.first?.isBinary == true)
     }
 
     @Test func tabAfterSpacedPaths() throws {

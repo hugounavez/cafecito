@@ -59,9 +59,29 @@ public struct DiffHunk: Equatable, Sendable {
     }
 }
 
+public struct BinarySizes: Equatable, Sendable {
+    public let old: Int?
+    public let new: Int?
+
+    public init(old: Int?, new: Int?) {
+        self.old = old
+        self.new = new
+    }
+}
+
+public enum FileType: Equatable, Sendable {
+    case regular, symlink, submodule
+}
+
 public struct FileDiff: Equatable, Sendable {
-    public let oldPath: String?
-    public let newPath: String?
+    public let oldGitPath: GitPath?
+    public let newGitPath: GitPath?
+    public var oldPath: String? { oldGitPath?.display }
+    public var newPath: String? { newGitPath?.display }
+    public var gitPath: GitPath? { newGitPath ?? oldGitPath }
+    public let isBinary: Bool
+    public let binarySizes: BinarySizes?
+    public let fileType: FileType
     public let kind: ChangeKind
     public let oldMode: String?
     public let newMode: String?
@@ -78,9 +98,39 @@ public struct FileDiff: Equatable, Sendable {
         oldMode: String?,
         newMode: String?,
         hunks: [DiffHunk],
+        isBinary: Bool = false,
+        binarySizes: BinarySizes? = nil,
+        fileType: FileType = .regular,
     ) {
-        self.oldPath = oldPath
-        self.newPath = newPath
+        self.init(
+            oldGitPath: oldPath.map(GitPath.init),
+            newGitPath: newPath.map(GitPath.init),
+            kind: kind,
+            oldMode: oldMode,
+            newMode: newMode,
+            hunks: hunks,
+            isBinary: isBinary,
+            binarySizes: binarySizes,
+            fileType: fileType,
+        )
+    }
+
+    public init(
+        oldGitPath: GitPath?,
+        newGitPath: GitPath?,
+        kind: ChangeKind,
+        oldMode: String?,
+        newMode: String?,
+        hunks: [DiffHunk],
+        isBinary: Bool = false,
+        binarySizes: BinarySizes? = nil,
+        fileType: FileType = .regular,
+    ) {
+        self.oldGitPath = oldGitPath
+        self.newGitPath = newGitPath
+        self.isBinary = isBinary
+        self.binarySizes = binarySizes
+        self.fileType = fileType
         self.kind = kind
         self.oldMode = oldMode
         self.newMode = newMode
@@ -92,6 +142,8 @@ public enum DiffWarning: Equatable, Sendable {
     case truncatedHunk(path: String, header: String)
     case malformedHunkHeader(String)
     case unexpectedLine(String)
+    case unresolvedPaths(header: String)
+    case skippedCombinedDiff(String)
 }
 
 public struct DiffParseResult: Equatable, Sendable {
