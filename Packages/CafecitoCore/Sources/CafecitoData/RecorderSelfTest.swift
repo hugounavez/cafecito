@@ -13,19 +13,18 @@ public struct RecorderSelfTest: Sendable {
         self.temporaryDirectory = temporaryDirectory
     }
 
-    public func run(recorder: URL?) async -> SelfTestResult {
-        await Self.perform(recorder: recorder, timeout: timeout, in: temporaryDirectory)
+    public func run(script: URL?, path: String) async -> SelfTestResult {
+        await Self.perform(script: script, path: path, timeout: timeout, in: temporaryDirectory)
     }
 
     @concurrent
-    private static func perform(recorder: URL?, timeout: Duration, in temporaryDirectory: URL) async -> SelfTestResult {
+    private static func perform(script: URL?, path: String, timeout: Duration, in temporaryDirectory: URL) async -> SelfTestResult {
         let fileManager = FileManager()
-        switch CaptureHealth.RecorderState(inspecting: recorder, fileManager: fileManager) {
-        case .ready: break
-        case .missing: return .failed(.recorderMissing)
-        case .notExecutable: return .failed(.recorderNotExecutable)
+        var isDirectory: ObjCBool = false
+        guard let script, fileManager.fileExists(atPath: script.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            return .failed(.scriptMissing)
         }
-        guard let recorder else { return .failed(.recorderMissing) }
+        guard let python = PythonLocator().executable(path: path) else { return .failed(.pythonMissing) }
         let directory = temporaryDirectory.appending(path: "cafecito-self-test-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? fileManager.removeItem(at: directory) }
         let eventFile = directory.appending(path: "events.jsonl", directoryHint: .notDirectory)
@@ -40,9 +39,9 @@ public struct RecorderSelfTest: Sendable {
             return .failed(.couldNotPrepare(error.localizedDescription))
         }
         let process = Process()
-        process.executableURL = recorder
-        process.arguments = ["session_started"]
-        process.environment = [ActivityFiles.environmentKey: eventFile.path]
+        process.executableURL = python
+        process.arguments = ["-I", script.path, "session_started"]
+        process.environment = [ActivityFiles.environmentKey: eventFile.path, "PATH": path, "HOME": NSHomeDirectory()]
         var handles: [FileHandle] = []
         defer { handles.forEach { try? $0.close() } }
         do {

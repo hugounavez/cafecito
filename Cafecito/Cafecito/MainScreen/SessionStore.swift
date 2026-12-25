@@ -138,7 +138,6 @@ final class SessionStore {
             title: tabs.nextTitle,
             fontSize: fontSize,
             activity: activityFiles.makeActivity(
-                recorder: Bundle.main.url(forAuxiliaryExecutable: "CafecitoRecorder"),
                 settings: captureSettings,
             ),
             branch: TabBranch(),
@@ -147,10 +146,9 @@ final class SessionStore {
         )
         if session.isWrapped {
             Task { [weak activity = session.activity] in
-                let environmentPath = ProcessInfo.processInfo.environment["PATH"] ?? ""
                 let path = await LoginShellPath().path(
                     shell: TerminalSession.shell,
-                    fallback: environmentPath.isEmpty ? "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" : environmentPath,
+                    fallback: LoginShellPath.fallback,
                 )
                 activity?.notePython(available: PythonLocator().isAvailable(path: path))
             }

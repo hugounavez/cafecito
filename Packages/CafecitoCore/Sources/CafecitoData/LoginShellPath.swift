@@ -12,6 +12,11 @@ public struct LoginShellPath: Sendable {
         await runner(shell)
     }
 
+    public static var fallback: String {
+        let environmentPath = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        return environmentPath.isEmpty ? "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" : environmentPath
+    }
+
     public func path(shell: String, fallback: String) async -> String {
         await path(shell: shell) ?? fallback
     }

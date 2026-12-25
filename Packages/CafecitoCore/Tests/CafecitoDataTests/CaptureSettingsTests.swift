@@ -33,8 +33,8 @@ struct CaptureSettingsTests {
         try await withTemporaryDirectory { directory in
             let settings = CaptureSettings(defaults: makeDefaults())
             let files = ActivityFiles(directory: directory)
-            let follower = files.makeActivity(recorder: nil, settings: settings)
-            let overriding = files.makeActivity(recorder: nil, settings: settings)
+            let follower = files.makeActivity(settings: settings)
+            let overriding = files.makeActivity(settings: settings)
             overriding.captureModeOverride = .full
 
             settings.defaultMode = .off
@@ -53,7 +53,7 @@ struct CaptureSettingsTests {
     @Test func `removing an override returns the tab to the default`() async throws {
         try await withTemporaryDirectory { directory in
             let settings = CaptureSettings(defaults: makeDefaults())
-            let activity = ActivityFiles(directory: directory).makeActivity(recorder: nil, settings: settings)
+            let activity = ActivityFiles(directory: directory).makeActivity(settings: settings)
             activity.captureModeOverride = .off
             settings.defaultMode = .full
 
@@ -69,7 +69,7 @@ struct CaptureSettingsTests {
         try await withTemporaryDirectory { directory in
             let settings = CaptureSettings(defaults: makeDefaults())
             var activity: TabActivity? = ActivityFiles(directory: directory)
-                .makeActivity(recorder: nil, settings: settings)
+                .makeActivity(settings: settings)
             activity?.captureModeOverride = .full
             weak let released = activity
 
@@ -87,7 +87,7 @@ struct CaptureSettingsTests {
         try await withTemporaryDirectory { directory in
             let settings = CaptureSettings(defaults: makeDefaults())
             var activity: TabActivity? = ActivityFiles(directory: directory)
-                .makeActivity(recorder: nil, settings: settings)
+                .makeActivity(settings: settings)
             activity?.captureModeOverride = .full
             let changes = CallLog()
             withObservationTracking {

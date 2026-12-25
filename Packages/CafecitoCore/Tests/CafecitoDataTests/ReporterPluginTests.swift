@@ -44,7 +44,7 @@ struct ReporterPluginTests {
         }
     }
 
-    @Test func `the recorder writes a private file with the text left out`() async throws {
+    @Test func `the hook recorder writes a private file with the text left out`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
             let payload = Data(#"{"session_id":"s1","prompt":"secret"}"#.utf8)

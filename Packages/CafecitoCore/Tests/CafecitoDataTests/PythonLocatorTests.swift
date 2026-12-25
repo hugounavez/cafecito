@@ -18,6 +18,12 @@ struct PythonLocatorTests {
         #expect(!locator.isAvailable(path: ""))
     }
 
+    @Test func `returns the first accepted Python executable`() {
+        let locator = PythonLocator(isExecutable: { _ in true }, commandLineToolsInstalled: { false })
+        #expect(locator.executable(path: "/usr/bin:/opt/bin:/local/bin") == URL(filePath: "/opt/bin/python3"))
+        #expect(locator.executable(path: "/usr/bin") == nil)
+    }
+
     @Test(arguments: [true, false])
     func `the system shim needs developer tools`(installed: Bool) {
         let locator = PythonLocator(isExecutable: { $0 == "/usr/bin/python3" }, commandLineToolsInstalled: { installed })

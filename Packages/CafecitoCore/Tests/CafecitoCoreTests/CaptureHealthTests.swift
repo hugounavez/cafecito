@@ -13,14 +13,6 @@ struct CaptureHealthTests {
         #expect(health.isHealthy)
     }
 
-    @Test func `reports a missing recorder`() {
-        #expect(CaptureHealth(inputs(recorder: .missing)).reasons == [.recorderMissing])
-    }
-
-    @Test func `reports a recorder that cannot be run`() {
-        #expect(CaptureHealth(inputs(recorder: .notExecutable)).reasons == [.recorderNotExecutable])
-    }
-
     @Test func `reports an event file that cannot be written`() {
         #expect(CaptureHealth(inputs(writable: false)).reasons == [.eventFileNotWritable])
     }
@@ -77,9 +69,9 @@ struct CaptureHealthTests {
     }
 
     @Test func `lists every reason that applies`() {
-        let health = CaptureHealth(inputs(recorder: .missing, writable: false, skipped: 1))
+        let health = CaptureHealth(inputs(writable: false, skipped: 1))
 
-        #expect(health.reasons == [.recorderMissing, .eventFileNotWritable, .unreadableLines(1)])
+        #expect(health.reasons == [.eventFileNotWritable, .unreadableLines(1)])
     }
 
     @Test func `words the missing event as unknown cause`() {
@@ -97,11 +89,11 @@ struct CaptureHealthTests {
 
     @Test func `gives every reason a severity and a message`() {
         let reasons: [CaptureHealth.Reason] = [
-            .recorderMissing, .recorderNotExecutable, .eventFileNotWritable, .captureModeUnknown,
+            .eventFileNotWritable, .captureModeUnknown,
             .captureOff, .noEventSinceClaudeStarted(20), .unreadableLines(2),
         ]
 
-        #expect(reasons.map(\.severity) == [.problem, .problem, .problem, .problem, .note, .warning, .warning])
+        #expect(reasons.map(\.severity) == [.problem, .problem, .note, .warning, .warning])
         #expect(reasons.allSatisfy { !$0.message.isEmpty })
     }
 
@@ -120,7 +112,6 @@ struct CaptureHealthTests {
     }
 
     private func inputs(
-        recorder: CaptureHealth.RecorderState = .ready,
         writable: Bool = true,
         mode: CaptureMode?? = .full,
         last: Date? = nil,
@@ -129,7 +120,6 @@ struct CaptureHealthTests {
         now: Date? = nil,
     ) -> CaptureHealth.Inputs {
         CaptureHealth.Inputs(
-            recorder: recorder,
             eventFileIsWritable: writable,
             captureMode: mode ?? nil,
             lastEventAt: last,
@@ -144,6 +134,6 @@ struct CaptureHealthTests {
 struct CaptureHealthIdentityTests {
     @Test func `a reason keeps its identity while its numbers change`() {
         #expect(CaptureHealth.Reason.noEventSinceClaudeStarted(20).id == CaptureHealth.Reason.noEventSinceClaudeStarted(21).id)
-        #expect(CaptureHealth.Reason.unreadableLines(1).id != CaptureHealth.Reason.recorderMissing.id)
+        #expect(CaptureHealth.Reason.unreadableLines(1).id != CaptureHealth.Reason.eventFileNotWritable.id)
     }
 }
