@@ -22,6 +22,10 @@ struct ChangesModelTests {
         #expect(staged?.id != unstaged?.id)
         #expect(unstaged?.accessibilityLabel == "Modified, Sources/App/Main.swift, unstaged")
         #expect(model.summary == "6 changes: 3 conflicts, 1 staged, 1 unstaged, 1 untracked")
+        let conflicts = model.sections.first { $0.section == .conflicts }?.rows ?? []
+        #expect(Dictionary(uniqueKeysWithValues: conflicts.map { ($0.displayPath, $0.conflictKind) })
+            == ["one": .bothModified, "two": .bothAdded, "three": .bothDeleted])
+        #expect(staged?.conflictKind == nil)
     }
 
     @Test func `sorts paths and breaks display ties by raw bytes`() {

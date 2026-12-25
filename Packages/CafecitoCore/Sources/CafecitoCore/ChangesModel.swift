@@ -69,6 +69,7 @@ public struct ChangeRow: Identifiable, Equatable, Sendable {
 
     public let section: ChangeSection
     public let kind: ChangeKind
+    public let conflictKind: ConflictKind?
     public let gitPath: GitPath
     public let originalGitPath: GitPath?
     public let displayPath: String
@@ -80,6 +81,7 @@ public struct ChangeRow: Identifiable, Equatable, Sendable {
     fileprivate init(section: ChangeSection, kind: ChangeKind, entry: StatusEntry) {
         self.section = section
         self.kind = kind
+        conflictKind = section == .conflicts ? ConflictKind(entry: entry) : nil
         gitPath = entry.gitPath
         originalGitPath = kind == .renamed || kind == .copied ? entry.originalGitPath : nil
         if let original = entry.originalPath, kind == .renamed || kind == .copied {
