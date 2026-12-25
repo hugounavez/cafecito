@@ -19,6 +19,7 @@ final class TerminalSession: Identifiable {
     var title: String
     let view: LocalProcessTerminalView
     let isWrapped: Bool
+    let launchDirectory: URL
 
     var isAtShellPrompt: Bool {
         guard let process = view.process, process.running else { return false }
@@ -39,6 +40,7 @@ final class TerminalSession: Identifiable {
         self.branch = branch
         id = activity.id
         self.title = title
+        launchDirectory = directory
         isWrapped = !shellEnvironment.isEmpty
         view = LocalProcessTerminalView(frame: .zero)
         view.font = NSFont.monospacedSystemFont(

@@ -80,6 +80,9 @@ struct ContentView: View {
                 if let message = store.layoutFailure {
                     NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissLayoutFailure)
                 }
+                if let message = store.restoreNotice {
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissRestoreNotice)
+                }
                 if let message = store.shellNotice {
                     NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
                 }
@@ -117,9 +120,7 @@ struct ContentView: View {
         }
         .onAppear {
             dataRetention.startSchedule()
-            if store.sessions.isEmpty {
-                addSession()
-            }
+            store.restoreTabs(fontSize: fontSize)
         }
     }
 
