@@ -9,6 +9,7 @@ struct ContentView: View {
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var store: SessionStore
     @State private var detailMode = DetailModeState()
+    @State private var changes = ChangesStore()
     @SceneStorage("showsActivityFeed") private var showsActivityFeed = true
     @State private var paneSwitchRequests = 0
     @FocusState private var isFeedFocused: Bool
@@ -65,6 +66,8 @@ struct ContentView: View {
                     store.selection = id
                     detailMode.cardOpened()
                 }
+            } else if detailMode.mode == .changes {
+                ChangesScreen(store: changes, folder: store.selectedSession?.currentDirectory)
             } else if let session = store.selectedSession {
                 VStack(spacing: 0) {
                     HSplitView {
@@ -112,10 +115,12 @@ struct ContentView: View {
                         .tag(DetailMode.overview)
                     Label("Timeline", systemImage: "chart.bar.xaxis")
                         .tag(DetailMode.timeline)
+                    Label("Changes", systemImage: "plus.forwardslash.minus")
+                        .tag(DetailMode.changes)
                 }
                 .pickerStyle(.segmented)
                 .labelStyle(.titleAndIcon)
-                .help("Switch between Terminal, Overview, and Timeline")
+                .help("Switch between Terminal, Overview, Timeline, and Changes")
             }
         }
         .onChange(of: store.selection) { old, _ in

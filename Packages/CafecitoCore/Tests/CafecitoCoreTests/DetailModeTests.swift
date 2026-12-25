@@ -68,4 +68,20 @@ extension DetailModeTests {
         state.selectionChanged(previousTabClosed: false)
         #expect(state.mode == .terminal)
     }
+
+    @Test func `changes switches modes and terminal navigation returns to terminal`() {
+        var state = DetailModeState()
+        state.show(.changes)
+        #expect(state.mode == .changes)
+        state.cardOpened()
+        #expect(state.mode == .terminal)
+        state.show(.changes)
+        state.sidebarClicked()
+        #expect(state.mode == .terminal)
+        state.show(.changes)
+        state.selectionChanged(previousTabClosed: true)
+        #expect(state.mode == .changes)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+    }
 }
