@@ -130,6 +130,30 @@ struct TabActivityTests {
         }
     }
 
+    @Test func `clearing deletes the events and the feed starts over`() async throws {
+        try await withTemporaryDirectory { directory in
+            let url = directory.appending(path: "tab.jsonl")
+            try appendRaw(line("session_started"), to: url)
+            let activity = makeActivity(url)
+            activity.start()
+            try await wait { activity.feed.rows.count == 1 }
+            #expect(activity.lastEventAt != nil)
+
+            try activity.clear()
+
+            #expect(!FileManager.default.fileExists(atPath: url.path))
+            try await wait { activity.feed.rows.isEmpty }
+            #expect(activity.lastEventAt == nil)
+        }
+    }
+
+    @Test func `clearing when there is nothing recorded is not an error`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = makeActivity(directory.appending(path: "tab.jsonl"))
+            try activity.clear()
+        }
+    }
+
     @Test func `rebuilds the feed once when the file is replaced`() async throws {
         try await withTemporaryDirectory { directory in
             let url = directory.appending(path: "tab.jsonl")
