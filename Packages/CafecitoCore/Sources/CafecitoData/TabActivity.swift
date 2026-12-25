@@ -14,7 +14,7 @@ public final class TabActivity {
     private var lock: TabLock?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     public private(set) var events: [ActivityEvent] = []
-    private var lastEventAt: Date?
+    public private(set) var lastEventAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
     public nonisolated let shellEnvironment: [String]
@@ -65,6 +65,16 @@ public final class TabActivity {
         processTask = nil
         onBatch = nil
         lock = nil
+    }
+
+    /// Deletes the recorded events of this tab. The poller notices the missing file
+    /// on its next poll and the feed, card and counters start over.
+    public func clear() throws {
+        do {
+            try FileManager.default.removeItem(at: eventFile)
+        } catch let error as CocoaError where error.isMissingFile {
+            return
+        }
     }
 
     public func setVisible(_ isVisible: Bool) {

@@ -10,12 +10,18 @@ struct ActivityFeedView: View {
     let openDiff: (GitPath) -> Void
     let showTerminal: () -> Void
     @State private var selection: ActivityFeed.Row.ID?
+    @State private var confirmsClear = false
+    @State private var clearFailure: String?
     @State private var discovered: (folder: URL?, repository: FileLinkContext.Repository)?
 
     var body: some View {
         VStack(spacing: 0) {
+            header
             if let failure = activity.failure {
                 problem(failure)
+            }
+            if let clearFailure {
+                problem(clearFailure)
             }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 0) {
@@ -32,6 +38,42 @@ struct ActivityFeedView: View {
             } else {
                 feedAndInspector
             }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label("Activity", systemImage: "waveform.path")
+                    .font(.headline)
+                Spacer()
+                Button("Clear", systemImage: "trash") { confirmsClear = true }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Clear Activity for this tab")
+                    .disabled(activity.feed.rows.isEmpty)
+            }
+            if let last = activity.lastEventAt {
+                Text("Last event \(last.formatted(date: .omitted, time: .standard))")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .confirmationDialog("Clear Activity for this tab?", isPresented: $confirmsClear) {
+            Button("Clear Activity", role: .destructive, action: clear)
+        } message: {
+            Text("This deletes the recorded events from disk. It can't be undone.")
+        }
+    }
+
+    private func clear() {
+        do {
+            try activity.clear()
+            clearFailure = nil
+            selection = nil
+        } catch {
+            clearFailure = "Could not clear Activity: \(error.localizedDescription)"
         }
     }
 
