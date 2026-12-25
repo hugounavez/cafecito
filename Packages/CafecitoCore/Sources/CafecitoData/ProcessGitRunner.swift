@@ -81,8 +81,9 @@ public struct ProcessGitRunner: GitRunner {
 
             guard !Task.isCancelled else { throw GitError.cancelled }
             try checkOutputSizes([stdout, stderr], files: files)
-            // Invalid UTF-8 bytes are intentionally replaced with U+FFFD.
-            let standardOutput = String(decoding: try read(stdout), as: UTF8.self)
+            // Preserve raw stdout for parsers that need byte-exact paths.
+            let standardOutputData = try read(stdout)
+            let standardOutput = String(decoding: standardOutputData, as: UTF8.self)
             let standardError = String(decoding: try read(stderr), as: UTF8.self)
             if process.terminationReason == .uncaughtSignal {
                 throw GitError.failed(status: process.terminationStatus, message: "Git was terminated by signal \(process.terminationStatus).")
@@ -94,6 +95,7 @@ public struct ProcessGitRunner: GitRunner {
                 status: process.terminationStatus,
                 standardOutput: standardOutput,
                 standardError: standardError,
+                standardOutputData: standardOutputData,
             )
         } catch {
             if process.isRunning { await Self.stop(process) }

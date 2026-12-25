@@ -120,11 +120,11 @@ struct ProcessGitRunnerTests {
         }
     }
 
-    @Test func `decodes invalid UTF8 with replacement characters`() async throws {
+    @Test func `preserves invalid stdout bytes alongside replacement characters`() async throws {
         try await withTemporaryDirectory { folder in
             let executable = try script("printf '\\377'; printf '\\377' >&2", in: folder)
             let output = try await ProcessGitRunner(executable: executable).run([], in: folder)
-            #expect(output == GitOutput(status: 0, standardOutput: "\u{FFFD}", standardError: "\u{FFFD}"))
+            #expect(output == GitOutput(status: 0, standardOutput: "\u{FFFD}", standardError: "\u{FFFD}", standardOutputData: Data([0xff])))
         }
     }
 
