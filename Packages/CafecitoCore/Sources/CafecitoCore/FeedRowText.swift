@@ -59,7 +59,7 @@ public struct FeedRowText: Sendable, Equatable {
         "No events for \(Self.duration(duration))"
     }
 
-    private static func duration(_ seconds: TimeInterval) -> String {
+    public static func duration(_ seconds: TimeInterval) -> String {
         guard seconds >= 1 else { return "\(Int(max(seconds, 0) * 1000)) ms" }
         guard seconds >= 10 else { return "\((seconds * 10).rounded(.down) / 10) s" }
         let total = Int(seconds)

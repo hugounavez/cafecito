@@ -14,6 +14,7 @@ struct OverviewView: View {
     let openSession: (TerminalSession.ID) -> Void
     @FocusState private var gridFocused: Bool
     @State private var focusedID: TerminalSession.ID?
+    @State private var quickLookOpen = false
 
     @State private var columnCount = 1
 
@@ -28,6 +29,7 @@ struct OverviewView: View {
     var body: some View {
         let cards = sessions.map(\.activity.card)
         let items = cards.attentionOrder().map { Item(session: sessions[$0], card: cards[$0]) }
+        let focusedItem = items.first { $0.id == focusedID }
         Group {
             if items.isEmpty {
                 ContentUnavailableView(
@@ -44,9 +46,13 @@ struct OverviewView: View {
                                     session: item.session,
                                     card: item.card,
                                     isFocused: focusedID == item.session.id && gridFocused,
-                                ) {
-                                    openSession(item.session.id)
-                                }
+                                    open: { openSession(item.session.id) },
+                                    quickLook: {
+                                        focusedID = item.id
+                                        quickLookOpen = true
+                                        gridFocused = true
+                                    },
+                                )
                             }
                         }
                         .onGeometryChange(for: Int.self) { geometry in
@@ -69,6 +75,16 @@ struct OverviewView: View {
                         openSession(id)
                         return .handled
                     }
+                    .onKeyPress(keys: [.space], phases: .down) { _ in
+                        guard focusedItem != nil else { return .ignored }
+                        quickLookOpen.toggle()
+                        return .handled
+                    }
+                    .onKeyPress(.escape) {
+                        guard quickLookOpen else { return .ignored }
+                        quickLookOpen = false
+                        return .handled
+                    }
                     .onKeyPress(.leftArrow) { move(.left, in: items) }
                     .onKeyPress(.upArrow) { move(.up, in: items) }
                     .onKeyPress(.rightArrow) { move(.right, in: items) }
@@ -83,6 +99,19 @@ struct OverviewView: View {
                         }
                     }
                 }
+                .overlay(alignment: .topTrailing) {
+                    if quickLookOpen, let focusedItem {
+                        QuickLookPanel(session: focusedItem.session) {
+                            quickLookOpen = false
+                        }
+                        .padding(Self.padding)
+                    }
+                }
+            }
+        }
+        .onChange(of: focusedItem?.id) {
+            if focusedItem == nil {
+                quickLookOpen = false
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
