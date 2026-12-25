@@ -8,6 +8,7 @@ struct ContentView: View {
     private let notifier: AttentionNotifier
     @AppStorage("fontSize") private var fontSize = 13.0
     @State private var store: SessionStore
+    @State private var detailMode = DetailModeState()
     @SceneStorage("showsActivityFeed") private var showsActivityFeed = true
     @State private var paneSwitchRequests = 0
     @FocusState private var isFeedFocused: Bool
@@ -29,7 +30,14 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $store.selection) {
+            List(selection: Binding(
+                get: { detailMode.mode == .overview ? nil : store.selection },
+                set: {
+                    guard detailMode.mode == .terminal || $0 != nil else { return }
+                    store.selection = $0
+                    detailMode.sidebarClicked()
+                },
+            )) {
                 ForEach(store.sessions) { session in
                     SessionRow(
                         session: session,
@@ -47,7 +55,12 @@ struct ContentView: View {
                 )
             }
         } detail: {
-            if let session = store.selectedSession {
+            if detailMode.mode == .overview {
+                OverviewView(sessions: store.sessions) { id in
+                    store.selection = id
+                    detailMode.cardOpened()
+                }
+            } else if let session = store.selectedSession {
                 VStack(spacing: 0) {
                     HSplitView {
                         VStack(spacing: 0) {
@@ -82,6 +95,26 @@ struct ContentView: View {
                 Text("Select a tab")
             }
         }
+        .toolbar {
+            ToolbarItem {
+                Picker("View mode", selection: Binding(
+                    get: { detailMode.mode },
+                    set: { detailMode.show($0) },
+                )) {
+                    Label("Terminal", systemImage: "terminal")
+                        .tag(DetailMode.terminal)
+                    Label("Overview", systemImage: "square.grid.2x2")
+                        .tag(DetailMode.overview)
+                }
+                .pickerStyle(.segmented)
+                .labelStyle(.titleAndIcon)
+                .help("Switch between Terminal and Overview")
+            }
+        }
+        .onChange(of: store.selection) { old, _ in
+            let previousTabClosed = old.map { id in !store.sessions.contains { $0.id == id } } ?? false
+            detailMode.selectionChanged(previousTabClosed: previousTabClosed)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if let message = store.failure {
@@ -106,7 +139,10 @@ struct ContentView: View {
         }
         .focusedSceneValue(\.newTab, addSession)
         .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
-        .focusedSceneValue(\.runClaude, { store.runClaude(fontSize: fontSize) })
+        .focusedSceneValue(\.runClaude, {
+            detailMode.show(.terminal)
+            store.runClaude(fontSize: fontSize)
+        })
         .sheet(item: Binding(
             get: { store.worktreeChoice },
             set: { if $0 == nil { store.cancelWorktreeChoice() } },
