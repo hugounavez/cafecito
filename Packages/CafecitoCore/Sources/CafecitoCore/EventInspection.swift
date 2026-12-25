@@ -23,6 +23,12 @@ public struct EventInspection: Sendable, Equatable {
         public var id: Name { name }
     }
 
+    public struct FilePath: Sendable, Equatable, Identifiable {
+        public let id: Int
+        public let raw: String
+        public let display: String
+    }
+
     private struct Source {
         var detail: ActivityEvent.Detail?
         var expectsExitStatus = false
@@ -32,6 +38,7 @@ public struct EventInspection: Sendable, Equatable {
 
     public let date: Date
     public let fields: [Field]
+    public let filePaths: [FilePath]
     private let content: ActivityFeed.Row.Content
 
     public var title: String {
@@ -58,6 +65,7 @@ public struct EventInspection: Sendable, Equatable {
             return nil
         }
         self.content = content
+        filePaths = (source.detail?.paths ?? []).enumerated().map { FilePath(id: $0.offset, raw: $0.element, display: Self.visible($0.element)) }
         fields = Field.Name.allCases.map { Field(name: $0, value: Self.value(of: $0, in: source)) }
     }
 
@@ -100,7 +108,7 @@ public struct EventInspection: Sendable, Equatable {
         return .notPartOfEvent
     }
 
-    private static func visible(_ text: String) -> String {
+    public static func visible(_ text: String) -> String {
         text.replacing("\r\n", with: "\n").unicodeScalars.reduce(into: "") { result, scalar in
             if isHidden(scalar) {
                 result += "\\u{\(String(scalar.value, radix: 16, uppercase: true))}"

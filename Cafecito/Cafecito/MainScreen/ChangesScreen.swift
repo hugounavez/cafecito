@@ -188,12 +188,18 @@ struct ChangesScreen: View {
                 store.load(folder: folder)
             }
         }
+        .onChange(of: store.requestOutcome) { _, outcome in
+            if let message = outcome?.message {
+                AccessibilityNotification.Announcement(message).post()
+            }
+        }
         .onChange(of: store.writeFailure) { _, failure in
             if let failure {
                 AccessibilityNotification.Announcement(failure.summary).post()
             }
         }
         .onDisappear {
+            store.screenClosed()
             store.stop()
             diff.stop()
             conflict.stop()
@@ -235,10 +241,16 @@ struct ChangesScreen: View {
         case .loaded(let model):
             let hasConflicts = model.sections.contains { $0.section == .conflicts }
             if model.isEmpty {
-                ContentUnavailableView("No changes", systemImage: "checkmark.circle")
+                ContentUnavailableView {
+                    Label("No changes", systemImage: "checkmark.circle")
+                } description: {
+                    if let outcome = store.requestOutcome {
+                        RequestOutcomeText(outcome: outcome)
+                    }
+                }
             } else {
                 HSplitView {
-                    List(selection: $store.selection) {
+                    List(selection: Binding(get: { store.selection }, set: { store.userSelected($0) })) {
                         ForEach(model.sections, id: \.section) { section in
                             Section {
                                 ForEach(section.rows) { row in
@@ -338,6 +350,12 @@ struct ChangesScreen: View {
                     conflict.load(row: row, folder: folder)
                 }
             }
+        } else if store.selection == nil, let outcome = store.requestOutcome {
+            ContentUnavailableView {
+                Label("No uncommitted changes", systemImage: "checkmark.circle")
+            } description: {
+                RequestOutcomeText(outcome: outcome)
+            }
         } else {
             DiffPane(state: diff.state(for: store.selection, folder: folder)) {
                 store.load(folder: folder)
@@ -355,5 +373,23 @@ struct ChangesScreen: View {
             }
         case .failure(let refusal): store.reportDiscardRefusal(refusal)
         }
+    }
+}
+
+private struct RequestOutcomeText: View {
+    let outcome: ChangesSelectionRequest.Outcome
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if let message = outcome.message {
+                Text(verbatim: message)
+            }
+            if let detail = outcome.detail {
+                Text(verbatim: detail)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

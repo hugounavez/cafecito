@@ -3,6 +3,7 @@ import SwiftUI
 
 struct EventInspector: View {
     let inspection: EventInspection
+    let fileLinks: FileLinkContext
     let close: () -> Void
 
     var body: some View {
@@ -10,7 +11,7 @@ struct EventInspector: View {
             VStack(alignment: .leading, spacing: 8) {
                 EventInspectorHeader(inspection: inspection, close: close)
                 ForEach(inspection.fields.filter { $0.value != .notPartOfEvent }) { field in
-                    EventFieldView(field: field)
+                    EventFieldView(field: field, paths: inspection.filePaths, fileLinks: fileLinks)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

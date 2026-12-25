@@ -3,6 +3,8 @@ import SwiftUI
 
 struct EventFieldView: View {
     let field: EventInspection.Field
+    let paths: [EventInspection.FilePath]
+    let fileLinks: FileLinkContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -11,9 +13,15 @@ struct EventFieldView: View {
                 .accessibilityAddTraits(.isHeader)
             switch field.value {
             case let .recorded(text, mayBeCut):
-                Text(verbatim: text)
-                    .font(.body.monospaced())
-                    .textSelection(.enabled)
+                if field.name == .paths, !paths.isEmpty {
+                    ForEach(paths) { path in
+                        FilePathRow(path: path, fileLinks: fileLinks)
+                    }
+                } else {
+                    Text(verbatim: text)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                }
                 if mayBeCut {
                     InspectorNote(text: "Long text is cut off when recorded")
                 }
