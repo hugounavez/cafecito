@@ -13,6 +13,7 @@ final class ChangesStore {
     private let loader: ChangesLoader
     private let writer: GitWriter
     private let discarder: GitDiscarder
+    let writeQueue: RepositoryWriteQueue
     private(set) var isWriting = false
     private(set) var isPreparingDiscard = false
     var isBusy: Bool { isWriting || isPreparingDiscard }
@@ -26,6 +27,7 @@ final class ChangesStore {
     init(loader: ChangesLoader? = nil, writer: GitWriter? = nil, discarder: GitDiscarder? = nil) {
         let git = GitService(runner: ProcessGitRunner())
         let queue = RepositoryWriteQueue()
+        writeQueue = queue
         self.loader = loader ?? ChangesLoader(git: git)
         self.writer = writer ?? GitWriter(git: git, queue: queue)
         self.discarder = discarder ?? GitDiscarder(git: git, queue: queue)
