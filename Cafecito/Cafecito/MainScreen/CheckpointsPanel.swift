@@ -5,7 +5,9 @@ struct CheckpointsPanel: View {
     let store: CheckpointsStore
     let folder: URL?
     let uncommittedCount: Int?
+    let isBusy: Bool
     let onNew: () -> Void
+    let onRollBack: (Checkpoint) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -30,6 +32,11 @@ struct CheckpointsPanel: View {
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
+            if let count = uncommittedCount, count > 0 {
+                Text("Roll Back is unavailable until these changes are committed, stashed or discarded.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             content
         }
         .padding(16)
@@ -53,7 +60,12 @@ struct CheckpointsPanel: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(list.checkpoints) { checkpoint in
-                            CheckpointRow(checkpoint: checkpoint)
+                            CheckpointRow(
+                                checkpoint: checkpoint,
+                                rollbackBlock: RollbackPlan.availability(of: checkpoint, uncommittedCount: uncommittedCount),
+                                isBusy: isBusy || store.isRollingBack,
+                                onRollBack: { onRollBack(checkpoint) },
+                            )
                         }
                     }
                 }
@@ -73,29 +85,40 @@ struct CheckpointsPanel: View {
 
 private struct CheckpointRow: View {
     let checkpoint: Checkpoint
+    let rollbackBlock: RollbackRefusal?
+    let isBusy: Bool
+    let onRollBack: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(checkpoint.label)
-                    .fontWeight(.medium)
-                    .lineLimit(2)
-                Spacer()
-                Text(checkpoint.createdAt, style: .relative)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(checkpoint.label)
+                        .fontWeight(.medium)
+                        .lineLimit(2)
+                    Spacer()
+                    Text(checkpoint.createdAt, style: .relative)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help(checkpoint.createdAt.formatted(date: .complete, time: .standard))
+                }
+                Text("\(checkpoint.shortCommit) · \(checkpoint.branchText) · \(checkpoint.reachText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .help(checkpoint.createdAt.formatted(date: .complete, time: .standard))
+                if let note = checkpoint.note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
-            Text("\(checkpoint.shortCommit) · \(checkpoint.branchText) · \(checkpoint.reachText)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let note = checkpoint.note {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(checkpoint.accessibilityLabel)
+            Button("Roll Back…", role: .destructive, action: onRollBack)
+                .controlSize(.small)
+                .disabled(rollbackBlock != nil || isBusy)
+                .help(rollbackBlock?.message ?? "Move the current branch back to this checkpoint. The old position is kept as a tag.")
+                .accessibilityLabel("Roll back to \(checkpoint.label)")
+                .accessibilityHint(rollbackBlock?.message ?? (isBusy ? "Unavailable while another operation is running" : "Asks for confirmation first"))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(checkpoint.accessibilityLabel)
     }
 }

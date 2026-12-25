@@ -40,6 +40,11 @@ struct ChangesScreen: View {
                         .controlSize(.small)
                         .accessibilityLabel("Refreshing changes")
                 }
+                if checkpoints.isRollingBack {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Rolling back")
+                }
                 if store.isBusy {
                     ProgressView()
                         .controlSize(.small)
@@ -52,10 +57,18 @@ struct ChangesScreen: View {
                 .disabled(folder == nil)
                 .help("Save and list checkpoints of the committed state")
                 .popover(isPresented: $showsCheckpoints, arrowEdge: .bottom) {
-                    CheckpointsPanel(store: checkpoints, folder: folder, uncommittedCount: uncommittedCount) {
-                        showsCheckpoints = false
-                        showsNewCheckpoint = true
-                    }
+                    CheckpointsPanel(
+                        store: checkpoints, folder: folder, uncommittedCount: uncommittedCount,
+                        isBusy: store.isBusy || store.isLoading,
+                        onNew: {
+                            showsCheckpoints = false
+                            showsNewCheckpoint = true
+                        },
+                        onRollBack: { checkpoint in
+                            showsCheckpoints = false
+                            Task { await checkpoints.beginRollback(checkpoint, folder: folder) }
+                        },
+                    )
                 }
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     store.load(folder: folder)
@@ -79,6 +92,19 @@ struct ChangesScreen: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Write failed")
             }
+            if let report = checkpoints.rollbackReport {
+                HStack(alignment: .top) {
+                    Image(systemName: report.isFailure ? "exclamationmark.triangle" : "checkmark.circle")
+                        .foregroundStyle(report.isFailure ? .orange : .green)
+                        .accessibilityHidden(true)
+                    Text(report.text)
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button("Dismiss") { checkpoints.dismissRollbackReport() }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(report.isFailure ? "Rollback failed" : "Rollback finished")
+            }
             content
         }
         .padding(16)
@@ -100,6 +126,28 @@ struct ChangesScreen: View {
         } message: { plan in
             Text(DiscardConfirmation(plan: plan).message)
         }
+        .confirmationDialog(
+            checkpoints.pendingRollback.map { RollbackConfirmation(plan: $0.plan).title } ?? "",
+            isPresented: Binding(
+                get: { checkpoints.pendingRollback != nil },
+                set: { if !$0 { checkpoints.cancelRollback() } },
+            ),
+            titleVisibility: .visible,
+            presenting: checkpoints.pendingRollback,
+        ) { pending in
+            Button(RollbackConfirmation(plan: pending.plan).confirmTitle, role: .destructive) {
+                if let confirmed = checkpoints.takePendingRollback() {
+                    Task {
+                        await checkpoints.confirmRollback(confirmed)
+                        if store.loadedFolder == confirmed.folder { store.load(folder: confirmed.folder) }
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: { pending in
+            Text(RollbackConfirmation(plan: pending.plan).message)
+        }
         .sheet(isPresented: $showsNewCheckpoint) {
             NewCheckpointSheet(store: checkpoints, folder: folder, uncommittedCount: uncommittedCount) {
                 showsNewCheckpoint = false
@@ -110,6 +158,12 @@ struct ChangesScreen: View {
             showsCheckpoints = false
             showsNewCheckpoint = false
             checkpoints.stop()
+            checkpoints.folderChanged()
+        }
+        .onChange(of: checkpoints.rollbackReport) { _, report in
+            if let report {
+                AccessibilityNotification.Announcement(report.text).post()
+            }
         }
         .task(id: folder) {
             store.load(folder: folder)
