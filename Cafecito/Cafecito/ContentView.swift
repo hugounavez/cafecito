@@ -22,6 +22,7 @@ struct ContentView: View {
         _store = State(initialValue: SessionStore(
             dataRetention: dataRetention,
             notifier: notifier,
+            layoutStore: TabLayoutStore(),
             activityFiles: activityFiles,
         ))
     }
@@ -76,6 +77,9 @@ struct ContentView: View {
                 if let message = store.failure {
                     NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissFailure)
                 }
+                if let message = store.layoutFailure {
+                    NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissLayoutFailure)
+                }
                 if let message = store.shellNotice {
                     NoticeBanner(message: message, actionTitle: "Dismiss", retry: store.dismissShellNotice)
                 }
@@ -105,6 +109,9 @@ struct ContentView: View {
             Text("Closing \(session.title) will terminate the running program.")
         }
         .task { await notifier.refreshAuthorization() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            store.saveLayoutNow()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await notifier.refreshAuthorization() }
         }

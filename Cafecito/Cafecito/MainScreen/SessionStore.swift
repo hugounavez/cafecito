@@ -11,6 +11,8 @@ final class SessionStore {
     private var dismissedShellNotice: String?
     private(set) var pendingClose: TerminalSession?
     private var tabs = TabSelection<TerminalSession.ID>()
+    private let layoutStore: TabLayoutStore
+    @ObservationIgnored private var layoutPoll: Task<Void, Never>?
     private let activityFiles: ActivityFiles
     private let dataRetention: DataRetention
     private let notifier: AttentionNotifier
@@ -21,11 +23,13 @@ final class SessionStore {
     init(
         dataRetention: DataRetention,
         notifier: AttentionNotifier,
+        layoutStore: TabLayoutStore,
         activityFiles: ActivityFiles = ActivityFiles(),
         defaults: UserDefaults = .standard,
         shellLauncher: ShellLauncher = ShellLauncher(shell: TerminalSession.shell, plugin: Bundle.main.resourceURL?.appending(path: "claude-code", directoryHint: .isDirectory)),
         hasRunningChild: @escaping (TerminalSession) -> Bool = { ProcessTree.hasChild(below: $0.view.process.shellPid) },
     ) {
+        self.layoutStore = layoutStore
         self.defaults = defaults
         self.shellLauncher = shellLauncher
         self.hasRunningChild = hasRunningChild
@@ -34,12 +38,28 @@ final class SessionStore {
         self.notifier = notifier
     }
 
+    deinit {
+        layoutPoll?.cancel()
+    }
+
+    var layoutFailure: String? { layoutStore.failure }
+
+    func saveLayoutNow() {
+        persistLayout()
+        layoutStore.flushNow()
+    }
+
+    func dismissLayoutFailure() {
+        layoutStore.dismissFailure()
+    }
+
     var selection: TerminalSession.ID? {
         get { tabs.selected }
         set {
             tabs.selected = newValue
             failure = nil
             syncVisibility()
+            persistLayout()
         }
     }
 
@@ -50,6 +70,7 @@ final class SessionStore {
     func moveSessions(fromOffsets source: IndexSet, toOffset destination: Int) {
         sessions = sessions.moved(fromOffsets: source, toOffset: destination)
         tabs.move(fromOffsets: source, toOffset: destination)
+        persistLayout()
     }
 
     func requestClose(_ session: TerminalSession) {
@@ -78,6 +99,11 @@ final class SessionStore {
         tabs.remove(session.id)
         syncVisibility()
         dataRetention.deleteClosedTab(session.id)
+        if sessions.isEmpty {
+            layoutPoll?.cancel()
+            layoutPoll = nil
+        }
+        persistLayout()
     }
 
     func addSessionInCurrentFolder(fontSize: Double) {
@@ -166,7 +192,38 @@ final class SessionStore {
         sessions.append(session)
         tabs.add(session.id)
         syncVisibility()
+        persistLayout()
+        startLayoutPoll()
         return session
+    }
+
+    private func persistLayout() {
+        let layout = TabLayout(
+            tabs: sessions.map { session in
+                TabLayout.Tab(
+                    id: session.id,
+                    name: session.title,
+                    directory: ProcessDirectory.current(ofProcess: session.view.process.shellPid)?.path,
+                )
+            },
+            selected: tabs.selected,
+        )
+        layoutStore.save(layout)
+    }
+
+    private func startLayoutPoll() {
+        guard layoutPoll == nil else { return }
+        layoutPoll = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(2))
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                persistLayout()
+            }
+        }
     }
 
     func dismissShellNotice() {
