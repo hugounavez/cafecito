@@ -42,6 +42,7 @@ final class TerminalSession: Identifiable {
         directory: URL,
         shell: String,
         shellEnvironment: [String],
+        userEnvironment: [String],
     ) {
         self.activity = activity
         self.branch = branch
@@ -57,7 +58,7 @@ final class TerminalSession: Identifiable {
         view.startProcess(
             executable: shell,
             args: ["-l"],
-            environment: Terminal.getEnvironmentVariables(termName: "xterm-256color")
+            environment: UserEnvironment.merge(userEnvironment, into: Terminal.getEnvironmentVariables(termName: "xterm-256color"))
                 + activity.shellEnvironment
                 + shellEnvironment
                 + ["SHELL=\(shell)"],
