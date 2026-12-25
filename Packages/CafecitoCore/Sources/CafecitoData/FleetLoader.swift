@@ -85,6 +85,11 @@ public struct FleetLoader: Sendable {
         }
     }
 
+    // Reads one worktree again (per-card Retry); nil means the task was cancelled.
+    public func reload(_ entry: FleetEntry) async -> FleetEntry? {
+        await load(entry)
+    }
+
     private func initialEntries(_ worktrees: [Worktree], tabs: [FleetTab], currentFolder: String?) -> [FleetEntry] {
         let paths = worktrees.map(\.path)
         let names = FleetPlacement.displayNames(for: paths)

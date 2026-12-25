@@ -19,12 +19,7 @@ struct AgentCardView: View {
                         .font(.headline)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Label(card.state.label, systemImage: card.state.symbol)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(card.state.tint)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(card.state.tint.opacity(0.15), in: Capsule())
+                    AgentStateBadge(state: card.state)
                 }
                 if let head = session.branch.head {
                     BranchLabel(head: head)

@@ -85,3 +85,22 @@ extension DetailModeTests {
         #expect(state.mode == .terminal)
     }
 }
+
+extension DetailModeTests {
+    @Test func `fleet switches modes and terminal navigation returns to terminal`() {
+        var state = DetailModeState()
+        state.show(.fleet)
+        #expect(state.mode == .fleet)
+        state.cardOpened()
+        #expect(state.mode == .terminal)
+        state.show(.fleet)
+        state.sidebarClicked()
+        #expect(state.mode == .terminal)
+        state.show(.fleet)
+        state.selectionChanged(previousTabClosed: false)
+        #expect(state.mode == .terminal)
+        state.show(.fleet)
+        state.selectionChanged(previousTabClosed: true)
+        #expect(state.mode == .fleet)
+    }
+}
