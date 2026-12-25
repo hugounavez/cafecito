@@ -46,7 +46,7 @@ public struct CaptureReport: Sendable, Equatable {
             lines.append("  \(field.key) (\(field.availability.label))")
             lines.append("    \(field.summary)")
         }
-        lines.append("  Each text field is cut to \(ActivityEvent.Detail.textLimit) characters.")
+        lines.append("  Each recorded text field is cut to \(ActivityEvent.Detail.textLimit) characters.")
         return lines.joined(separator: "\n")
     }
 

@@ -152,7 +152,10 @@ struct PythonHookRecorderTests {
             let payload = kind == "tool_finished" ? Self.agentPayload : Self.payload
             let result = try run(kind, payload: payload, eventFile: eventFile)
             result.expectSuccess()
-            let batch = EventCodec.standard.decode(try lines(in: eventFile))
+            let writtenLines = try lines(in: eventFile)
+            let line = try #require(writtenLines.first)
+            #expect(!String(decoding: line, as: UTF8.self).contains(#""error""#))
+            let batch = EventCodec.standard.decode(writtenLines)
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.count == 1)
             let event = try #require(batch.events.first)
@@ -163,6 +166,10 @@ struct PythonHookRecorderTests {
                 timestamp: event.timestamp,
             ))
             #expect(event == expected.event)
+            #expect(event.detail?.error == nil)
+            if kind == "tool_failed" {
+                #expect(event.detail?.exitStatus == 3)
+            }
         }
     }
 
@@ -174,9 +181,33 @@ struct PythonHookRecorderTests {
             try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
             try expectExactLine(in: eventFile, dictionary: [
                 "capture_mode": "full",
-                "detail": ["command": "exit 3", "error": "Exit code 3\nboom", "exit_status": 3, "paths": ["/a", "/b", "/c"]],
+                "detail": ["command": "exit 3", "exit_status": 3, "paths": ["/a", "/b", "/c"]],
                 "kind": "tool_failed", "session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1",
-            ], compactJSON: #"{"capture_mode":"full","detail":{"command":"exit 3","error":"Exit code 3\nboom","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
+            ], compactJSON: #"{"capture_mode":"full","detail":{"command":"exit 3","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
+        }
+    }
+
+    @Test func `failed non-Bash tool records metadata without error text`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"{"hook_event_name":"PostToolUseFailure","tool_name":"Read","duration_ms":12,"is_interrupt":true,"error":"secret error"}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "capture_mode": "full", "duration_ms": 12, "is_interrupt": true,
+                "kind": "tool_failed", "tool_name": "Read",
+            ], compactJSON: #"{"capture_mode":"full","duration_ms":12,"is_interrupt":true,"kind":"tool_failed","tool_name":"Read"}"#)
+            let line = try #require(try lines(in: eventFile).first)
+            #expect(!String(decoding: line, as: UTF8.self).contains("secret error"))
+        }
+    }
+
+    @Test func `failed Bash command without an exit code records no detail`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            try run("tool_failed", payload: #"{"tool_name":"Bash","error":"Command timed out"}"#, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "capture_mode": "full", "kind": "tool_failed", "tool_name": "Bash",
+            ], compactJSON: #"{"capture_mode":"full","kind":"tool_failed","tool_name":"Bash"}"#)
         }
     }
 

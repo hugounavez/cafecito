@@ -43,7 +43,6 @@ struct HookRecordTests {
     @Test func `full mode keeps the text`() throws {
         #expect(try record(Self.payload, mode: .full).event.detail == .init(
             command: "secret command",
-            error: "secret error",
             paths: ["/secret/a", "/secret/b", "/secret/c"],
             prompt: "secret prompt",
         ))
@@ -63,7 +62,7 @@ struct HookRecordTests {
         let detail = try record(payload, mode: .full).event.detail
 
         #expect(detail?.prompt?.count == 2000)
-        #expect(detail?.error?.count == 2000)
+        #expect(detail?.error == nil)
         #expect(detail?.command?.count == 2000)
         #expect(detail?.paths?.first?.count == 2000)
     }
@@ -73,10 +72,14 @@ struct HookRecordTests {
         return try #require(HookRecord.make(kind: kind, payload: payload, captureMode: mode, timestamp: Date(timeIntervalSince1970: 1))).event
     }
 
-    @Test func `a failed command keeps its exit code in full mode with the error text`() throws {
-        let detail = try failure(#"Exit code 3\nsecret"#, mode: .full).detail
+    @Test func `a failed command keeps its exit code in full mode and drops the error text`() throws {
+        let event = try failure(#"Exit code 3\nsecret"#, mode: .full)
 
-        #expect(detail == .init(error: "Exit code 3\nsecret", exitStatus: 3))
+        #expect(event.detail == .init(exitStatus: 3))
+        let line = String(decoding: try EventCodec.standard.line(for: event), as: UTF8.self)
+        #expect(line.contains(#""exit_status":3"#))
+        #expect(!line.contains(#""error""#))
+        #expect(!line.contains("secret"))
     }
 
     @Test func `a failed command keeps only its exit code in metadata mode`() throws {

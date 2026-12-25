@@ -30,6 +30,11 @@ struct CapturedFieldTests {
         #expect(Set(CapturedField.all.map(\.key)).count == CapturedField.all.count)
     }
 
+    @Test func `error output is never recorded`() throws {
+        let field = try #require(CapturedField.all.first { $0.key == "detail.error" })
+        #expect(field.availability == .neverRecorded)
+    }
+
     @Test func `fails when an event or its detail gains a property that was not listed`() throws {
         let detail = try #require(fullEvent.detail)
         let eventProperties = Mirror(reflecting: fullEvent).children.count

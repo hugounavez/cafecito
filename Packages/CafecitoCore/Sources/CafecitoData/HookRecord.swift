@@ -54,7 +54,6 @@ package struct HookRecord: Sendable {
         let paths = [input?.filePath, input?.notebookPath, input?.path].compactMap { cut($0?.value) }
         let detail = ActivityEvent.Detail(
             command: cut(input?.command?.value),
-            error: cut(payload.error?.value),
             exitStatus: exitStatus,
             paths: paths.isEmpty ? nil : paths,
             prompt: cut(payload.prompt?.value ?? (isAgentCall ? input?.prompt?.value : nil)),

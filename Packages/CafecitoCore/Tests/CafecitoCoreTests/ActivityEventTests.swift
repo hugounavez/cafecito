@@ -67,6 +67,11 @@ struct ActivityEventSchemaTests {
         #expect(event.notificationType == "idle_prompt")
     }
 
+    @Test func `old event line still decodes error text`() throws {
+        let event = try decode(#"{"timestamp":1,"kind":"tool_failed","detail":{"error":"boom"}}"#)
+        #expect(event.detail?.error == "boom")
+    }
+
     @Test func `partial detail keeps the other fields empty`() throws {
         let event = try decode(#"{"timestamp":1,"kind":"tool_started","detail":{"command":"ls"}}"#)
         #expect(event.detail == .init(command: "ls"))

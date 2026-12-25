@@ -1,5 +1,5 @@
 {
   "name": "cafecito-reporter",
-  "description": "Reports Claude Code session state to the Cafecito tab it runs in. Records events and prompt, command, path and error text.",
+  "description": "Reports Claude Code session state to the Cafecito tab it runs in. Records events, prompt, command, path and sub-agent result text, and failed Bash command exit codes.",
   "version": "0.2.0"
 }
