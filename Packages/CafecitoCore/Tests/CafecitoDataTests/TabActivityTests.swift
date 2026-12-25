@@ -64,21 +64,30 @@ struct TabActivityTests {
     @Test func `forgets the status once capture resumes`() async throws {
         try await withTemporaryDirectory { directory in
             let url = directory.appending(path: "tab.jsonl")
-            let activity = makeActivity(url)
+            let fileManager = SwitchableFileManager()
+            fileManager.refusesPermissions = true
+            let activity = TabActivity(
+                id: UUID(),
+                poller: EventFilePoller(url: url),
+                captureModeFiles: CaptureModeFiles(fileManager: fileManager),
+                defaultCaptureMode: .full,
+                shellEnvironment: [],
+                pacer: PollPacer.fast(),
+            )
             activity.applyCaptureMode()
             activity.start()
             try appendRaw(line("tool_started"), to: url)
             try await wait { activity.status == .running }
 
-            activity.setDefaultCaptureMode(.full)
-            #expect(activity.status == .running)
-            activity.setDefaultCaptureMode(.off)
-            #expect(activity.status == .running)
-            activity.setDefaultCaptureMode(.metadataOnly)
+            fileManager.refusesPermissions = false
+            activity.retryCaptureMode()
 
             #expect(activity.status == .unknown)
             try appendRaw(line("turn_finished"), to: url)
             try await wait { activity.status == .idle }
+
+            activity.retryCaptureMode()
+            #expect(activity.status == .idle)
         }
     }
 

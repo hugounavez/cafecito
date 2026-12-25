@@ -5,7 +5,7 @@ import Testing
 @MainActor
 @Suite("ActivityFiles")
 struct ActivityFilesTests {
-    private let settings = CaptureSettings(defaults: makeDefaults())
+    private let settings = CaptureSettings()
 
     @Test func `each tab gets its own file in the directory`() {
         let directory = URL(filePath: "/tmp/activity", directoryHint: .isDirectory)
@@ -32,7 +32,6 @@ struct ActivityFilesTests {
         try await withTemporaryDirectory { directory in
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
-            settings.defaultMode = .full
 
             let activity = files.makeActivity(
                 for: tab,
@@ -46,6 +45,15 @@ struct ActivityFilesTests {
                 "CAFECITO_EVENT_FILE=\(activity.eventFile.path)",
             ])
             #expect(FileManager.default.fileExists(atPath: activity.eventFile.path))
+        }
+    }
+
+    @Test func `new tabs capture in full`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = ActivityFiles(directory: directory).makeActivity(settings: settings)
+
+            #expect(activity.defaultCaptureMode == .full)
+            #expect(activity.captureState == .applied(.full))
             let mode = try CaptureModeFiles().read(for: activity.eventFile)
             #expect(mode == .full)
         }

@@ -7,7 +7,7 @@ import Observation
 public final class TabActivity {
     public private(set) var card = AgentCard.empty
     public private(set) var captureState = CaptureState.applied(.off)
-    public private(set) var defaultCaptureMode: CaptureMode
+    public let defaultCaptureMode: CaptureMode
     public private(set) var pythonIsAvailable = true
     public private(set) var failure: String?
     public private(set) var feed: ActivityFeed
@@ -153,11 +153,6 @@ public final class TabActivity {
                 reason: error.localizedDescription,
             )
         }
-    }
-
-    func setDefaultCaptureMode(_ mode: CaptureMode) {
-        defaultCaptureMode = mode
-        retryCaptureMode()
     }
 
     func start() {

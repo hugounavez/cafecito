@@ -14,18 +14,6 @@ public final class CaptureSettings {
         weak var activity: TabActivity?
     }
 
-    private static let defaultsKey = "captureMode"
-
-    public var defaultMode: CaptureMode {
-        didSet {
-            defaults.set(defaultMode.rawValue, forKey: Self.defaultsKey)
-            for activity in activities {
-                activity.setDefaultCaptureMode(defaultMode)
-            }
-        }
-    }
-
-    @ObservationIgnored private let defaults: UserDefaults
     private var tabs: [Tab] = []
 
     public var failures: [CaptureFailure] {
@@ -38,14 +26,7 @@ public final class CaptureSettings {
         tabs.compactMap(\.activity)
     }
 
-    public init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        if defaults.object(forKey: Self.defaultsKey) == nil {
-            defaultMode = .metadataOnly
-        } else {
-            defaultMode = CaptureMode(rawValue: defaults.string(forKey: Self.defaultsKey) ?? "") ?? .off
-        }
-    }
+    public init() {}
 
     func add(_ activity: TabActivity) {
         activity.onRelease = { [weak self] in self?.removeReleasedTabs() }
