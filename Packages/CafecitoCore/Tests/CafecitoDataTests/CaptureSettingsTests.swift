@@ -1,7 +1,6 @@
 import CafecitoCore
 @testable import CafecitoData
 import Foundation
-import Observation
 import Testing
 
 @MainActor
@@ -20,76 +19,6 @@ struct CaptureSettingsTests {
             }
 
             #expect(released == nil)
-        }
-    }
-
-    @Test func `tells observers when a closed tab leaves`() async throws {
-        try await withTemporaryDirectory { directory in
-            let settings = CaptureSettings()
-            var activity: TabActivity? = ActivityFiles(directory: directory)
-                .makeActivity(settings: settings)
-            #expect(activity != nil)
-            let changes = CallLog()
-            withObservationTracking {
-                _ = settings.failures
-            } onChange: {
-                changes.record("changed")
-            }
-
-            activity = nil
-            for _ in 0 ..< 300 where changes.calls.isEmpty {
-                try await Task.sleep(for: .milliseconds(10))
-            }
-
-            #expect(changes.calls == ["changed"])
-        }
-    }
-
-    @Test func `a failed write that cannot remove the old mode says it is still in effect`() async throws {
-        try await withTemporaryDirectory { directory in
-            let fileManager = SwitchableFileManager()
-            let settings = CaptureSettings()
-            let activity = TabActivity(
-                id: UUID(),
-                poller: EventFilePoller(url: directory.appending(path: "tab.jsonl")),
-                captureModeFiles: CaptureModeFiles(fileManager: fileManager),
-                defaultCaptureMode: .full,
-                shellEnvironment: [],
-            )
-            activity.applyCaptureMode()
-            settings.add(activity)
-            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
-            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path) }
-            fileManager.refusesRemoval = true
-
-            activity.retryCaptureMode()
-
-            #expect(activity.captureState.inEffect == .full)
-            #expect(settings.failures.first?.message.contains("still capturing in full") == true)
-        }
-    }
-
-    @Test func `retrying a failed write applies it`() async throws {
-        try await withTemporaryDirectory { directory in
-            let fileManager = SwitchableFileManager()
-            let activity = TabActivity(
-                id: UUID(),
-                poller: EventFilePoller(url: directory.appending(path: "tab.jsonl")),
-                captureModeFiles: CaptureModeFiles(fileManager: fileManager),
-                defaultCaptureMode: .full,
-                shellEnvironment: [],
-            )
-            fileManager.refusesPermissions = true
-            activity.applyCaptureMode()
-            #expect(activity.captureState.failureMessage != nil)
-            #expect(activity.captureState.inEffect == nil)
-
-            fileManager.refusesPermissions = false
-            activity.retryCaptureMode()
-
-            #expect(activity.captureState == .applied(.full))
-            let written = try CaptureModeFiles().read(for: activity.eventFile)
-            #expect(written == .full)
         }
     }
 }

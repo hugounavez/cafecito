@@ -2,11 +2,6 @@ import CafecitoCore
 import Foundation
 import Observation
 
-public struct CaptureFailure: Identifiable, Equatable, Sendable {
-    public let id: UUID
-    public let message: String
-}
-
 @MainActor
 @Observable
 public final class CaptureSettings {
@@ -15,16 +10,6 @@ public final class CaptureSettings {
     }
 
     private var tabs: [Tab] = []
-
-    public var failures: [CaptureFailure] {
-        activities.compactMap { activity in
-            activity.captureState.failureMessage.map { CaptureFailure(id: activity.id, message: $0) }
-        }
-    }
-
-    private var activities: [TabActivity] {
-        tabs.compactMap(\.activity)
-    }
 
     public init() {}
 

@@ -17,7 +17,6 @@ struct SessionRow: View {
     var body: some View {
         HStack {
             StatusIcon(
-                capture: session.activity.captureState,
                 failure: session.activity.failure,
                 status: session.activity.status,
                 warning: session.activity.skippedLinesWarning,

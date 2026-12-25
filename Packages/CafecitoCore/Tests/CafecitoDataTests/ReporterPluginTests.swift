@@ -44,62 +44,30 @@ struct ReporterPluginTests {
         }
     }
 
-    @Test func `the hook recorder writes a private file with the text left out`() async throws {
+    @Test func `the hook recorder appends prompt text to the private event file`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
             let payload = Data(#"{"session_id":"s1","prompt":"secret"}"#.utf8)
 
             #expect(try run(try command(for: "UserPromptSubmit"), eventFile: file, in: directory, payload: payload) == 0)
 
             let text = try String(contentsOf: file, encoding: .utf8)
             #expect(text.contains(#""session_id":"s1""#))
-            #expect(!text.contains("secret"))
+            #expect(text.contains("secret"))
             let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
             #expect(attributes[.posixPermissions] as? Int == 0o600)
-        }
-    }
-
-    @Test func `a change of capture mode applies to the next event of a running tab`() async throws {
-        try await withTemporaryDirectory { directory in
-            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
-            let hook = try command(for: "UserPromptSubmit")
-            let steps: [(mode: CaptureMode, prompt: String)] = [
-                (.full, "first"), (.metadataOnly, "second"), (.off, "third"), (.full, "fourth"),
-            ]
-
-            for step in steps {
-                let payload = Data(#"{"prompt":"\#(step.prompt)"}"#.utf8)
-                #expect(try run(hook, eventFile: file, in: directory, captureMode: step.mode, payload: payload) == 0)
-            }
-
-            let events = try await FileEventLog(url: file).events()
-            #expect(events.map(\.detail?.prompt) == ["first", nil, "fourth"])
-        }
-    }
-
-    @Test(arguments: [nil, "everything"])
-    func `records nothing and says why when the capture mode is unknown`(content: String?) async throws {
-        try await withTemporaryDirectory { directory in
-            let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
-            if let content {
-                try Data(content.utf8).write(to: directory.appending(path: "tab.capture"))
-            }
-
-            let status = try run(try command(for: "Stop"), eventFile: file, in: directory, captureMode: nil)
-
-            #expect(status == 1)
-            #expect(!FileManager.default.fileExists(atPath: file.path))
         }
     }
 
     @Test func `parallel writers do not mix lines`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .notDirectory)
+            try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
             let prompt = String(repeating: "x", count: 2000)
             let payload = Data(#"{"prompt":"\#(prompt)"}"#.utf8)
             let input = directory.appending(path: "payload.json", directoryHint: .notDirectory)
             try payload.write(to: input)
-            try CaptureModeFiles().write(.full, for: file)
             let script = "for i in 1 2 3 4 5 6 7 8; do (for j in 1 2 3 4 5 6 7 8 9 10; do "
                 + "python3 -I \"$CLAUDE_PLUGIN_ROOT/hooks/record.py\" prompt_submitted < \"$INPUT\"; done) & done; wait"
             let process = Process()
@@ -124,6 +92,7 @@ struct ReporterPluginTests {
     @Test func `each hook writes an event the app understands`() async throws {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab events.jsonl", directoryHint: .notDirectory)
+            try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
             for entry in Self.expected {
                 #expect(try run(try command(for: entry.hook), eventFile: file, in: directory) == 0)
             }
@@ -176,14 +145,10 @@ struct ReporterPluginTests {
         _ command: String,
         eventFile: URL?,
         in directory: URL,
-        captureMode: CaptureMode? = .metadataOnly,
         payload: Data = Data(repeating: 0x20, count: 200_000),
     ) throws -> Int32 {
         let input = directory.appending(path: "hook-input.json", directoryHint: .notDirectory)
         try payload.write(to: input)
-        if let eventFile, let captureMode {
-            try CaptureModeFiles().write(captureMode, for: eventFile)
-        }
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", command]

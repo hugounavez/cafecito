@@ -199,8 +199,6 @@ struct AttentionNotifierTests {
             let activity = TabActivity(
                 id: tab,
                 poller: EventFilePoller(url: url),
-                captureModeFiles: CaptureModeFiles(),
-                defaultCaptureMode: .full,
                 shellEnvironment: [],
                 pacer: PollPacer.fast(),
             )

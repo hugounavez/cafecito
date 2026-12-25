@@ -10,7 +10,6 @@ public struct CaptureReport: Sendable, Equatable {
             Self.commandSection(plugin),
             Self.hookSection(hooks),
             Self.fieldSection(),
-            Self.modeSection(),
             Self.retentionSection(retention, directory: directory),
         ].joined(separator: "\n\n")
     }
@@ -48,15 +47,6 @@ public struct CaptureReport: Sendable, Equatable {
             lines.append("    \(field.summary)")
         }
         lines.append("  Each text field is cut to \(ActivityEvent.Detail.textLimit) characters.")
-        return lines.joined(separator: "\n")
-    }
-
-    private static func modeSection() -> String {
-        var lines = ["CAPTURE MODES"]
-        for mode in CaptureMode.allCases {
-            let keys = CapturedField.all.filter { $0.isRecorded(in: mode) }.map(\.key)
-            lines.append("  \(mode.title): \(keys.isEmpty ? "records nothing" : "\(keys.count) fields")")
-        }
         return lines.joined(separator: "\n")
     }
 

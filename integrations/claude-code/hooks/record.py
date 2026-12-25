@@ -68,11 +68,8 @@ def exit_status(payload, kind):
     return status if status < 2**63 else None
 
 
-def event_detail(payload, kind, mode, tool_input, is_agent_call):
+def event_detail(payload, kind, tool_input, is_agent_call):
     status = exit_status(payload, kind)
-    if mode == "metadata":
-        return without_none({"exit_status": status}) or None
-
     paths = [
         cut(value)
         for key in ("file_path", "notebook_path", "path")
@@ -92,7 +89,7 @@ def event_detail(payload, kind, mode, tool_input, is_agent_call):
     }) or None
 
 
-def make_event(payload, kind, mode, timestamp):
+def make_event(payload, kind, timestamp):
     tool_input = field(payload, "tool_input", dict) or {}
     tool_response = field(payload, "tool_response", dict) or {}
     is_agent_call = field(payload, "tool_name") == "Agent"
@@ -102,7 +99,7 @@ def make_event(payload, kind, mode, timestamp):
         "session_id": field(payload, "session_id"),
         "tool_name": field(payload, "tool_name"),
         "tool_use_id": field(payload, "tool_use_id"),
-        "detail": event_detail(payload, kind, mode, tool_input, is_agent_call),
+        "detail": event_detail(payload, kind, tool_input, is_agent_call),
         "agent_id": field(payload, "agent_id"),
         "duration_ms": field(payload, "duration_ms", int),
         "is_interrupt": field(payload, "is_interrupt", bool),
@@ -110,7 +107,7 @@ def make_event(payload, kind, mode, timestamp):
         "agent_type": field(payload, "agent_type"),
         "spawned_agent_id": field(tool_response, "agentId") if is_agent_call else None,
         "spawned_agent_type": field(tool_input, "subagent_type") if is_agent_call else None,
-        "capture_mode": mode,
+        "capture_mode": "full",
     })
 
 
@@ -133,17 +130,7 @@ def main():
         report("expected one event kind")
         return 0
 
-    try:
-        mode = Path(path).with_suffix(".capture").read_bytes().decode("utf-8")
-        if mode not in ("full", "metadata", "off"):
-            raise ValueError("invalid capture mode")
-    except (OSError, ValueError) as error:
-        report(f"cannot read the capture mode, nothing recorded: {error}")
-        return 1
-    if mode == "off":
-        return 0
-
-    event = make_event(parse_payload(raw), sys.argv[1], mode, time.time())
+    event = make_event(parse_payload(raw), sys.argv[1], time.time())
     try:
         append_event(path, event)
     except OSError as error:

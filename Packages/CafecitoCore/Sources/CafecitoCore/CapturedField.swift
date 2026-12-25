@@ -1,13 +1,11 @@
 public struct CapturedField: Sendable, Equatable, Identifiable {
     public enum Availability: Sendable, Equatable {
         case always
-        case fullCaptureOnly
         case neverRecorded
 
         public var label: String {
             switch self {
-            case .always: "Full and Metadata only"
-            case .fullCaptureOnly: "Full only"
+            case .always: "Always"
             case .neverRecorded: "never recorded"
             }
         }
@@ -18,14 +16,6 @@ public struct CapturedField: Sendable, Equatable, Identifiable {
     public let availability: Availability
 
     public var id: String { key }
-
-    public func isRecorded(in mode: CaptureMode) -> Bool {
-        switch (mode, availability) {
-        case (.off, _), (_, .neverRecorded): false
-        case (.metadataOnly, .fullCaptureOnly): false
-        case (.metadataOnly, .always), (.full, .always), (.full, .fullCaptureOnly): true
-        }
-    }
 }
 
 public extension CapturedField {
@@ -46,16 +36,16 @@ public extension CapturedField {
         CapturedField(key: "duration_ms", summary: "How long the tool ran, as reported by Claude Code.", availability: .always),
         CapturedField(key: "is_interrupt", summary: "Whether a failed tool was stopped by the user.", availability: .always),
         CapturedField(key: "notification_type", summary: "The kind of notification Claude Code showed.", availability: .always),
-        CapturedField(key: "capture_mode", summary: "The capture mode of the tab when the event was recorded.", availability: .always),
+        CapturedField(key: "capture_mode", summary: "The capture mode recorded in the event.", availability: .always),
         CapturedField(
             key: "detail.prompt",
             summary: "The text of the prompt you submitted, or the instruction an Agent tool call gave to a sub-agent.",
-            availability: .fullCaptureOnly,
+            availability: .always,
         ),
-        CapturedField(key: "detail.result", summary: "The last message a sub-agent wrote when it stopped.", availability: .fullCaptureOnly),
-        CapturedField(key: "detail.command", summary: "The shell command a tool was asked to run.", availability: .fullCaptureOnly),
-        CapturedField(key: "detail.paths", summary: "The file, notebook or folder paths in the tool input.", availability: .fullCaptureOnly),
-        CapturedField(key: "detail.error", summary: "The error text of a failed tool.", availability: .fullCaptureOnly),
+        CapturedField(key: "detail.result", summary: "The last message a sub-agent wrote when it stopped.", availability: .always),
+        CapturedField(key: "detail.command", summary: "The shell command a tool was asked to run.", availability: .always),
+        CapturedField(key: "detail.paths", summary: "The file, notebook or folder paths in the tool input.", availability: .always),
+        CapturedField(key: "detail.error", summary: "The error text of a failed tool.", availability: .always),
         CapturedField(
             key: "detail.exit_status",
             summary: "The exit code of a failed Bash command, only when Claude Code reports one. It is a number, not text.",
@@ -67,9 +57,9 @@ public extension CapturedField {
 public extension TabFile.Kind {
     var purpose: String {
         switch self {
-        case .capture: "The capture mode chosen for the tab."
         case .events: "Every event recorded for the tab, with the fields listed above."
         case .failure: "Records the most recent hook event write failure."
+        case .legacyCapture: "Left by older versions of Cafecito, which saved a capture setting here. It is no longer read and is deleted with the tab."
         case .lock: "Marks the tab as open, so its files are not deleted while it is in use."
         }
     }

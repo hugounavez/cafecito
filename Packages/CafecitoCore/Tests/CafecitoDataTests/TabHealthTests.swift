@@ -8,7 +8,7 @@ import Testing
 struct TabHealthTests {
     private let start = Date(timeIntervalSince1970: 5000)
 
-    @Test func `is healthy with a writable file and a capture mode`() async throws {
+    @Test func `is healthy with a writable file`() async throws {
         try await withTemporaryDirectory { directory in
             let activity = makeActivity(in: directory)
 
@@ -134,12 +134,9 @@ struct TabHealthTests {
         let activity = TabActivity(
             id: UUID(),
             poller: EventFilePoller(url: file),
-            captureModeFiles: CaptureModeFiles(),
-            defaultCaptureMode: .metadataOnly,
             shellEnvironment: [],
             pacer: PollPacer.fast(),
         )
-        activity.applyCaptureMode()
         return activity
     }
 

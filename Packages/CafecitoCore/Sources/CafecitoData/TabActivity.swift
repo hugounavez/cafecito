@@ -6,16 +6,12 @@ import Observation
 @Observable
 public final class TabActivity {
     public private(set) var card = AgentCard.empty
-    public private(set) var captureState = CaptureState.applied(.off)
-    public let defaultCaptureMode: CaptureMode
     public private(set) var pythonIsAvailable = true
     public private(set) var failure: String?
     public private(set) var feed: ActivityFeed
     public nonisolated let id: UUID
-    private let captureModeFiles: CaptureModeFiles
     private let pacer: PollPacer
     private var lock: TabLock?
-    private var isStopped = false
     @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     private var events: [ActivityEvent] = []
@@ -43,16 +39,12 @@ public final class TabActivity {
     init(
         id: UUID,
         poller: EventFilePoller,
-        captureModeFiles: CaptureModeFiles,
-        defaultCaptureMode: CaptureMode,
         failure: String? = nil,
         feed: ActivityFeed = ActivityFeed(),
         lock: TabLock? = nil,
         shellEnvironment: [String],
         pacer: PollPacer = PollPacer(),
     ) {
-        self.captureModeFiles = captureModeFiles
-        self.defaultCaptureMode = defaultCaptureMode
         self.failure = failure
         self.feed = feed
         self.id = id
@@ -77,7 +69,6 @@ public final class TabActivity {
         processTask = nil
         onBatch = nil
         lock = nil
-        isStopped = true
     }
 
     public func setVisible(_ isVisible: Bool) {
@@ -92,7 +83,6 @@ public final class TabActivity {
         CaptureHealth(
             CaptureHealth.Inputs(
                 eventFileIsWritable: EventFileAccess.isWritable(eventFile),
-                captureMode: captureState.inEffect,
                 lastEventAt: lastEventAt,
                 claudeRunningSince: claudeRunningSince,
                 skippedLineCount: skippedLineCount,
@@ -130,29 +120,6 @@ public final class TabActivity {
     @concurrent
     private static func isClaudeRunning(below processID: pid_t) async -> Bool {
         ProcessTree.hasDescendant(named: "claude", below: processID)
-    }
-
-    public func retryCaptureMode() {
-        let wasRecording = captureState.isRecording
-        applyCaptureMode()
-        if !wasRecording, captureState.isRecording {
-            status = .unknown
-        }
-    }
-
-    func applyCaptureMode() {
-        guard !isStopped else { return }
-        let mode = defaultCaptureMode
-        do {
-            try captureModeFiles.write(mode, for: eventFile)
-            captureState = .applied(mode)
-        } catch {
-            captureState = .failed(
-                requested: mode,
-                inEffect: try? captureModeFiles.read(for: eventFile),
-                reason: error.localizedDescription,
-            )
-        }
     }
 
     func start() {

@@ -6,14 +6,10 @@ struct ActivityFeedFooter: View {
     let activity: TabActivity
 
     var body: some View {
-        if activity.captureState.isRecording {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                if let quiet = activity.feed.ongoingQuiet(at: context.date) {
-                    label(Text(FeedRowText.quiet(quiet)), systemImage: "moon.zzz")
-                }
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if let quiet = activity.feed.ongoingQuiet(at: context.date) {
+                label(Text(FeedRowText.quiet(quiet)), systemImage: "moon.zzz")
             }
-        } else {
-            label(Text("Capture is off"), systemImage: "eye.slash")
         }
     }
 

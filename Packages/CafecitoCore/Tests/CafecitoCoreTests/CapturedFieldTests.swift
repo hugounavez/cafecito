@@ -39,20 +39,6 @@ struct CapturedFieldTests {
         #expect(detailProperties == CapturedField.all.count { $0.key.hasPrefix("detail.") })
     }
 
-    @Test func `off records no field`() {
-        #expect(CapturedField.all.allSatisfy { !$0.isRecorded(in: .off) })
-    }
-
-    @Test func `metadata only records every field except the text`() {
-        let recorded = CapturedField.all.filter { $0.isRecorded(in: .metadataOnly) }
-        #expect(recorded.allSatisfy { $0.availability == .always })
-        #expect(recorded.count == CapturedField.all.count { $0.availability == .always })
-    }
-
-    @Test func `full records every field`() {
-        #expect(CapturedField.all.allSatisfy { $0.isRecorded(in: .full) })
-    }
-
     @Test func `every kind of tab file says what it holds`() {
         #expect(TabFile.Kind.allCases.allSatisfy { !$0.purpose.isEmpty })
         #expect(TabFile.Kind.failure.purpose.contains("hook event write failure"))

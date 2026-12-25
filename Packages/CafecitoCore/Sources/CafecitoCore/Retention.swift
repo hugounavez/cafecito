@@ -30,9 +30,9 @@ public extension RetentionPeriod {
 
 public struct TabFile: Hashable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case capture
         case events = "jsonl"
         case failure
+        case legacyCapture = "capture"
         case lock
     }
 

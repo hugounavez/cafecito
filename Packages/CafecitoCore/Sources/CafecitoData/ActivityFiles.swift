@@ -8,16 +8,13 @@ public struct ActivityFiles {
         URL.applicationSupportDirectory.appending(path: "Cafecito/Events", directoryHint: .isDirectory)
     }
 
-    private let captureModeFiles: CaptureModeFiles
     private let directory: URL
     private let fileManager: FileManager
 
     public init(
         directory: URL = ActivityFiles.standardDirectory,
         fileManager: FileManager = .default,
-        captureModeFiles: CaptureModeFiles = CaptureModeFiles(),
     ) {
-        self.captureModeFiles = captureModeFiles
         self.directory = directory
         self.fileManager = fileManager
     }
@@ -46,13 +43,10 @@ public struct ActivityFiles {
         let activity = TabActivity(
             id: tab,
             poller: EventFilePoller(url: file),
-            captureModeFiles: captureModeFiles,
-            defaultCaptureMode: .full,
             failure: failure,
             lock: lock,
             shellEnvironment: environment,
         )
-        activity.applyCaptureMode()
         settings.add(activity)
         activity.start()
         return activity
