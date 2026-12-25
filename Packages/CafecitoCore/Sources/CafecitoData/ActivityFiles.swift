@@ -28,7 +28,7 @@ public struct ActivityFiles {
     }
 
     @MainActor
-    public func makeActivity(for tab: UUID = UUID(), settings: CaptureSettings) -> TabActivity {
+    public func makeActivity(for tab: UUID = UUID()) -> TabActivity {
         var failure: String?
         var lock: TabLock?
         do {
@@ -47,7 +47,6 @@ public struct ActivityFiles {
             lock: lock,
             shellEnvironment: environment,
         )
-        settings.add(activity)
         activity.start()
         return activity
     }

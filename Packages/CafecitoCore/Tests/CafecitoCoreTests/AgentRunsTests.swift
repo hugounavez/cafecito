@@ -137,11 +137,10 @@ struct AgentRunsTests {
         #expect(runs.lane(agentID: "s1")?.outcome == .noResult)
     }
 
-    @Test func `a stop records the result and the capture mode`() throws {
-        let runs = AgentRuns.project([started("s1"), stopped("s1", result: nil, mode: .metadataOnly)])
+    @Test func `a stop without a result still records the stop time`() throws {
+        let runs = AgentRuns.project([started("s1"), stopped("s1", result: nil)])
         let lane = try #require(runs.lane(agentID: "s1"))
         #expect(lane.result == nil)
-        #expect(lane.resultCaptureMode == .metadataOnly)
         #expect(lane.stoppedAt == date(0))
     }
 
@@ -183,14 +182,13 @@ struct AgentRunsTests {
         ActivityEvent(timestamp: date(0), kind: .subagentStarted, sessionID: "s", agentID: agent, agentType: type)
     }
 
-    private func stopped(_ agent: String, result: String?, mode: CaptureMode = .full) -> ActivityEvent {
+    private func stopped(_ agent: String, result: String?) -> ActivityEvent {
         ActivityEvent(
             timestamp: date(0),
             kind: .subagentStopped,
             sessionID: "s",
             detail: result.map { ActivityEvent.Detail(result: $0) },
             agentID: agent,
-            captureMode: mode,
         )
     }
 }

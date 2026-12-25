@@ -12,7 +12,6 @@ public final class TabActivity {
     public nonisolated let id: UUID
     private let pacer: PollPacer
     private var lock: TabLock?
-    @ObservationIgnored var onRelease: (@MainActor @Sendable () -> Void)?
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     private var events: [ActivityEvent] = []
     private var lastEventAt: Date?
@@ -57,9 +56,6 @@ public final class TabActivity {
     deinit {
         task?.cancel()
         processTask?.cancel()
-        if let onRelease {
-            Task { @MainActor in onRelease() }
-        }
     }
 
     public func stop() {

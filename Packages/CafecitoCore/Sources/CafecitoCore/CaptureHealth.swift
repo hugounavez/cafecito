@@ -32,7 +32,6 @@ public struct CaptureHealth: Sendable, Equatable {
     public enum Severity: Sendable, Equatable {
         case problem
         case warning
-        case note
     }
 
     public enum Reason: Sendable, Equatable, Identifiable {
@@ -86,12 +85,8 @@ public struct CaptureHealth: Sendable, Equatable {
 
     public let reasons: [Reason]
 
-    public var visibleReasons: [Reason] {
-        reasons.filter { $0.severity != .note }
-    }
-
     public var isHealthy: Bool {
-        visibleReasons.isEmpty
+        reasons.isEmpty
     }
 
     public init(_ inputs: Inputs, grace: TimeInterval = Self.defaultGrace) {

@@ -81,7 +81,7 @@ struct CaptureHealthTests {
         var input = inputs()
         input.pythonIsAvailable = false
         input.hookWriteFailure = "disk full"
-        let reasons = CaptureHealth(input).visibleReasons
+        let reasons = CaptureHealth(input).reasons
         #expect(reasons == [.pythonMissing, .hookWriteFailed("disk full")])
         #expect(reasons.map(\.severity) == [.problem, .problem])
         #expect(reasons.map(\.message) == [

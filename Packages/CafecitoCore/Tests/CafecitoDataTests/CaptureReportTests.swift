@@ -62,6 +62,7 @@ struct CaptureReportTests {
             #expect(text.contains("  \(field.key) (\(field.availability.label))"))
             #expect(text.contains(field.summary))
         }
+        #expect(!text.contains("capture_mode"))
         #expect(text.contains("detail.prompt (Always)"))
         #expect(text.contains("tool_name (Always)"))
         #expect(text.contains("detail.exit_status (Always)"))
@@ -69,27 +70,28 @@ struct CaptureReportTests {
         #expect(text.contains("cut to \(ActivityEvent.Detail.textLimit) characters"))
     }
 
-    @Test func `the fields it lists are the fields the hook recorder writes in full`() throws {
-        let payload = Data("""
+    @Test func `the fields it lists are the fields the hook recorder writes`() async throws {
+        let payload = """
         {"session_id":"s","tool_name":"Agent","tool_use_id":"t","agent_id":"a","agent_type":"g","duration_ms":3,
         "is_interrupt":true,"notification_type":"n","prompt":"p","error":"e","last_assistant_message":"r",
         "tool_response":{"agentId":"sa"},
         "tool_input":{"command":"c","file_path":"f","subagent_type":"g"}}
-        """.utf8)
+        """
 
-        let failure = Data(#"{"tool_name":"Bash","error":"Exit code 2\nboom"}"#.utf8)
+        let failure = #"{"tool_name":"Bash","error":"Exit code 2\nboom"}"#
 
-        var written: Set<String> = []
-        for (kind, data) in [(ActivityEvent.Kind.subagentStopped, payload), (.toolFailed, failure)] {
-            let record = try #require(HookRecord.make(
-                kind: kind, payload: data, captureMode: .full, timestamp: Date(timeIntervalSince1970: 1),
-            ))
-            let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record.event)) as? [String: Any])
-            let detail = object["detail"] as? [String: Any] ?? [:]
-            written.formUnion(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
+        try await withTemporaryDirectory { directory in
+            var written: Set<String> = []
+            for (kind, data) in [("subagent_stopped", payload), ("tool_failed", failure)] {
+                let eventFile = directory.appending(path: "\(kind).jsonl")
+                try PythonRecorder.run(kind, payload: data, eventFile: eventFile).expectSuccess()
+                let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: eventFile)) as? [String: Any])
+                let detail = object["detail"] as? [String: Any] ?? [:]
+                written.formUnion(object.keys.filter { $0 != "detail" } + detail.keys.map { "detail.\($0)" })
+            }
+
+            #expect(written == Set(CapturedField.all.filter { $0.availability == .always }.map(\.key)))
         }
-
-        #expect(written == Set(CapturedField.all.filter { $0.availability == .always }.map(\.key)))
     }
 
     @Test func `shows every kind of file without a capture modes section`() throws {

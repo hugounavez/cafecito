@@ -24,7 +24,6 @@ public struct AgentLane: Sendable, Equatable {
     public fileprivate(set) var outcome: Outcome
     public fileprivate(set) var toolUseIDs: [String]
     public fileprivate(set) var result: String?
-    public fileprivate(set) var resultCaptureMode: CaptureMode?
 
     public var toolCallCount: Int {
         toolUseIDs.count
@@ -128,7 +127,6 @@ public struct AgentRuns: Sendable, Equatable {
         lanes[index].stoppedAt = event.timestamp
         lanes[index].outcome = .finished
         lanes[index].result = event.detail?.result
-        lanes[index].resultCaptureMode = event.recordedCaptureMode
     }
 
     private mutating func closeLanes(of sessionID: String?) {

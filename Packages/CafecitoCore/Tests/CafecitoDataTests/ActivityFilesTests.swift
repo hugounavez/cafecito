@@ -5,8 +5,6 @@ import Testing
 @MainActor
 @Suite("ActivityFiles")
 struct ActivityFilesTests {
-    private let settings = CaptureSettings()
-
     @Test func `each tab gets its own file in the directory`() {
         let directory = URL(filePath: "/tmp/activity", directoryHint: .isDirectory)
         let files = ActivityFiles(directory: directory)
@@ -22,7 +20,7 @@ struct ActivityFilesTests {
             try appendRaw("a file, not a folder", to: blocker)
             let files = ActivityFiles(directory: blocker.appending(path: "Events", directoryHint: .isDirectory))
 
-            let activity = files.makeActivity(settings: settings)
+            let activity = files.makeActivity()
 
             #expect(activity.failure?.hasPrefix("Activity unavailable") == true)
         }
@@ -33,10 +31,7 @@ struct ActivityFilesTests {
             let files = ActivityFiles(directory: directory)
             let tab = UUID()
 
-            let activity = files.makeActivity(
-                for: tab,
-                settings: settings,
-            )
+            let activity = files.makeActivity(for: tab)
 
             #expect(activity.id == tab)
             #expect(activity.eventFile == files.eventFile(for: tab))
@@ -45,6 +40,20 @@ struct ActivityFilesTests {
                 "CAFECITO_EVENT_FILE=\(activity.eventFile.path)",
             ])
             #expect(FileManager.default.fileExists(atPath: activity.eventFile.path))
+        }
+    }
+
+    @Test func `does not keep closed tabs alive`() async throws {
+        try await withTemporaryDirectory { directory in
+            var activity: TabActivity? = ActivityFiles(directory: directory).makeActivity()
+            weak let released = activity
+
+            activity = nil
+            for _ in 0 ..< 300 where released != nil {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+
+            #expect(released == nil)
         }
     }
 

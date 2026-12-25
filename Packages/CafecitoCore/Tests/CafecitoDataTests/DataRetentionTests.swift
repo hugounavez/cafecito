@@ -343,8 +343,7 @@ struct DataRetentionTests {
     }
 
     private func makeOpenTab(in directory: URL) -> TabActivity {
-        let settings = CaptureSettings()
-        return ActivityFiles(directory: directory).makeActivity(settings: settings)
+        ActivityFiles(directory: directory).makeActivity()
     }
 
     private func names(in directory: URL) throws -> [String] {

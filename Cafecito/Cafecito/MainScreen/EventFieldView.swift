@@ -17,12 +17,6 @@ struct EventFieldView: View {
                 if mayBeCut {
                     InspectorNote(text: "Long text is cut off when recorded")
                 }
-            case .notCaptured:
-                InspectorNote(text: "Not captured (metadata only)")
-            case .unknownCapture:
-                InspectorNote(text: "Not recorded, and the capture mode of this event is unknown")
-            case .noneRecorded:
-                InspectorNote(text: "None recorded")
             case .notPartOfEvent:
                 EmptyView()
             case .notReported:

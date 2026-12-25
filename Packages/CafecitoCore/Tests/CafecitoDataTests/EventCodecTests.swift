@@ -29,10 +29,10 @@ struct EventCodecTests {
         #expect(batch.events == [event])
     }
 
-    @Test func `an unknown capture mode keeps the line`() {
-        let line = Data(#"{"kind":"session_started","timestamp":3,"capture_mode":"later"}"#.utf8)
+    @Test func `a legacy capture mode keeps the line`() {
+        let line = Data(#"{"kind":"session_started","timestamp":3,"capture_mode":"metadata"}"#.utf8)
         let batch = EventCodec.standard.decode([line])
-        #expect(batch.events.count == 1)
+        #expect(batch.events == [ActivityEvent(timestamp: Date(timeIntervalSince1970: 3), kind: .sessionStarted)])
         #expect(batch.malformedLineCount == 0)
     }
 

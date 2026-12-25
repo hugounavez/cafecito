@@ -2,7 +2,7 @@ import CafecitoCore
 import CafecitoData
 import SwiftUI
 
-struct CaptureSettingsView: View {
+struct SettingsView: View {
     @Bindable var retention: DataRetention
     var notifier: AttentionNotifier
     @State private var isConfirmingClear = false

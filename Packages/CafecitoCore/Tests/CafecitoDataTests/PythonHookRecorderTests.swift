@@ -23,74 +23,13 @@ struct PythonHookRecorderTests {
     "tool_response":{"agentId":"a9"},"tool_input":{"subagent_type":"explorer","prompt":"secret instruction"}}
     """
 
-    private struct RecorderError: Error, CustomStringConvertible {
-        let description: String
-    }
-
-    private struct RecorderRun {
-        let status: Int32
-        let stderr: String
-
-        func expectSuccess() {
-            #expect(status == 0, "Recorder stderr: \(stderr)")
-            #expect(stderr.isEmpty)
-        }
-    }
-
-    private static func script() throws -> URL {
-        var directory = URL(filePath: #filePath).deletingLastPathComponent()
-        while true {
-            let candidate = directory.appending(path: "integrations/claude-code/hooks/record.py")
-            if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
-            let parent = directory.deletingLastPathComponent()
-            guard parent.path != directory.path else {
-                throw RecorderError(description: "Could not find integrations/claude-code/hooks/record.py above \(#filePath)")
-            }
-            directory = parent
-        }
-    }
-
-    private static func python() throws -> URL {
-        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        let candidates = ["/usr/bin/python3"] + path.split(separator: ":", omittingEmptySubsequences: false).map {
-            URL(filePath: $0.isEmpty ? "." : String($0)).appending(path: "python3").path
-        }
-        guard let executable = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-            throw RecorderError(description: "python3 is required for recorder tests but was not found at /usr/bin/python3 or on PATH")
-        }
-        return URL(filePath: executable)
-    }
-
     private func run(
         _ kind: String,
         payload: String = PythonHookRecorderTests.payload,
         eventFile: URL,
         setEventFile: Bool = true,
-    ) throws -> RecorderRun {
-        let process = Process()
-        process.executableURL = try Self.python()
-        process.arguments = ["-I", try Self.script().path, kind]
-        var environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("PYTHON") }
-        environment["CAFECITO_EVENT_FILE"] = setEventFile ? eventFile.path : nil
-        process.environment = environment
-        let input = Pipe()
-        let errors = Pipe()
-        process.standardInput = input
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = errors
-        let finished = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in finished.signal() }
-        try process.run()
-        let deadline = DispatchTime.now() + 10
-        try input.fileHandleForWriting.write(contentsOf: Data(payload.utf8))
-        try input.fileHandleForWriting.close()
-        guard finished.wait(timeout: deadline) == .success else {
-            process.terminate()
-            process.waitUntilExit()
-            throw RecorderError(description: "Python recorder timed out after 10 seconds for \(kind)")
-        }
-        let stderr = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        return RecorderRun(status: process.terminationStatus, stderr: stderr)
+    ) throws -> PythonRecorder.RecorderRun {
+        try PythonRecorder.run(kind, payload: payload, eventFile: eventFile, setEventFile: setEventFile)
     }
 
     private func lines(in eventFile: URL, count: Int = 1) throws -> [Data] {
@@ -131,7 +70,7 @@ struct PythonHookRecorderTests {
             }
             let hooks: [String: [Group]]
         }
-        let url = try Self.script().deletingLastPathComponent().appending(path: "hooks.json")
+        let url = try PythonRecorder.script().deletingLastPathComponent().appending(path: "hooks.json")
         let configuration = try JSONDecoder().decode(HookConfiguration.self, from: Data(contentsOf: url))
         let commands = configuration.hooks.values.flatMap { $0 }.flatMap(\.hooks)
         let kinds = try commands.map { hook in
@@ -145,7 +84,7 @@ struct PythonHookRecorderTests {
     }
 
     @Test(arguments: PythonHookRecorderTests.kinds)
-    func `records each hook kind in full`(kind: String) async throws {
+    func `records each hook kind with expected fields`(kind: String) async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
             try Data().write(to: eventFile)
@@ -159,13 +98,29 @@ struct PythonHookRecorderTests {
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.count == 1)
             let event = try #require(batch.events.first)
-            let expected = try #require(HookRecord.make(
-                kind: ActivityEvent.Kind(name: kind),
-                payload: Data(payload.utf8),
-                captureMode: .full,
-                timestamp: event.timestamp,
-            ))
-            #expect(event == expected.event)
+            let expected: ActivityEvent
+            if kind == "tool_finished" {
+                expected = ActivityEvent(
+                    timestamp: event.timestamp, kind: .toolFinished, sessionID: "s1",
+                    toolName: "Agent", toolUseID: "t1", detail: .init(prompt: "secret instruction"),
+                    spawnedAgentID: "a9", spawnedAgentType: "explorer",
+                )
+            } else {
+                expected = ActivityEvent(
+                    timestamp: event.timestamp, kind: ActivityEvent.Kind(name: kind), sessionID: "s1",
+                    toolName: "Bash", toolUseID: "t1",
+                    detail: .init(
+                        command: "exit 3",
+                        exitStatus: kind == "tool_failed" ? 3 : nil,
+                        paths: ["/a", "/b", "/c"],
+                        prompt: "secret prompt",
+                        result: kind == "subagent_stopped" ? "secret result" : nil,
+                    ),
+                    agentID: "a1", durationMS: 12, isInterrupt: true,
+                    notificationType: "idle_prompt", agentType: "explorer",
+                )
+            }
+            #expect(event == expected)
             #expect(event.detail?.error == nil)
             if kind == "tool_failed" {
                 #expect(event.detail?.exitStatus == 3)
@@ -173,67 +128,166 @@ struct PythonHookRecorderTests {
         }
     }
 
-    @Test func `failed Bash command has the exact full fields`() async throws {
+    @Test func `failed Bash command has the exact fields`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
             try Data().write(to: eventFile)
             let payload = #"{"session_id":"s1","tool_name":"Bash","tool_use_id":"t1","error":"Exit code 3\nboom","tool_input":{"command":"exit 3","file_path":"/a","notebook_path":"/b","path":"/c"}}"#
             try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
             try expectExactLine(in: eventFile, dictionary: [
-                "capture_mode": "full",
                 "detail": ["command": "exit 3", "exit_status": 3, "paths": ["/a", "/b", "/c"]],
                 "kind": "tool_failed", "session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1",
-            ], compactJSON: #"{"capture_mode":"full","detail":{"command":"exit 3","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
+            ], compactJSON: #"{"detail":{"command":"exit 3","exit_status":3,"paths":["/a","/b","/c"]},"kind":"tool_failed","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}"#)
         }
     }
 
-    @Test func `failed non-Bash tool records metadata without error text`() async throws {
+    @Test(arguments: ["secret error", "Exit code 1"])
+    func `failed non-Bash tool records metadata without error text`(error: String) async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
-            let payload = #"{"hook_event_name":"PostToolUseFailure","tool_name":"Read","duration_ms":12,"is_interrupt":true,"error":"secret error"}"#
+            let payload = #"{"hook_event_name":"PostToolUseFailure","tool_name":"Read","duration_ms":12,"is_interrupt":true,"error":"\#(error)"}"#
             try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
             try expectExactLine(in: eventFile, dictionary: [
-                "capture_mode": "full", "duration_ms": 12, "is_interrupt": true,
+                "duration_ms": 12, "is_interrupt": true,
                 "kind": "tool_failed", "tool_name": "Read",
-            ], compactJSON: #"{"capture_mode":"full","duration_ms":12,"is_interrupt":true,"kind":"tool_failed","tool_name":"Read"}"#)
+            ], compactJSON: #"{"duration_ms":12,"is_interrupt":true,"kind":"tool_failed","tool_name":"Read"}"#)
             let line = try #require(try lines(in: eventFile).first)
-            #expect(!String(decoding: line, as: UTF8.self).contains("secret error"))
+            #expect(!String(decoding: line, as: UTF8.self).contains(error))
         }
     }
 
-    @Test func `failed Bash command without an exit code records no detail`() async throws {
+    @Test(arguments: ["Command timed out", "Exit code", "Exit code x", "The Exit code 4 was seen"])
+    func `failed Bash command without an exit code records no detail`(error: String) async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
-            try run("tool_failed", payload: #"{"tool_name":"Bash","error":"Command timed out"}"#, eventFile: eventFile).expectSuccess()
+            try run("tool_failed", payload: #"{"tool_name":"Bash","error":"\#(error)"}"#, eventFile: eventFile).expectSuccess()
             try expectExactLine(in: eventFile, dictionary: [
-                "capture_mode": "full", "kind": "tool_failed", "tool_name": "Bash",
-            ], compactJSON: #"{"capture_mode":"full","kind":"tool_failed","tool_name":"Bash"}"#)
+                "kind": "tool_failed", "tool_name": "Bash",
+            ], compactJSON: #"{"kind":"tool_failed","tool_name":"Bash"}"#)
         }
     }
 
-    @Test func `long text is truncated to 2000 characters`() async throws {
+    @Test func `a Bash command that finished has no exit status`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
-            try Data().write(to: eventFile)
-            let long = String(repeating: "x", count: 3000)
+            try run("tool_finished", payload: #"{"tool_name":"Bash","error":"Exit code 1"}"#, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "kind": "tool_finished", "tool_name": "Bash",
+            ], compactJSON: #"{"kind":"tool_finished","tool_name":"Bash"}"#)
+        }
+    }
+
+    @Test func `wrong typed fields drop only those fields`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"{"session_id":5,"tool_name":"Bash","tool_input":"text","duration_ms":"1"}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "kind": "tool_failed", "tool_name": "Bash",
+            ], compactJSON: #"{"kind":"tool_failed","tool_name":"Bash"}"#)
+        }
+    }
+
+    @Test func `wrong typed tool input fields preserve valid siblings`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"{"tool_name":"Bash","duration_ms":12,"is_interrupt":1,"tool_input":{"command":5,"file_path":false,"path":"/a"}}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "detail": ["paths": ["/a"]], "duration_ms": 12,
+                "kind": "tool_failed", "tool_name": "Bash",
+            ], compactJSON: #"{"detail":{"paths":["/a"]},"duration_ms":12,"kind":"tool_failed","tool_name":"Bash"}"#)
+        }
+    }
+
+    @Test func `only Agent calls record spawned agent fields and the tool input prompt`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"{"tool_name":"Bash","tool_response":{"agentId":"a9"},"tool_input":{"subagent_type":"x","prompt":"p"}}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "kind": "tool_failed", "tool_name": "Bash",
+            ], compactJSON: #"{"kind":"tool_failed","tool_name":"Bash"}"#)
+        }
+    }
+
+    @Test func `a non-object tool response drops only the spawned agent ID`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"{"tool_name":"Agent","tool_response":"text","tool_input":{"subagent_type":"x"}}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "kind": "tool_failed", "spawned_agent_type": "x", "tool_name": "Agent",
+            ], compactJSON: #"{"kind":"tool_failed","spawned_agent_type":"x","tool_name":"Agent"}"#)
+        }
+    }
+
+    @Test func `Agent calls record links and instructions without response content`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let payload = #"""
+            {"session_id":"s1","tool_name":"Agent","tool_use_id":"t1","agent_type":"general-purpose",
+            "last_assistant_message":"secret result",
+            "tool_response":{"agentId":"a9","content":"secret content","totalTokens":5},
+            "tool_input":{"prompt":"secret instruction","subagent_type":"explorer","description":"secret"}}
+            """#
+            try run("tool_finished", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "agent_type": "general-purpose", "detail": ["prompt": "secret instruction"],
+                "kind": "tool_finished", "session_id": "s1", "spawned_agent_id": "a9",
+                "spawned_agent_type": "explorer", "tool_name": "Agent", "tool_use_id": "t1",
+            ], compactJSON: #"{"agent_type":"general-purpose","detail":{"prompt":"secret instruction"},"kind":"tool_finished","session_id":"s1","spawned_agent_id":"a9","spawned_agent_type":"explorer","tool_name":"Agent","tool_use_id":"t1"}"#)
+        }
+    }
+
+    @Test func `long submitted prompt is truncated to 2000 characters`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
             let cut = String(repeating: "x", count: 2000)
+            let long = cut + String(repeating: "y", count: 1000)
             try run("prompt_submitted", payload: #"{"prompt":"\#(long)"}"#, eventFile: eventFile).expectSuccess()
             try expectExactLine(in: eventFile, dictionary: [
-                "capture_mode": "full", "detail": ["prompt": cut], "kind": "prompt_submitted",
-            ], compactJSON: #"{"capture_mode":"full","detail":{"prompt":"\#(cut)"},"kind":"prompt_submitted"}"#)
+                "detail": ["prompt": cut], "kind": "prompt_submitted",
+            ], compactJSON: #"{"detail":{"prompt":"\#(cut)"},"kind":"prompt_submitted"}"#)
         }
     }
 
-    @Test func `unreadable payload still records the hook`() async throws {
+    @Test func `long prompt command and paths are truncated to 2000 characters`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let cut = String(repeating: "x", count: 2000)
+            let long = cut + String(repeating: "y", count: 1000)
+            let payload = #"{"prompt":"\#(long)","error":"\#(long)","tool_input":{"command":"\#(long)","path":"\#(long)"}}"#
+            try run("tool_failed", payload: payload, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "detail": ["command": cut, "paths": [cut], "prompt": cut], "kind": "tool_failed",
+            ], compactJSON: #"{"detail":{"command":"\#(cut)","paths":["\#(cut)"],"prompt":"\#(cut)"},"kind":"tool_failed"}"#)
+        }
+    }
+
+    @Test func `long subagent result is truncated to 2000 characters`() async throws {
+        try await withTemporaryDirectory { directory in
+            let eventFile = directory.appending(path: "events.jsonl")
+            let cut = String(repeating: "x", count: 2000)
+            let long = cut + String(repeating: "y", count: 1000)
+            try run("subagent_stopped", payload: #"{"last_assistant_message":"\#(long)"}"#, eventFile: eventFile).expectSuccess()
+            try expectExactLine(in: eventFile, dictionary: [
+                "detail": ["result": cut], "kind": "subagent_stopped",
+            ], compactJSON: #"{"detail":{"result":"\#(cut)"},"kind":"subagent_stopped"}"#)
+        }
+    }
+
+    @Test(arguments: ["", "not json", "[1]", #"{"prompt":"#])
+    func `unreadable payload still records the hook`(payload: String) async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
             try Data().write(to: eventFile)
-            let result = try run("session_started", payload: "not json", eventFile: eventFile)
+            let result = try run("session_started", payload: payload, eventFile: eventFile)
             #expect(result.status == 0)
             #expect(result.stderr.contains("payload is not readable"))
             try expectExactLine(in: eventFile, dictionary: [
-                "capture_mode": "full", "kind": "session_started",
-            ], compactJSON: #"{"capture_mode":"full","kind":"session_started"}"#)
+                "kind": "session_started",
+            ], compactJSON: #"{"kind":"session_started"}"#)
         }
     }
 
@@ -288,13 +342,13 @@ struct PythonHookRecorderTests {
         }
     }
 
-    @Test func `records in full when a stale capture file says off`() async throws {
+    @Test func `records prompt despite a stale capture file`() async throws {
         try await withTemporaryDirectory { directory in
             let eventFile = directory.appending(path: "events.jsonl")
             try Data("off".utf8).write(to: directory.appending(path: "events.capture"))
             try run("session_started", eventFile: eventFile).expectSuccess()
             let text = try String(contentsOf: eventFile, encoding: .utf8)
-            #expect(text.contains(#""capture_mode":"full""#))
+            #expect(text.contains(#""prompt":"secret prompt""#))
         }
     }
 
