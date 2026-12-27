@@ -15,6 +15,7 @@ public final class TabActivity {
     @ObservationIgnored public var onBatch: (@MainActor (EventBatch) -> Void)?
     public private(set) var events: [ActivityEvent] = []
     public private(set) var lastEventAt: Date?
+    private var lastCapturedAt: Date?
     private var claudeRunningSince: Date?
     private let poller: EventFilePoller
     public nonisolated let shellEnvironment: [String]
@@ -89,7 +90,7 @@ public final class TabActivity {
         CaptureHealth(
             CaptureHealth.Inputs(
                 eventFileIsWritable: EventFileAccess.isWritable(eventFile),
-                lastEventAt: lastEventAt,
+                lastEventAt: lastCapturedAt,
                 claudeRunningSince: claudeRunningSince,
                 skippedLineCount: skippedLineCount,
                 now: now,
@@ -153,6 +154,7 @@ public final class TabActivity {
         }
         if let latest = batch.events.map(\.timestamp).max() {
             lastEventAt = max(latest, lastEventAt ?? latest)
+            lastCapturedAt = max(latest, lastCapturedAt ?? latest)
         }
         skippedLineCount += batch.malformedLineCount
         status = batch.events.reduce(status) { $0.applying($1) }
