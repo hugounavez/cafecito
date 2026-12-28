@@ -52,6 +52,21 @@ struct TabHealthTests {
         }
     }
 
+    @Test func `does not report a missing event after the recorded events are cleared`() async throws {
+        try await withTemporaryDirectory { directory in
+            let activity = makeActivity(in: directory)
+            activity.start()
+            activity.noteClaude(running: true, at: Date(timeIntervalSince1970: 0))
+            try appendRaw(#"{"kind":"session_started","timestamp":10}"# + "\n", to: activity.eventFile)
+            try await wait { activity.lastEventAt != nil }
+
+            try activity.clear()
+            try await wait { activity.lastEventAt == nil }
+
+            #expect(activity.health(at: Date(timeIntervalSince1970: 600)).reasons.isEmpty)
+        }
+    }
+
     @Test func `accepts the events that arrive after claude starts`() async throws {
         try await withTemporaryDirectory { directory in
             let activity = makeActivity(in: directory)
