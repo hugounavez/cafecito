@@ -116,16 +116,7 @@ struct RecorderSelfTestTests {
     }
 
     private static func script() throws -> URL {
-        var directory = URL(filePath: #filePath).deletingLastPathComponent()
-        while true {
-            let candidate = directory.appending(path: "integrations/claude-code/hooks/record.py")
-            if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
-            let parent = directory.deletingLastPathComponent()
-            guard parent.path != directory.path else {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            directory = parent
-        }
+        try shippedPluginDirectory().appending(path: "hooks/record.py")
     }
 
     private func makeScript(_ body: String, in directory: URL) throws -> URL {

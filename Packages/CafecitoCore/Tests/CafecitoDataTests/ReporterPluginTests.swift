@@ -33,9 +33,9 @@ struct ReporterPluginTests {
         ("SessionEnd", .sessionEnded),
     ]
 
-    private let plugin = URL(filePath: #filePath)
-        .appending(path: "../../../../../integrations/claude-code", directoryHint: .isDirectory)
-        .standardizedFileURL
+    private var plugin: URL {
+        get throws { try shippedPluginDirectory() }
+    }
 
     @Test func `does nothing outside a Cafecito tab`() async throws {
         try await withTemporaryDirectory { directory in
@@ -75,7 +75,7 @@ struct ReporterPluginTests {
             process.arguments = ["-c", script]
             process.environment = [
                 ActivityFiles.environmentKey: file.path,
-                "CLAUDE_PLUGIN_ROOT": plugin.path,
+                "CLAUDE_PLUGIN_ROOT": try plugin.path,
                 "PATH": "/usr/bin:/bin",
                 "INPUT": input.path,
             ]
@@ -153,7 +153,7 @@ struct ReporterPluginTests {
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", command]
         var environment = ["PATH": "/usr/bin:/bin"]
-        environment["CLAUDE_PLUGIN_ROOT"] = plugin.path
+        environment["CLAUDE_PLUGIN_ROOT"] = try plugin.path
         environment[ActivityFiles.environmentKey] = eventFile?.path
         process.environment = environment
         process.standardError = FileHandle.nullDevice
@@ -166,9 +166,9 @@ struct ReporterPluginTests {
 
 @Suite("Bundled plugin")
 struct BundledPluginTests {
-    private let source = URL(filePath: #filePath)
-        .appending(path: "../../../../../integrations/claude-code", directoryHint: .isDirectory)
-        .standardizedFileURL
+    private var source: URL {
+        get throws { try shippedPluginDirectory() }
+    }
 
     private func bundle(copyingInto directory: URL) throws -> Bundle {
         let resources = directory.appending(path: "Test.app/Contents/Resources", directoryHint: .isDirectory)

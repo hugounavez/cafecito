@@ -5,12 +5,10 @@ import Testing
 
 @Suite("Capture report")
 struct CaptureReportTests {
-    private let pluginDirectory = URL(filePath: #filePath)
-        .appending(path: "../../../../../integrations/claude-code", directoryHint: .isDirectory)
-        .standardizedFileURL
-
     private var hooksFile: URL {
-        pluginDirectory.appending(path: "hooks/hooks.json", directoryHint: .notDirectory)
+        get throws {
+            try shippedPluginDirectory().appending(path: "hooks/hooks.json", directoryHint: .notDirectory)
+        }
     }
 
     private func report(directory: URL? = nil, retention: RetentionPeriod = .never) throws -> String {
@@ -113,7 +111,7 @@ struct CaptureReportTests {
     @Test func `shows the folder the files are kept in`() throws {
         let directory = URL(filePath: "/tmp/cafecito-events", directoryHint: .isDirectory)
         let text = try CaptureReport(
-            plugin: ReporterPlugin(hooksURL: hooksFile, directory: nil), retention: .never, directory: directory,
+            plugin: ReporterPlugin(hooksURL: try hooksFile, directory: nil), retention: .never, directory: directory,
         ).text
 
         #expect(text.contains("Files are in /tmp/cafecito-events and readable only by you."))
