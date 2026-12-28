@@ -4,12 +4,11 @@ import Testing
 
 @Suite("Reporter skill")
 struct ReporterSkillTests {
-    private let pluginSkill = URL(filePath: #filePath)
-        .appending(
-            path: "../../../../../integrations/claude-code/skills/session-reporter/SKILL.md",
-            directoryHint: .notDirectory,
-        )
-        .standardizedFileURL
+    private var pluginSkill: URL {
+        get throws {
+            try shippedPluginDirectory().appending(path: "skills/session-reporter/SKILL.md", directoryHint: .notDirectory)
+        }
+    }
 
     @Test func `shows the exact text the plugin ships`() throws {
         let shipped = try Data(contentsOf: pluginSkill)
@@ -29,7 +28,7 @@ struct ReporterSkillTests {
         #expect(frontmatter.contains("name: session-reporter"))
         #expect(frontmatter.contains("disable-model-invocation: true"))
         #expect(frontmatter.contains("allowed-tools: []"))
-        #expect(pluginSkill.deletingLastPathComponent().lastPathComponent == "session-reporter")
+        #expect(try pluginSkill.deletingLastPathComponent().lastPathComponent == "session-reporter")
     }
 
     @Test func `fails with an error when the file is missing`() {

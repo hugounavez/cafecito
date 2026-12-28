@@ -33,6 +33,19 @@ final class RecordingFileManager: FileManager {
     }
 }
 
+func shippedPluginDirectory(from file: String = #filePath) throws -> URL {
+    var directory = URL(filePath: file).deletingLastPathComponent()
+    while true {
+        let candidate = directory.appending(path: "integrations/claude-code", directoryHint: .isDirectory)
+        if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+        let parent = directory.deletingLastPathComponent()
+        guard parent.path != directory.path else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: "integrations/claude-code above \(file)"])
+        }
+        directory = parent
+    }
+}
+
 func makeDefaults() -> UserDefaults {
     let name = "cafecito-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name) ?? .standard
