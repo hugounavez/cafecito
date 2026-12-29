@@ -111,8 +111,8 @@ struct ContentView: View {
                             ) {
                                 focusTerminal(session.view)
                             }
-                                .id(session.id)
-                                .frame(minWidth: 240, idealWidth: 300, maxWidth: 480, maxHeight: .infinity)
+                            .id(session.id)
+                            .frame(minWidth: 240, idealWidth: 300, maxWidth: 480, maxHeight: .infinity)
                         }
                     }
                 }
@@ -122,7 +122,7 @@ struct ContentView: View {
                 }
                 .focusedSceneValue(\.paneSwitchRequests, $paneSwitchRequests)
                 .focusedSceneValue(\.terminalFind, session.find)
-                .focusedSceneValue(\.closeTab, { store.requestClose(session) })
+                .focusedSceneValue(\.closeTab) { store.requestClose(session) }
                 .onChange(of: paneSwitchRequests) {
                     switchPaneFocus(terminal: session.view)
                 }
@@ -180,10 +180,10 @@ struct ContentView: View {
         }
         .focusedSceneValue(\.newTab, addSession)
         .focusedSceneValue(\.newTabInCurrentFolder, addSessionInCurrentFolder)
-        .focusedSceneValue(\.runClaude, {
+        .focusedSceneValue(\.runClaude) {
             detailMode.show(.terminal)
             store.runClaude(fontSize: fontSize)
-        })
+        }
         .sheet(item: Binding(
             get: { store.worktreeChoice },
             set: { if $0 == nil { store.cancelWorktreeChoice() } },
