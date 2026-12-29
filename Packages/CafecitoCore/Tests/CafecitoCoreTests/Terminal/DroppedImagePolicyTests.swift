@@ -45,7 +45,7 @@ struct DroppedImagePolicyTests {
         #expect(!DroppedImagePolicy.isOwned(name))
     }
 
-    @Test(arguments: [0.0, 82_800.0, 86_400.0, 86_401.0])
+    @Test(arguments: [0.0, 82800.0, 86400.0, 86401.0])
     func `applies the 24 hour age limit`(age: TimeInterval) {
         let doomed = DroppedImagePolicy.filesToDelete([file(age, id: 0)], now: now)
         #expect(doomed.count == (age > DroppedImagePolicy.maximumAge ? 1 : 0))
@@ -58,14 +58,14 @@ struct DroppedImagePolicyTests {
     }
 
     @Test func `deletes all but the newest 50 files`() {
-        let files = (0..<60).map { file(TimeInterval($0), id: $0) }
+        let files = (0 ..< 60).map { file(TimeInterval($0), id: $0) }
         let doomed = DroppedImagePolicy.filesToDelete(files, now: now)
-        #expect(doomed == (50..<60).map { name(TimeInterval($0), id: $0) }.sorted())
+        #expect(doomed == (50 ..< 60).map { name(TimeInterval($0), id: $0) }.sorted())
     }
 
     @Test func `combines the age limit with the count limit`() {
-        var files = (0..<52).map { file(TimeInterval($0), id: $0) }
-        files += (52..<55).map { file(25 * 60 * 60, id: $0) }
+        var files = (0 ..< 52).map { file(TimeInterval($0), id: $0) }
+        files += (52 ..< 55).map { file(25 * 60 * 60, id: $0) }
         let expected = [
             name(50, id: 50),
             name(51, id: 51),
@@ -81,7 +81,7 @@ struct DroppedImagePolicyTests {
     }
 
     @Test func `returns doomed names in sorted order`() {
-        let files = (0..<60).map { file(TimeInterval($0), id: $0) }
+        let files = (0 ..< 60).map { file(TimeInterval($0), id: $0) }
         let doomed = DroppedImagePolicy.filesToDelete(files, now: now)
         #expect(doomed == doomed.sorted())
     }

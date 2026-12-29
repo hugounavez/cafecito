@@ -24,6 +24,7 @@ final class TerminalSession: Identifiable {
             automatic: TabTitle.automatic(directory: currentDirectory?.path, home: NSHomeDirectory()),
         )
     }
+
     let view: DroppableTerminalView
     let find: TerminalFind
     let isWrapped: Bool

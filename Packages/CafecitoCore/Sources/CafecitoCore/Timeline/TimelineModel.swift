@@ -129,7 +129,7 @@ public struct TimelineModel: Sendable, Equatable {
         TimelineModel(tabs: tabs, window: .following(scale, clock: clock), trackWidth: trackWidth)
     }
 
-    // O(n) filtering, O(k log k) stable sorting, and O(k) clustering for k in-window events.
+    /// O(n) filtering, O(k log k) stable sorting, and O(k) clustering for k in-window events.
     private static func lane(for tab: TimelineTab, window: TimelineWindow, mergeDistance: TimeInterval) -> TimelineLane {
         var earlierCount = 0
         var laterCount = 0
@@ -186,7 +186,7 @@ public struct TimelineModel: Sendable, Equatable {
                 count: next - first,
                 kinds: kinds,
                 index: markers.count,
-                eventIndices: events[first..<next].map(\.index),
+                eventIndices: events[first ..< next].map(\.index),
             ))
             first = next
         }

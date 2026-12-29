@@ -64,7 +64,8 @@ public enum UserEnvironment {
         guard let stored = defaults.object(forKey: key) else { return ([], nil) }
         if let data = stored as? Data,
            let rows = try? JSONDecoder().decode([EnvironmentRow].self, from: data),
-           Set(rows.map(\.id)).count == rows.count {
+           Set(rows.map(\.id)).count == rows.count
+        {
             return (rows, nil)
         }
         return ([], "The saved environment variables could not be read and were ignored.")
@@ -77,7 +78,7 @@ public enum UserEnvironment {
             return nil
         }
         do {
-            defaults.set(try JSONEncoder().encode(rows), forKey: key)
+            try defaults.set(JSONEncoder().encode(rows), forKey: key)
             return nil
         } catch {
             return "The environment variables could not be saved."
@@ -95,9 +96,9 @@ public enum UserEnvironment {
     private static func isValidName(_ name: String) -> Bool {
         for (index, scalar) in name.unicodeScalars.enumerated() {
             switch scalar.value {
-            case 65...90, 97...122, 95:
+            case 65 ... 90, 97 ... 122, 95:
                 continue
-            case 48...57 where index > 0:
+            case 48 ... 57 where index > 0:
                 continue
             default:
                 return false

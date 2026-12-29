@@ -42,7 +42,7 @@ public struct TimelineScale: Sendable, Hashable {
         return ticks.reversed()
     }
 
-    // Relative labels stay independent of time zones and daylight saving time.
+    /// Relative labels stay independent of time zones and daylight saving time.
     public static func relativeLabel(secondsBeforeEnd: TimeInterval) -> String {
         let rounded = secondsBeforeEnd.rounded()
         guard rounded.isFinite, rounded > 0, rounded < Double(Int.max) else { return "now" }
@@ -84,16 +84,16 @@ public struct TimelineTick: Sendable, Equatable {
     }
 }
 
-extension TimelineScale {
-    public static let pickerSpans = [60, 300, 900, 3600].map { TimelineScale(span: $0) }
-    public static let defaultWindow = TimelineScale(span: 900)
+public extension TimelineScale {
+    static let pickerSpans = [60, 300, 900, 3600].map { TimelineScale(span: $0) }
+    static let defaultWindow = TimelineScale(span: 900)
 
-    public func refreshInterval(trackWidth: Double) -> TimeInterval {
+    func refreshInterval(trackWidth: Double) -> TimeInterval {
         guard trackWidth.isFinite, trackWidth > 0 else { return 1 }
         return max(1, span / trackWidth)
     }
 
-    public var pickerLabel: String {
+    var pickerLabel: String {
         String(Self.relativeLabel(secondsBeforeEnd: span).dropFirst())
     }
 }

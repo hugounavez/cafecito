@@ -56,7 +56,7 @@ struct HookFailureFileTests {
 
     @Test func `invalid UTF-8 is decoded lossily`() async throws {
         try await withTemporaryDirectory { directory in
-            try Data([0x61, 0xff, 0x62, 0x0a, 0x63]).write(to: directory.appending(path: "tab.failure"))
+            try Data([0x61, 0xFF, 0x62, 0x0A, 0x63]).write(to: directory.appending(path: "tab.failure"))
             #expect(HookFailureFile().read(for: directory.appending(path: "tab.jsonl")) == "a�b")
         }
     }

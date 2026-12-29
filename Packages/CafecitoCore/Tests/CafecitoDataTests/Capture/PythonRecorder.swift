@@ -39,7 +39,7 @@ enum PythonRecorder {
     ) throws -> RecorderRun {
         let process = Process()
         process.executableURL = try Self.python()
-        process.arguments = ["-I", try Self.script().path, kind]
+        process.arguments = try ["-I", Self.script().path, kind]
         var environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("PYTHON") }
         environment["CAFECITO_EVENT_FILE"] = setEventFile ? eventFile.path : nil
         process.environment = environment

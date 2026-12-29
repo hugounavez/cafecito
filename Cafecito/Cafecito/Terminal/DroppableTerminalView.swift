@@ -46,7 +46,7 @@ final class DroppableTerminalView: LocalProcessTerminalView {
         Task { @MainActor [weak self] in
             let result = await Task.detached {
                 do throws(DroppedImageError) {
-                    return Result<URL, DroppedImageError>.success(try store.save(data))
+                    return try Result<URL, DroppedImageError>.success(store.save(data))
                 } catch {
                     return .failure(error)
                 }

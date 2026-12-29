@@ -59,7 +59,7 @@ public struct LoginShellPath: Sendable {
                 try await Task.sleep(for: .milliseconds(20))
             }
             guard process.terminationReason == .exit, process.terminationStatus == 0 else { return nil }
-            return extractPath(from: try Data(contentsOf: file))
+            return try extractPath(from: Data(contentsOf: file))
         } catch {
             if process.isRunning { await stop(process) }
             return nil

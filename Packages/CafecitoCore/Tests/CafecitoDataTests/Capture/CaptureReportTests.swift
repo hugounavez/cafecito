@@ -22,7 +22,7 @@ struct CaptureReportTests {
         for (event, groups) in hooks {
             for group in groups {
                 for entry in try #require(group["hooks"] as? [[String: Any]]) {
-                    shipped.append((event, try #require(entry["command"] as? String)))
+                    try shipped.append((event, #require(entry["command"] as? String)))
                 }
             }
         }
@@ -111,7 +111,7 @@ struct CaptureReportTests {
     @Test func `shows the folder the files are kept in`() throws {
         let directory = URL(filePath: "/tmp/cafecito-events", directoryHint: .isDirectory)
         let text = try CaptureReport(
-            plugin: ReporterPlugin(hooksURL: try hooksFile, directory: nil), retention: .never, directory: directory,
+            plugin: ReporterPlugin(hooksURL: hooksFile, directory: nil), retention: .never, directory: directory,
         ).text
 
         #expect(text.contains("Files are in /tmp/cafecito-events and readable only by you."))
