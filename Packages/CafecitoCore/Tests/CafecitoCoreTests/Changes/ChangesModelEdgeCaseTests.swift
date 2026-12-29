@@ -31,7 +31,7 @@ struct ChangesModelEdgeCaseTests {
     }
 
     @Test func `caps 2500 untracked files at the default limit`() {
-        let porcelain = (0..<2500).map { "?? file-\($0)\0" }.joined()
+        let porcelain = (0 ..< 2500).map { "?? file-\($0)\0" }.joined()
         let model = ChangesModel(entries: StatusParser.parse(porcelain))
         let untracked = model.sections.first { $0.section == .untracked }
         #expect(untracked?.rows.count == 2000)

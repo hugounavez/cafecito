@@ -127,7 +127,7 @@ public struct ChangesModel: Equatable, Sendable {
             }
             text = "\(totalCount) \(totalCount == 1 ? "change" : "changes"): " + counts.joined(separator: ", ")
         }
-        return ([text] + [hiddenNote, warningNote].compactMap { $0 }).joined(separator: ". ")
+        return ([text] + [hiddenNote, warningNote].compactMap(\.self)).joined(separator: ". ")
     }
 
     public init(entries: [StatusEntry], rowLimit: Int = 2000, warningCount: Int = 0) {

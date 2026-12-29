@@ -13,7 +13,7 @@ public struct DetailModeState: Sendable, Equatable {
         keepsChangesForTabSwitch = false
     }
 
-    // Selecting the event's tab fires a selection change that would otherwise return to the terminal.
+    /// Selecting the event's tab fires a selection change that would otherwise return to the terminal.
     public mutating func openChangesFromInspector(switchingTab: Bool) {
         show(.changes)
         keepsChangesForTabSwitch = switchingTab

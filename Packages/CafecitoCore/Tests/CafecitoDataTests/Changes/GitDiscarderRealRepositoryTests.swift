@@ -20,14 +20,13 @@ private func gitWorks() -> Bool {
 
 @Suite(.enabled(if: gitWorks(), "git is not installed"))
 struct GitDiscarderRealRepositoryTests {
-
     private func write(_ text: String, _ path: String, in folder: URL) throws {
         try Data(text.utf8).write(to: folder.appending(path: path))
     }
 
     private func rows(in folder: URL, service: GitService) async throws -> [ChangeRow] {
         let result = await ChangesLoader(git: service).load(folder: folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             throw GitError.unexpectedOutput
         }
         return model.sections.flatMap(\.rows)
@@ -43,10 +42,9 @@ struct GitDiscarderRealRepositoryTests {
         try await service.run(["status", "--porcelain=v1", "-z"], in: folder).standardOutput
     }
 
-
     private func plan(_ section: ChangeSection, in folder: URL, service: GitService) async throws -> DiscardPlan {
         let state = await ChangesLoader(git: service).load(folder: folder)
-        guard case .loaded(let model) = state else { throw GitError.unexpectedOutput }
+        guard case let .loaded(model) = state else { throw GitError.unexpectedOutput }
         return try DiscardPlan.section(section, in: model).get()
     }
 
@@ -54,12 +52,12 @@ struct GitDiscarderRealRepositoryTests {
         let plan = try await plan(section, in: folder, service: service)
         let discarder = GitDiscarder(git: service, queue: RepositoryWriteQueue())
         switch await discarder.prepare(plan, folder: folder) {
-        case .success(let prepared): return await discarder.perform(prepared, folder: folder)
-        case .failure(let refusal): return DiscardOutcome(discarded: [], notDiscarded: plan.rows.map { $0.gitPath.display }, refusal: refusal)
+        case let .success(prepared): return await discarder.perform(prepared, folder: folder)
+        case let .failure(refusal): return DiscardOutcome(discarded: [], notDiscarded: plan.rows.map(\.gitPath.display), refusal: refusal)
         }
     }
 
-    @Test func restoresModifiedDeletedAndStaged() async throws {
+    @Test func `restores modified deleted and staged`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified", "file", in: folder)
@@ -78,7 +76,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func cleansLiteralNamesAndDirectory() async throws {
+    @Test func `cleans literal names and directory`() async throws {
         try await withRepository { folder, service in
             for name in ["-x", "with space", "new\nline"] {
                 try write("new", name, in: folder)
@@ -92,7 +90,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func ignoredFilesRemainAndPartialProgressIsReported() async throws {
+    @Test func `ignored files remain and partial progress is reported`() async throws {
         try await withRepository { folder, service in
             try FileManager.default.createDirectory(at: folder.appending(path: ".git/info"), withIntermediateDirectories: true)
             try write("*.ignored\n", ".git/info/exclude", in: folder)
@@ -111,7 +109,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func symlinkSafety() async throws {
+    @Test func `symlink safety`() async throws {
         try await withRepository { folder, service in
             try await withTemporaryDirectory { outside in
                 try write("outside", "file", in: outside)
@@ -130,7 +128,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func staleAndIndexLock() async throws {
+    @Test func `stale and index lock`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified", "file", in: folder)
@@ -151,9 +149,9 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func secondChunkIndexLockReportsPartialProgress() async throws {
+    @Test func `second chunk index lock reports partial progress`() async throws {
         try await withRepository { folder, service in
-            let names = (0...200).map { String(format: "file%03d", $0) }
+            let names = (0 ... 200).map { String(format: "file%03d", $0) }
             for name in names { try write("original", name, in: folder) }
             _ = try await service.run(["add", "--"] + names, in: folder)
             _ = try await service.run(["commit", "-m", "Initial"], in: folder)
@@ -175,7 +173,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func readOnlyTrackedFile() async throws {
+    @Test func `read only tracked file`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified", "file", in: folder)
@@ -187,7 +185,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func combiningCharacterAfterSlashDoesNotBypassGuard() async throws {
+    @Test func `combining character after slash does not bypass guard`() async throws {
         try await withRepository { folder, _ in
             try await withTemporaryDirectory { outside in
                 try FileManager.default.createSymbolicLink(at: folder.appending(path: "link"), withDestinationURL: outside)
@@ -196,7 +194,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func trackedDirectoryReplacementRefused() async throws {
+    @Test func `tracked directory replacement refused`() async throws {
         try await withRepository { folder, service in
             try await commitFile("notes", in: folder, service: service)
             try FileManager.default.removeItem(at: folder.appending(path: "notes"))
@@ -212,7 +210,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func editsAfterPrepareAreStale() async throws {
+    @Test func `edits after prepare are stale`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified", "file", in: folder)
@@ -229,7 +227,7 @@ struct GitDiscarderRealRepositoryTests {
         }
     }
 
-    @Test func newDirectoryContentsAfterPrepareAreStale() async throws {
+    @Test func `new directory contents after prepare are stale`() async throws {
         try await withRepository { folder, service in
             try FileManager.default.createDirectory(at: folder.appending(path: "dir"), withIntermediateDirectories: false)
             try write("first", "dir/first", in: folder)

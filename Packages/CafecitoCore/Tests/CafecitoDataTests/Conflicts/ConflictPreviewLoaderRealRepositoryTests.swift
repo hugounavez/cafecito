@@ -31,7 +31,7 @@ struct ConflictPreviewLoaderRealRepositoryTests {
     }
 
     private func conflictRow(in folder: URL, git: GitService) async throws -> ChangeRow {
-        guard case .loaded(let model) = await ChangesLoader(git: git).load(folder: folder),
+        guard case let .loaded(model) = await ChangesLoader(git: git).load(folder: folder),
               let row = model.sections.first(where: { $0.section == .conflicts })?.rows.first
         else { throw GitError.unexpectedOutput }
         return row
@@ -49,7 +49,7 @@ struct ConflictPreviewLoaderRealRepositoryTests {
             let row = try await conflictRow(in: folder, git: git)
             #expect(row.conflictKind == .bothModified)
             let loader = ConflictPreviewLoader(git: git)
-            guard case .loaded(let model)? = await loader.load(row: row, folder: folder) else {
+            guard case let .loaded(model)? = await loader.load(row: row, folder: folder) else {
                 Issue.record("Expected a loaded conflict preview")
                 return
             }
@@ -57,8 +57,8 @@ struct ConflictPreviewLoaderRealRepositoryTests {
             #expect(model.operationTitle == "Merging feature into main")
             #expect(model.pane(.ours)?.title == "Ours (main (current))")
             #expect(model.pane(.theirs)?.title == "Theirs (feature (incoming))")
-            guard case .lines(let ours)? = model.pane(.ours)?.body, case .lines(let theirs)? = model.pane(.theirs)?.body,
-                  case .lines(let working)? = model.pane(.workingTree)?.body
+            guard case let .lines(ours)? = model.pane(.ours)?.body, case let .lines(theirs)? = model.pane(.theirs)?.body,
+                  case let .lines(working)? = model.pane(.workingTree)?.body
             else {
                 Issue.record("Expected text panes")
                 return
@@ -79,7 +79,7 @@ struct ConflictPreviewLoaderRealRepositoryTests {
             let git = GitService(runner: ProcessGitRunner(timeout: .seconds(20), environment: environment(in: folder)))
             let entries = StatusParser.parse("UU file.txt\0")
             let row = try #require(ChangesModel(entries: entries).sections.first?.rows.first)
-            guard case .failed(let message)? = await ConflictPreviewLoader(git: git).load(row: row, folder: folder) else {
+            guard case let .failed(message)? = await ConflictPreviewLoader(git: git).load(row: row, folder: folder) else {
                 Issue.record("Expected a failure")
                 return
             }

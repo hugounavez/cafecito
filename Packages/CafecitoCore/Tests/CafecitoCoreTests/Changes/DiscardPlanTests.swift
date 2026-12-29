@@ -30,7 +30,7 @@ struct DiscardPlanTests {
         #expect(DiscardPlan.section(.untracked, in: model("?? a\0?? b\0", limit: 1)) == .failure(.tooManyRows(hidden: 1)))
     }
 
-    @Test func trackedCommandsAndStaging() throws {
+    @Test func `tracked commands and staging`() throws {
         let model = model("MM -x\0 D with space\0 M new\nline\0?? renamed/\0")
         let rows = try #require(model.sections.first { $0.section == .unstaged }).rows
         let plan = try DiscardPlan.make(rows: rows + rows, in: model).get()
@@ -41,18 +41,18 @@ struct DiscardPlanTests {
         ])
     }
 
-    @Test func untrackedCommandsAndChunks() throws {
+    @Test func `untracked commands and chunks`() throws {
         let model = model("?? folder/\0?? -x\0?? with space\0?? new\nline\0")
         let plan = try DiscardPlan.section(.untracked, in: model).get()
         #expect(plan.commands().map(\.arguments) == [
             ["--literal-pathspecs", "clean", "-f", "--", "-x", "new\nline", "with space"],
             ["--literal-pathspecs", "clean", "-fd", "--", "folder/"],
         ])
-        let large = self.model((0..<401).map { "?? f\($0)\0" }.joined())
+        let large = self.model((0 ..< 401).map { "?? f\($0)\0" }.joined())
         #expect(try DiscardPlan.section(.untracked, in: large).get().commands().map(\.paths.count) == [200, 200, 1])
     }
 
-    @Test func verifiesSectionMembershipAndKinds() throws {
+    @Test func `verifies section membership and kinds`() throws {
         let original = model(" M a\0 D b\0?? renamed\0")
         let plan = try DiscardPlan.section(.unstaged, in: original).get()
         #expect(plan.verify(against: original) == nil)

@@ -13,14 +13,14 @@ public enum DiscardRefusal: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .empty: "There are no changes to discard."
-        case .conflicted(let path): "Resolve the conflict in \(path.display) first."
-        case .stagedRow(let path): "\(path.display) is staged and cannot be discarded here."
+        case let .conflicted(path): "Resolve the conflict in \(path.display) first."
+        case let .stagedRow(path): "\(path.display) is staged and cannot be discarded here."
         case .mixedSections: "Discard tracked changes and untracked items separately."
-        case .intentToAdd(let path): "\(path.display) is marked for addition; unstage it first."
-        case .unsafePath(let path): "Unsafe repository path: \(path.display)."
+        case let .intentToAdd(path): "\(path.display) is marked for addition; unstage it first."
+        case let .unsafePath(path): "Unsafe repository path: \(path.display)."
         case .unreadablePath: "Some paths are not valid UTF-8; nothing was changed."
-        case .tooManyRows(let hidden): "\(hidden) changes are hidden. Please discard individually."
-        case .tooLargeToVerify(let path): "\(path.display) is too large to verify before deleting; delete it manually"
+        case let .tooManyRows(hidden): "\(hidden) changes are hidden. Please discard individually."
+        case let .tooLargeToVerify(path): "\(path.display) is too large to verify before deleting; delete it manually"
         case .stale: "The repository changed, refresh and try again."
         }
     }
@@ -46,7 +46,7 @@ public struct DiscardPlan: Equatable, Sendable {
     public let alsoStaged: Set<GitPath>
     public let coversSection: ChangeSection?
     public let sectionCount: Int?
-    public private(set) var snapshot: DiscardSnapshot? = nil
+    public private(set) var snapshot: DiscardSnapshot?
 
     public func with(snapshot: DiscardSnapshot) -> DiscardPlan {
         var copy = self
@@ -89,7 +89,8 @@ public struct DiscardPlan: Equatable, Sendable {
                 .map { String(decoding: $0, as: UTF8.self) }
             guard !path.bytes.isEmpty, path.bytes.first != 47, !path.bytes.contains(0),
                   !components.contains(""), !components.contains("."), !components.contains(".."),
-                  !components.contains(where: { $0.lowercased() == ".git" }) else {
+                  !components.contains(where: { $0.lowercased() == ".git" })
+            else {
                 return .failure(.unsafePath(path))
             }
         }
@@ -106,7 +107,7 @@ public struct DiscardPlan: Equatable, Sendable {
         let paths = rows.map(\.gitPath).filter { seen.insert($0).inserted }
         func commands(_ paths: [GitPath], prefix: [String]) -> [GitWriteCommand] {
             stride(from: 0, to: paths.count, by: GitWriteRequest.chunkSize).map { start in
-                let chunk = Array(paths[start..<min(start + GitWriteRequest.chunkSize, paths.count)])
+                let chunk = Array(paths[start ..< min(start + GitWriteRequest.chunkSize, paths.count)])
                 return GitWriteCommand(arguments: prefix + chunk.map(\.display), paths: chunk)
             }
         }

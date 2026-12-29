@@ -29,7 +29,7 @@ struct ChangesScreen: View {
                 VStack(alignment: .leading) {
                     Text(folder?.lastPathComponent ?? "Changes")
                         .font(.headline)
-                    if case .loaded(let model) = visibleState {
+                    if case let .loaded(model) = visibleState {
                         Text(model.summary)
                             .foregroundStyle(.secondary)
                     }
@@ -169,11 +169,10 @@ struct ChangesScreen: View {
             store.load(folder: folder)
         }
         .task(id: DiffTaskID(selection: store.selection, revision: store.revision, folder: folder)) {
-            let row: ChangeRow?
-            if case .loaded(let model) = visibleState, let selection = store.selection {
-                row = model.row(for: selection)
+            let row: ChangeRow? = if case let .loaded(model) = visibleState, let selection = store.selection {
+                model.row(for: selection)
             } else {
-                row = nil
+                nil
             }
             if row?.section == .conflicts {
                 diff.load(row: nil, folder: folder)
@@ -208,7 +207,7 @@ struct ChangesScreen: View {
     }
 
     private var uncommittedCount: Int? {
-        if case .loaded(let model) = visibleState { model.totalCount } else { nil }
+        if case let .loaded(model) = visibleState { model.totalCount } else { nil }
     }
 
     private var visibleState: ChangesLoadState {
@@ -230,7 +229,7 @@ struct ChangesScreen: View {
                 systemImage: "folder.badge.questionmark",
                 description: Text(visibleState.message ?? ""),
             )
-        case .gitFailed(let message):
+        case let .gitFailed(message):
             ContentUnavailableView {
                 Label("Could not load changes", systemImage: "exclamationmark.triangle")
             } description: {
@@ -238,7 +237,7 @@ struct ChangesScreen: View {
             } actions: {
                 Button("Retry") { store.load(folder: folder) }
             }
-        case .loaded(let model):
+        case let .loaded(model):
             let hasConflicts = model.sections.contains { $0.section == .conflicts }
             if model.isEmpty {
                 ContentUnavailableView {
@@ -365,13 +364,13 @@ struct ChangesScreen: View {
 
     private func prepareDiscard(_ result: Result<DiscardPlan, DiscardRefusal>) {
         switch result {
-        case .success(let plan):
+        case let .success(plan):
             Task {
                 if let prepared = await store.prepareDiscard(plan, folder: folder) {
                     pendingDiscard = prepared
                 }
             }
-        case .failure(let refusal): store.reportDiscardRefusal(refusal)
+        case let .failure(refusal): store.reportDiscardRefusal(refusal)
         }
     }
 }

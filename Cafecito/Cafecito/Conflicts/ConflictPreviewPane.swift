@@ -12,13 +12,13 @@ struct ConflictPreviewPane: View {
             ProgressView()
                 .accessibilityLabel("Loading conflict")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .notConflicted(let path):
+        case let .notConflicted(path):
             ContentUnavailableView(
                 "\(path) is no longer conflicted",
                 systemImage: "checkmark.circle",
                 description: Text("It was resolved while this screen was open. The list has been refreshed."),
             )
-        case .failed(let message):
+        case let .failed(message):
             ContentUnavailableView {
                 Label("Could not load conflict", systemImage: "exclamationmark.triangle")
             } description: {
@@ -26,12 +26,11 @@ struct ConflictPreviewPane: View {
             } actions: {
                 Button("Retry", action: retry)
             }
-        case .loaded(let model):
+        case let .loaded(model):
             LoadedConflictView(model: model)
                 .id(model.path)
         }
     }
-
 }
 
 private struct LoadedConflictView: View {
@@ -77,7 +76,7 @@ private struct LoadedConflictView: View {
                 }
                 Divider()
                 switch pane.body {
-                case .lines(let lines):
+                case let .lines(lines):
                     ScrollView([.horizontal, .vertical]) {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(lines) { line in
@@ -90,7 +89,7 @@ private struct LoadedConflictView: View {
                         }
                     }
                     .accessibilityLabel(pane.accessibilityLabel)
-                case .message(let message):
+                case let .message(message):
                     ContentUnavailableView(message, systemImage: "doc.text")
                         .accessibilityLabel(pane.accessibilityLabel)
                 }

@@ -31,7 +31,7 @@ struct ChangesLoaderTests {
         let result = await ChangesLoader(git: GitService(runner: runner)).load(folder: folder)
         #expect(await runner.arguments == ["--no-pager", "--no-optional-locks", "-c", "color.ui=false", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=normal"])
         #expect(await runner.folder == folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             Issue.record("Expected loaded changes")
             return
         }
@@ -39,14 +39,14 @@ struct ChangesLoaderTests {
         #expect(model.sections.flatMap(\.rows).map(\.displayPath) == ["old name -> new name", "file with spaces"])
     }
 
-    @Test func `preserves unreadable status paths for discard refusal`() async throws {
+    @Test func `preserves unreadable status paths for discard refusal`() async {
         let bytes = Data([63, 63, 32, 255, 0])
         let runner = ChangesGitRunner(.success(GitOutput(
             status: 0, standardOutput: String(decoding: bytes, as: UTF8.self),
             standardError: "", standardOutputData: bytes,
         )))
         let result = await ChangesLoader(git: GitService(runner: runner)).load(folder: folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             Issue.record("Expected loaded changes")
             return
         }

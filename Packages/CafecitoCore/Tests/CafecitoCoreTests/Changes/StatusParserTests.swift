@@ -6,7 +6,7 @@ struct StatusParserTests {
         #expect(StatusParser.parse("").isEmpty)
     }
 
-    @Test func stagedOnly() throws {
+    @Test func `staged only`() throws {
         let entry = try #require(StatusParser.parse("M  x\0").first)
         #expect(entry.path == "x")
         #expect(entry.index == .modified)
@@ -16,7 +16,7 @@ struct StatusParserTests {
         #expect(entry.kind == .ordinary)
     }
 
-    @Test func unstagedOnly() throws {
+    @Test func `unstaged only`() throws {
         let entry = try #require(StatusParser.parse(" M x\0").first)
         #expect(entry.index == .unmodified)
         #expect(entry.worktree == .modified)
@@ -25,7 +25,7 @@ struct StatusParserTests {
         #expect(entry.kind == .ordinary)
     }
 
-    @Test func stagedAndUnstaged() throws {
+    @Test func `staged and unstaged`() throws {
         let entry = try #require(StatusParser.parse("MM x\0").first)
         #expect(entry.index == .modified)
         #expect(entry.worktree == .modified)
@@ -88,7 +88,7 @@ struct StatusParserTests {
         #expect(entry.kind == .renamedOrCopied)
     }
 
-    @Test func renameWithWorktreeEdit() throws {
+    @Test func `rename with worktree edit`() throws {
         let entry = try #require(StatusParser.parse("RM new\0old\0").first)
         #expect(entry.path == "new")
         #expect(entry.originalPath == "old")
@@ -104,17 +104,17 @@ struct StatusParserTests {
         #expect(entry.kind == .renamedOrCopied)
     }
 
-    @Test func pathWithSpaces() throws {
+    @Test func `path with spaces`() throws {
         let entry = try #require(StatusParser.parse("M  my file.txt\0").first)
         #expect(entry.path == "my file.txt")
     }
 
-    @Test func unicodePath() throws {
+    @Test func `unicode path`() throws {
         let entry = try #require(StatusParser.parse("M  café.txt\0").first)
         #expect(entry.path == "café.txt")
     }
 
-    @Test func recordAfterRenameIsOrdinary() throws {
+    @Test func `record after rename is ordinary`() throws {
         let entries = StatusParser.parse("R  new.txt\0old.txt\0 M other.txt\0")
         #expect(entries.count == 2)
         #expect(entries[0].originalPath == "old.txt")
@@ -125,7 +125,7 @@ struct StatusParserTests {
         #expect(second.kind == .ordinary)
     }
 
-    @Test func missingOriginalPath() throws {
+    @Test func `missing original path`() throws {
         let result = StatusParser.parseWithWarnings("R  new.txt\0")
         #expect(result.warnings == [.missingOriginalPath(path: "new.txt")])
         let entry = try #require(result.entries.first)
@@ -133,7 +133,7 @@ struct StatusParserTests {
         #expect(entry.originalPath == nil)
     }
 
-    @Test func malformedRecordsAreSkipped() {
+    @Test func `malformed records are skipped`() {
         let result = StatusParser.parseWithWarnings("x\0M\0MMx path\0 M good.txt\0")
         #expect(result.warnings == [
             .malformedRecord("x"),
@@ -145,13 +145,13 @@ struct StatusParserTests {
     }
 
     @Test(arguments: ["M  a.txt\0", "M  a.txt"])
-    func trailingNUL(_ input: String) throws {
+    func `trailing NUL`(_ input: String) {
         let entries = StatusParser.parse(input)
         #expect(entries.count == 1)
         #expect(entries.first?.path == "a.txt")
     }
 
-    @Test func typeChange() throws {
+    @Test func `type change`() throws {
         let staged = try #require(StatusParser.parse("T  x\0").first)
         #expect(staged.index == .typeChanged)
         #expect(staged.worktree == .unmodified)
@@ -165,7 +165,7 @@ struct StatusParserTests {
         #expect(unstaged.isUnstaged)
     }
 
-    @Test func unknownCode() throws {
+    @Test func `unknown code`() throws {
         let entry = try #require(StatusParser.parse("K  x\0").first)
         #expect(entry.index == .unknown("K"))
         #expect(entry.worktree == .unmodified)

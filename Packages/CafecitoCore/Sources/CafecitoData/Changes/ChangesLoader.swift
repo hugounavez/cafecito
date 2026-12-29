@@ -20,7 +20,7 @@ public struct ChangesLoader: Sendable {
             guard !Task.isCancelled else { return nil }
             switch error {
             case .cancelled: return nil
-            case .notARepository(let folder): return .notARepository(folder: folder)
+            case let .notARepository(folder): return .notARepository(folder: folder)
             default: return .gitFailed(message: error.message)
             }
         }

@@ -20,7 +20,6 @@ private func gitWorks() -> Bool {
 
 @Suite(.enabled(if: gitWorks(), "git is not installed"))
 struct ConflictReaderRealRepositoryTests {
-
     private func commit(_ content: Data?, path: String, in folder: URL, git: GitService) async throws {
         let file = folder.appending(path: path)
         if let content {
@@ -59,7 +58,7 @@ struct ConflictReaderRealRepositoryTests {
             #expect(versions.theirs.content == text("theirs\n"))
             #expect(versions.sides.theirs == "feature (incoming)")
             #expect(versions.sides.ours == "main (current)")
-            if case .text(let markers, _) = versions.workingTree {
+            if case let .text(markers, _) = versions.workingTree {
                 #expect(markers.contains("<<<<<<<"))
             } else { Issue.record("Expected conflict markers") }
             #expect(try Data(contentsOf: index) == before)

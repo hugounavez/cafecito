@@ -39,7 +39,7 @@ public enum StatusCode: Equatable, Sendable, RawRepresentable {
         case .unmerged: "U"
         case .untracked: "?"
         case .ignored: "!"
-        case .unknown(let character): character
+        case let .unknown(character): character
         }
     }
 }
@@ -71,10 +71,12 @@ public struct StatusEntry: Equatable, Sendable {
     public var isStaged: Bool {
         !isConflicted && index != .unmodified && index != .untracked && index != .ignored
     }
+
     public var isUnstaged: Bool {
         !isConflicted && !isUntracked && !isIgnored &&
             worktree != .unmodified && worktree != .untracked && worktree != .ignored
     }
+
     public var kind: Kind {
         if isConflicted { return .conflicted }
         if isUntracked { return .untracked }

@@ -15,20 +15,19 @@ public struct ConflictSides: Equatable, Sendable {
 
     public static func make(operation: ConflictOperation, head: String) -> Self {
         let current = "\(head) (current)"
-        let labels: (String, String, Bool)
-        switch operation {
-        case .merge(let incoming):
-            labels = (current, incoming.map { "\($0) (incoming)" } ?? "Incoming changes", false)
-        case .rebase(let onto, let branch):
-            labels = ("\(onto) (upstream)", branch.map { "\($0) (your commit)" } ?? "Your commit", true)
-        case .cherryPick(let commit):
-            labels = (current, "Cherry-picked \(commit)", false)
-        case .revert(let commit):
-            labels = (current, "Reverting \(commit)", false)
+        let labels: (String, String, Bool) = switch operation {
+        case let .merge(incoming):
+            (current, incoming.map { "\($0) (incoming)" } ?? "Incoming changes", false)
+        case let .rebase(onto, branch):
+            ("\(onto) (upstream)", branch.map { "\($0) (your commit)" } ?? "Your commit", true)
+        case let .cherryPick(commit):
+            (current, "Cherry-picked \(commit)", false)
+        case let .revert(commit):
+            (current, "Reverting \(commit)", false)
         case .stash:
-            labels = ("Current changes", "Stashed changes", false)
+            ("Current changes", "Stashed changes", false)
         case .unknown:
-            labels = ("Ours", "Theirs", false)
+            ("Ours", "Theirs", false)
         }
         return Self(ours: labels.0, theirs: labels.1, swapped: labels.2, operation: operation, head: head)
     }
