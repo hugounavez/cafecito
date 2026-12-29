@@ -1,4 +1,4 @@
-// Git paths are arbitrary bytes. Keep them for round trips to Git; display is for showing only.
+/// Git paths are arbitrary bytes. Keep them for round trips to Git; display is for showing only.
 public struct GitPath: Hashable, Sendable {
     public let bytes: [UInt8]
 
@@ -36,10 +36,10 @@ public struct GitPath: Hashable, Sendable {
             guard let escape = rest.popFirst() else { return nil }
             if let decoded = escapes[escape] {
                 result.append(decoded)
-            } else if (48...55).contains(escape) {
+            } else if (48 ... 55).contains(escape) {
                 var value = Int(escape - 48)
-                for _ in 0..<2 {
-                    guard let digit = rest.popFirst(), (48...55).contains(digit) else { return nil }
+                for _ in 0 ..< 2 {
+                    guard let digit = rest.popFirst(), (48 ... 55).contains(digit) else { return nil }
                     value = value * 8 + Int(digit - 48)
                 }
                 guard value != 0, let decoded = UInt8(exactly: value) else { return nil }

@@ -2,7 +2,7 @@ import CafecitoCore
 import Testing
 
 struct WorktreePrunePlanTests {
-    @Test func parseAndCopy() {
+    @Test func `parse and copy`() {
         let listing = WorktreePrunePlan.parse(output: "Removing worktrees/x: gitdir file points to non-existent location\n\nRemoving worktrees/y\n")
         #expect(listing.kind == .items([
             .init(name: "worktrees/x", reason: "gitdir file points to non-existent location"),

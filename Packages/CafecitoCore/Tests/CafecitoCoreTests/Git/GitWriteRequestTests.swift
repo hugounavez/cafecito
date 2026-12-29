@@ -28,7 +28,7 @@ struct GitWriteRequestTests {
             let entry = StatusEntry(path: path, originalPath: nil, index: .unmodified, worktree: .modified)
             let row = try #require(ChangesModel(entries: [entry]).sections.first?.rows.first)
             let command = try #require(
-                GitWriteRequest(action: .stage, rows: [row]).plan(hasHead: true).commands.first
+                GitWriteRequest(action: .stage, rows: [row]).plan(hasHead: true).commands.first,
             )
             #expect(command.arguments == ["--literal-pathspecs", "add", "--", path])
             #expect(command.paths == [GitPath(path)])
@@ -62,7 +62,7 @@ struct GitWriteRequestTests {
         #expect(command.paths == [GitPath("copy")])
     }
 
-    @Test func `stage and unstage everything use whole repository arguments`() throws {
+    @Test func `stage and unstage everything use whole repository arguments`() {
         let stage = GitWriteRequest.all(.stage).plan(hasHead: true)
         #expect(stage.commands == [GitWriteCommand(arguments: ["add", "-A"], paths: [])])
         let unstage = GitWriteRequest.all(.unstage).plan(hasHead: true)
@@ -71,8 +71,8 @@ struct GitWriteRequestTests {
         #expect(noHead.commands == [GitWriteCommand(arguments: ["reset", "-q"], paths: [])])
     }
 
-    @Test func `large row sets are split into chunks of the chunk size`() throws {
-        let statuses = (0..<450).map { index -> String in
+    @Test func `large row sets are split into chunks of the chunk size`() {
+        let statuses = (0 ..< 450).map { index -> String in
             let number = String(index)
             let padded = number.count < 3 ? String(repeating: "0", count: 3 - number.count) + number : number
             return "?? f\(padded)\0"
@@ -88,7 +88,7 @@ struct GitWriteRequestTests {
     }
 
     @Test func `rename paths are never split across a chunk boundary`() throws {
-        let statuses = (0..<199).map { index -> String in
+        let statuses = (0 ..< 199).map { index -> String in
             let number = String(index)
             let padded = number.count < 3 ? String(repeating: "0", count: 3 - number.count) + number : number
             return "M  a\(padded)\0"
@@ -117,7 +117,7 @@ struct GitWriteRequestTests {
     @Test func `duplicate rows contribute each path once`() throws {
         let row = try #require(rows(" M file\0").first)
         let command = try #require(
-            GitWriteRequest(action: .stage, rows: [row, row]).plan(hasHead: true).commands.first
+            GitWriteRequest(action: .stage, rows: [row, row]).plan(hasHead: true).commands.first,
         )
         #expect(command.paths == [GitPath("file")])
         #expect(command.arguments == ["--literal-pathspecs", "add", "--", "file"])
@@ -204,7 +204,7 @@ struct GitWriteControlsTests {
         let request = GitWriteRequest(action: .stage, rows: [row])
         #expect(
             GitWriteControls.selection(after: request, previous: row.id, in: after)
-                == ChangeRowID(section: .staged, gitPath: GitPath("file"))
+                == ChangeRowID(section: .staged, gitPath: GitPath("file")),
         )
     }
 
@@ -215,7 +215,7 @@ struct GitWriteControlsTests {
         let request = GitWriteRequest(action: .unstage, rows: [row])
         #expect(
             GitWriteControls.selection(after: request, previous: row.id, in: after)
-                == ChangeRowID(section: .untracked, gitPath: GitPath("file"))
+                == ChangeRowID(section: .untracked, gitPath: GitPath("file")),
         )
     }
 
@@ -246,7 +246,7 @@ struct GitWriteControlsTests {
         let request = GitWriteRequest.all(.stage)
         #expect(
             GitWriteControls.selection(after: request, previous: row.id, in: after)
-                == ChangeRowID(section: .staged, gitPath: GitPath("file"))
+                == ChangeRowID(section: .staged, gitPath: GitPath("file")),
         )
     }
 
@@ -264,7 +264,7 @@ struct GitWriteFailureTests {
     @Test func `index lock failures are flagged and explained`() {
         let error = GitError.failed(
             status: 128,
-            message: "fatal: Unable to create '/r/.git/index.lock': File exists."
+            message: "fatal: Unable to create '/r/.git/index.lock': File exists.",
         )
         let command = GitWriteCommand(arguments: ["add", "--", "file"], paths: [GitPath("file")])
         let failure = GitWriteFailure(error: error, command: command, completedCommands: 0, totalCommands: 1)
@@ -280,7 +280,7 @@ struct GitWriteFailureTests {
     }
 
     @Test func `summary lists at most three failed paths`() {
-        let paths = (1...5).map { GitPath("f\($0)") }
+        let paths = (1 ... 5).map { GitPath("f\($0)") }
         let command = GitWriteCommand(arguments: ["add", "--"], paths: paths)
         let failure = GitWriteFailure(error: GitError.cancelled, command: command, completedCommands: 0, totalCommands: 1)
         #expect(failure.summary.contains("Failed on: f1, f2, f3"))

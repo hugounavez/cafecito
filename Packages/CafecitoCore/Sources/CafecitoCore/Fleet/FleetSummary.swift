@@ -14,7 +14,7 @@ public enum FleetSummary {
 
     public static func age(of date: Date, now: Date) -> String {
         let seconds = Int(now.timeIntervalSince(date))
-        let units = [(31_536_000, "year"), (2_592_000, "month"), (604_800, "week"), (86_400, "day"), (3600, "hour"), (60, "minute")]
+        let units = [(31_536_000, "year"), (2_592_000, "month"), (604_800, "week"), (86400, "day"), (3600, "hour"), (60, "minute")]
         for (size, name) in units where seconds >= size {
             let count = seconds / size
             return "\(count) \(name)\(count == 1 ? "" : "s") ago"

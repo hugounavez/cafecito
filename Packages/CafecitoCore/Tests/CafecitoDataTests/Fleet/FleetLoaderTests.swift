@@ -212,7 +212,7 @@ struct FleetLoaderTests {
 
     @Test func `a folder that is not a repository reports a list failure`() async {
         struct NotARepository: GitRunner {
-            func run(_ arguments: [String], in folder: URL) async throws(GitError) -> GitOutput {
+            func run(_: [String], in _: URL) async throws(GitError) -> GitOutput {
                 GitOutput(status: 128, standardOutput: "", standardError: "fatal: not a git repository")
             }
         }

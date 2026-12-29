@@ -1,12 +1,12 @@
 import CafecitoCore
-import Foundation
 import Darwin
+import Foundation
 
 public struct WorktreeWriteOutcome: Equatable, Sendable {
     public let failure: GitWriteFailure?
     public let message: String?
     public let createdPath: String?
-    // True when a removal changed the repository or its result is uncertain, so an old confirmation is obsolete.
+    /// True when a removal changed the repository or its result is uncertain, so an old confirmation is obsolete.
     public let stateChanged: Bool
 
     init(failure: GitWriteFailure? = nil, message: String? = nil, createdPath: String? = nil, stateChanged: Bool = false) {
@@ -17,7 +17,7 @@ public struct WorktreeWriteOutcome: Equatable, Sendable {
     }
 }
 
-struct WorktreeDestinationInspector {
+enum WorktreeDestinationInspector {
     static func resolve(_ path: String) -> String {
         let url = URL(filePath: path)
         if let resolved = url.path.withCString({ realpath($0, nil) }) {
@@ -80,7 +80,7 @@ public struct WorktreeService: Sendable {
         return trees
     }
 
-    // Linked worktrees share one repository, so writes are serialized per common git directory, not per working folder.
+    /// Linked worktrees share one repository, so writes are serialized per common git directory, not per working folder.
     private func queueKey(for top: URL) async throws(GitError) -> String {
         let common = try await git.run(["rev-parse", "--path-format=absolute", "--git-common-dir"], in: top)
         return WorktreeDestinationInspector.resolve(common.standardOutput.trimmingCharacters(in: .newlines))
@@ -94,7 +94,7 @@ public struct WorktreeService: Sendable {
             let branches = Set(refs.standardOutput.split(separator: "\n").map { String($0.dropFirst("refs/heads/".count)) })
             let trees = try await list(in: top)
             let checkedOut = Set(trees.compactMap { tree -> String? in
-                if case .branch(let branch) = tree.head { return branch }
+                if case let .branch(branch) = tree.head { return branch }
                 return nil
             })
             let common = try await git.run(["rev-parse", "--path-format=absolute", "--git-common-dir"], in: top)
@@ -126,7 +126,7 @@ public struct WorktreeService: Sendable {
     public func add(plan: WorktreeAddPlan, folder: URL) async -> WorktreeWriteOutcome {
         do {
             let top = try await git.repositoryTop(of: folder)
-            return await queue.run(key: try await queueKey(for: top)) {
+            return try await queue.run(key: queueKey(for: top)) {
                 do {
                     let facts = try await addFacts(input: plan.input, folder: top).get()
                     let fresh = WorktreeAddPlan(input: plan.input, facts: facts)
@@ -150,7 +150,7 @@ public struct WorktreeService: Sendable {
     }
 
     @concurrent
-    public func prepareRemove(entry: FleetEntry, folder: URL) async -> Result<WorktreeRemoveSnapshot, GitWriteFailure> {
+    public func prepareRemove(entry: FleetEntry, folder _: URL) async -> Result<WorktreeRemoveSnapshot, GitWriteFailure> {
         do {
             let url = URL(filePath: entry.path, directoryHint: .isDirectory)
             let top = try await git.repositoryTop(of: url)
@@ -191,7 +191,7 @@ public struct WorktreeService: Sendable {
         return "\(path):\(info.st_size):\(info.st_mtimespec.tv_sec).\(info.st_mtimespec.tv_nsec)"
     }
 
-    // The typed name is checked here too, so no caller can force-remove without it.
+    /// The typed name is checked here too, so no caller can force-remove without it.
     @concurrent
     public func remove(
         plan: WorktreeRemovePlan, typedName: String, shown: WorktreeRemoveSnapshot, folder: URL,
@@ -201,7 +201,7 @@ public struct WorktreeService: Sendable {
             let top = try await git.repositoryTop(of: folder)
             // Also hold the removed folder's own key, so Stage/Discard in that folder cannot interleave.
             let worktreeKey = WorktreeDestinationInspector.resolve(plan.entry.path)
-            return await queue.run(key: try await queueKey(for: top)) {
+            return try await queue.run(key: queueKey(for: top)) {
                 await queue.run(key: worktreeKey) {
                     do {
                         let fresh = try await prepareRemove(entry: plan.entry, folder: top).get()
@@ -210,8 +210,8 @@ public struct WorktreeService: Sendable {
                         }
                         let level: WorktreeRemoveConfirmation.Level
                         switch plan.confirmation(for: fresh) {
-                        case .failure(let refusal): return WorktreeWriteOutcome(failure: .report(refusal.message))
-                        case .success(let confirmation):
+                        case let .failure(refusal): return WorktreeWriteOutcome(failure: .report(refusal.message))
+                        case let .success(confirmation):
                             guard !confirmation.requiresTypedName || confirmation.accepts(typedName: typedName) else {
                                 return WorktreeWriteOutcome(failure: .report("The typed name does not match \(plan.entry.worktree.folderName)."))
                             }
@@ -249,12 +249,11 @@ public struct WorktreeService: Sendable {
         let exists = FileManager.default.fileExists(atPath: path)
         do {
             let registered = try await list(in: top).contains { WorktreeDestinationInspector.resolve($0.path) == path }
-            let message: String
-            switch (registered, exists) {
-            case (false, true): message = "git removed the worktree registration but the folder \(path) still exists (it could not be deleted)"
-            case (true, true): message = "the worktree is still registered and the folder still exists"
-            case (true, false): message = "the folder was deleted but the worktree is still registered (run Prune)"
-            case (false, false): message = "The worktree registration and folder were removed."
+            let message = switch (registered, exists) {
+            case (false, true): "git removed the worktree registration but the folder \(path) still exists (it could not be deleted)"
+            case (true, true): "the worktree is still registered and the folder still exists"
+            case (true, false): "the folder was deleted but the worktree is still registered (run Prune)"
+            case (false, false): "The worktree registration and folder were removed."
             }
             if let writeFailure { return .init(failure: .report(writeFailure.message + "\nCurrent state: " + message), message: message, stateChanged: true) }
             return .init(failure: registered || exists ? .report(message) : nil, message: message, stateChanged: !(registered && exists))
@@ -277,7 +276,7 @@ public struct WorktreeService: Sendable {
     private func executePrune(folder: URL, dryRun: Bool, confirmed: WorktreePruneListing? = nil) async -> Result<WorktreePruneListing, GitWriteFailure> {
         do {
             let top = try await git.repositoryTop(of: folder)
-            return await queue.run(key: try await queueKey(for: top)) {
+            return try await queue.run(key: queueKey(for: top)) {
                 do {
                     if let confirmed {
                         let now = try await git.run(WorktreePrunePlan.arguments(dryRun: true), in: top)

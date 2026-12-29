@@ -37,11 +37,11 @@ public struct FleetScreenModel: Equatable, Sendable {
     public let isRefreshing: Bool
 
     public var headerVoiceOver: String {
-        [repositoryName, summary, hiddenNote].compactMap { $0 }.joined(separator: ", ")
+        [repositoryName, summary, hiddenNote].compactMap(\.self).joined(separator: ", ")
     }
 
-    // Tabs from the load are only a snapshot: titles and agent states are taken from `liveTabs` by id, closed
-    // tabs are dropped, and tabs that are new or changed folder are attributed again.
+    /// Tabs from the load are only a snapshot: titles and agent states are taken from `liveTabs` by id, closed
+    /// tabs are dropped, and tabs that are new or changed folder are attributed again.
     public init(
         state: FleetScreenState,
         liveTabs: [FleetTab],
@@ -93,7 +93,7 @@ public struct FleetScreenModel: Equatable, Sendable {
         )
     }
 
-    // Rendering must not touch the file system (a stale mount would freeze the UI), so symlinks are not resolved here.
+    /// Rendering must not touch the file system (a stale mount would freeze the UI), so symlinks are not resolved here.
     public static func lexical(_ path: String) -> String {
         URL(filePath: path).standardizedFileURL.path
     }

@@ -154,7 +154,7 @@ final class SessionStore {
         Task { @MainActor [weak self, worktreeLister] in
             let result: Result<[Worktree], GitError>
             do throws(GitError) {
-                result = .success(try await worktreeLister.worktrees(inFolder: resolved.directory))
+                result = try await .success(worktreeLister.worktrees(inFolder: resolved.directory))
             } catch {
                 result = .failure(error)
             }
@@ -185,7 +185,7 @@ final class SessionStore {
         openSession(fontSize: fontSize, inWorktree: worktree.path, startingAt: path)
     }
 
-    // Opens a tab in a worktree's folder without asking, for callers that already know the worktree.
+    /// Opens a tab in a worktree's folder without asking, for callers that already know the worktree.
     func openSession(fontSize: Double, inWorktree worktreePath: String, startingAt startPath: String? = nil) {
         let path = startPath ?? worktreePath
         var resolved = NewTabDirectory.inCurrentFolder(of: URL(filePath: path, directoryHint: .isDirectory))
@@ -196,7 +196,7 @@ final class SessionStore {
         openSession(fontSize: fontSize, directory: resolved.directory)
     }
 
-    // Checks the file system, so call it from a task, never while rendering.
+    /// Checks the file system, so call it from a task, never while rendering.
     var defaultFleetFolder: URL {
         TerminalSetting.resolveFolder(configured: TerminalSetting.configuredFolder(in: defaults)).directory
     }
@@ -248,11 +248,10 @@ final class SessionStore {
             failure = "The Cafecito plugin is missing from the app, so Claude cannot be run with activity capture."
             return
         }
-        let session: TerminalSession
-        if let selected = selectedSession, selected.isAtShellPrompt {
-            session = selected
+        let session: TerminalSession = if let selected = selectedSession, selected.isAtShellPrompt {
+            selected
         } else {
-            session = openDefaultSession(fontSize: fontSize)
+            openDefaultSession(fontSize: fontSize)
         }
         guard let input = ClaudeCommand.terminalInput(
             isWrapped: session.isWrapped,
@@ -349,7 +348,8 @@ final class SessionStore {
     private func refreshDirectories() {
         for session in sessions {
             if let directory = ProcessDirectory.current(ofProcess: session.view.process.shellPid),
-               directory != session.currentDirectory {
+               directory != session.currentDirectory
+            {
                 session.currentDirectory = directory
             }
         }
@@ -392,7 +392,7 @@ final class SessionStore {
         shellNotice = nil
     }
 
-    // A dismissed message stays hidden until the problem changes, so a permanent one does not nag on every tab.
+    /// A dismissed message stays hidden until the problem changes, so a permanent one does not nag on every tab.
     private func showShellNotice(_ notice: String?) {
         guard let notice else {
             shellNotice = nil

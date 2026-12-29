@@ -45,7 +45,7 @@ struct FleetCardView: View {
                     switch card.entry.state {
                     case .loaded:
                         loadedDetails
-                    case .failed(let message):
+                    case let .failed(message):
                         flags
                         Label(message, systemImage: "exclamationmark.triangle")
                             .font(.caption)

@@ -93,7 +93,7 @@ struct TabLayoutRestoreTests {
     }
 
     @Test func `tab count is capped and reports omitted tabs`() throws {
-        let tabs = (0..<53).map { _ in tab() }
+        let tabs = (0 ..< 53).map { _ in tab() }
         let restored = try restore(TabLayout(tabs: tabs, selected: tabs.last?.id))
         #expect(restored.layout.tabs == Array(tabs.prefix(50)))
         #expect(restored.layout.selected == nil)

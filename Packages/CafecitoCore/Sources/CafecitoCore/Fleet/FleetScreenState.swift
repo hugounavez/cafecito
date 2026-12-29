@@ -11,7 +11,7 @@ public enum FleetScreenState: Equatable, Sendable {
         if case let .loaded(entries, _) = self { entries } else { [] }
     }
 
-    // `.listed` keeps the details of worktrees that were already shown until their fresh entry arrives.
+    /// `.listed` keeps the details of worktrees that were already shown until their fresh entry arrives.
     public func applying(_ update: FleetUpdate) -> FleetScreenState {
         switch update {
         case let .listed(listed, hiddenCount):
@@ -37,7 +37,7 @@ public enum FleetScreenState: Equatable, Sendable {
         }
     }
 
-    // Marks one worktree as loading again (per-card Retry).
+    /// Marks one worktree as loading again (per-card Retry).
     public func reloading(path: String) -> FleetScreenState {
         guard case let .loaded(entries, hiddenCount) = self else { return self }
         var updated = entries
@@ -46,9 +46,9 @@ public enum FleetScreenState: Equatable, Sendable {
         return .loaded(entries: updated, hiddenCount: hiddenCount)
     }
 
-    // A load for another folder shows the old results only while the folder is still inside one of their worktrees.
+    /// A load for another folder shows the old results only while the folder is still inside one of their worktrees.
     public func keptForLoad(of folder: String, resolve: (String) -> String = WorktreeStartFolder.canonical) -> FleetScreenState {
-        guard case .loaded(let entries, _) = self,
+        guard case let .loaded(entries, _) = self,
               WorktreeStartFolder.containing(folder: folder, worktreePaths: entries.map(\.path), resolve: resolve) != nil
         else { return .loading }
         return self

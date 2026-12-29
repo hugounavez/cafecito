@@ -9,7 +9,6 @@ struct OverviewView: View {
         var id: TerminalSession.ID { session.id }
     }
 
-
     let sessions: [TerminalSession]
     let openSession: (TerminalSession.ID) -> Void
     @FocusState private var gridFocused: Bool

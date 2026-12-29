@@ -78,7 +78,7 @@ struct FleetScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .message(let title, let detail, let canRetry):
+            case let .message(title, detail, canRetry):
                 VStack {
                     ContentUnavailableView(
                         title,
@@ -90,7 +90,7 @@ struct FleetScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .cards(let cards):
+            case let .cards(cards):
                 grid(cards, emptyNote: model.emptyNote)
             }
         }
@@ -223,8 +223,7 @@ struct FleetScreen: View {
             .focused($gridFocused)
             .focusEffectDisabled()
             .onKeyPress(.return) {
-                guard !actions.isRunning else { return .ignored }
-                guard let card = cards.first(where: { $0.id == focusedID }) ?? cards.first else {
+                guard !actions.isRunning, let card = cards.first(where: { $0.id == focusedID }) ?? cards.first else {
                     return .ignored
                 }
                 if let tab = card.firstTab {

@@ -34,21 +34,21 @@ private actor SerializationGitRunner: GitRunner {
 
 struct GitWriterSerializationTests {
     private func request(prefix: String) -> GitWriteRequest {
-        let entries = (1...201).map {
+        let entries = (1 ... 201).map {
             StatusEntry(
-                path: "\(prefix)-\($0)", originalPath: nil, index: .untracked, worktree: .untracked
+                path: "\(prefix)-\($0)", originalPath: nil, index: .untracked, worktree: .untracked,
             )
         }
         let rows = ChangesModel(entries: entries).sections.flatMap(\.rows)
         return GitWriteRequest(action: .stage, rows: rows)
     }
 
-    @Test func sameRepositorySerializesWholeRequests() async throws {
+    @Test func `same repository serializes whole requests`() async throws {
         let runner = SerializationGitRunner()
         let queue = RepositoryWriteQueue()
         let service = GitService(runner: runner)
         let folder = URL(filePath: "/repo")
-        let requests = (1...4).map { request(prefix: "request-\($0)") }
+        let requests = (1 ... 4).map { request(prefix: "request-\($0)") }
 
         let results = await withTaskGroup(of: GitWriteResult.self) { group in
             for request in requests {
@@ -78,32 +78,32 @@ struct GitWriterSerializationTests {
 
     private func checkRequestPairs(
         _ events: [SerializationGitRunner.Event],
-        expectedPairs: [[SerializationGitRunner.Event]]
+        expectedPairs: [[SerializationGitRunner.Event]],
     ) throws {
         try #require(events.count == expectedPairs.count * 4)
         var remaining = expectedPairs
         for offset in stride(from: 0, to: events.count, by: 4) {
-            let pair = Array(events[offset..<(offset + 4)])
+            let pair = Array(events[offset ..< (offset + 4)])
             let index = try #require(remaining.firstIndex(of: pair))
             remaining.remove(at: index)
         }
         #expect(remaining.isEmpty)
     }
 
-    @Test func invalidUTF8RunsNoWriteCommands() async throws {
+    @Test func `invalid UTF 8 runs no write commands`() async throws {
         let runner = SerializationGitRunner()
         let validRequest = request(prefix: "valid")
-        guard case .rows(let validRows) = validRequest.target else {
+        guard case let .rows(validRows) = validRequest.target else {
             Issue.record("Expected a row-based request")
             return
         }
-        let invalidPath = GitPath(bytes: [0xff])
+        let invalidPath = GitPath(bytes: [0xFF])
         let invalidRows = ChangesModel(entries: [
             StatusEntry(gitPath: invalidPath, originalGitPath: nil, index: .untracked, worktree: .untracked),
         ]).sections.flatMap(\.rows)
         let request = GitWriteRequest(action: .stage, rows: validRows + invalidRows)
         let result = await GitWriter(git: GitService(runner: runner)).perform(
-            request, folder: URL(filePath: "/repo")
+            request, folder: URL(filePath: "/repo"),
         )
 
         let failure = try #require(result.failure)
@@ -113,7 +113,7 @@ struct GitWriterSerializationTests {
         #expect(await runner.maxConcurrency == 0)
     }
 
-    @Test func differentRepositoriesCanOverlap() async {
+    @Test func `different repositories can overlap`() async {
         let runner = SerializationGitRunner()
         let writer = GitWriter(git: GitService(runner: runner), queue: RepositoryWriteQueue())
         let folders = [URL(filePath: "/repo"), URL(filePath: "/other-repo")]

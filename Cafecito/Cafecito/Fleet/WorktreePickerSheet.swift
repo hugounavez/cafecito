@@ -41,7 +41,7 @@ struct WorktreePickerSheet: View {
                     if let selection { proxy.scrollTo(selection) }
                 }
             }
-            if disabled.allSatisfy({ $0 }) {
+            if disabled.allSatisfy(\.self) {
                 Text("None of these worktrees can be opened. See the reasons above.")
                     .foregroundStyle(.secondary)
             }

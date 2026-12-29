@@ -1,7 +1,7 @@
 import Foundation
 
 public enum FleetPlacement {
-    // Last path component; duplicates grow a parent prefix ("a/app", "b/app") until unique.
+    /// Last path component; duplicates grow a parent prefix ("a/app", "b/app") until unique.
     public static func displayNames(for paths: [String]) -> [String: String] {
         let components = Dictionary(
             paths.map { ($0, URL(filePath: $0).standardizedFileURL.pathComponents.filter { $0 != "/" }) },
@@ -15,7 +15,7 @@ public enum FleetPlacement {
         }
         while true {
             let groups = Dictionary(grouping: components.keys, by: name)
-            let clashing = groups.values.filter { $0.count > 1 }.flatMap { $0 }
+            let clashing = groups.values.filter { $0.count > 1 }.flatMap(\.self)
                 .filter { (depth[$0] ?? 1) < (components[$0]?.count ?? 1) }
             if clashing.isEmpty { break }
             for path in clashing { depth[path, default: 1] += 1 }
@@ -23,8 +23,8 @@ public enum FleetPlacement {
         return Dictionary(uniqueKeysWithValues: components.keys.map { ($0, name($0)) })
     }
 
-    // Each tab belongs to the deepest worktree containing its folder, so a nested worktree's tabs
-    // are not attributed to its parent. Comparison is case-sensitive, like WorktreeStartFolder.
+    /// Each tab belongs to the deepest worktree containing its folder, so a nested worktree's tabs
+    /// are not attributed to its parent. Comparison is case-sensitive, like WorktreeStartFolder.
     public static func attribute(
         tabs: [FleetTab],
         to worktreePaths: [String],
@@ -39,7 +39,7 @@ public enum FleetPlacement {
         return result
     }
 
-    // Main first, then the current worktree, then by name; ties keep list order.
+    /// Main first, then the current worktree, then by name; ties keep list order.
     public static func sorted(_ entries: [FleetEntry]) -> [FleetEntry] {
         entries.enumerated().sorted { lhs, rhs in
             let (left, right) = (lhs.element, rhs.element)

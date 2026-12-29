@@ -47,7 +47,7 @@ public struct GitWriteRequest: Equatable, Sendable {
             case .unstage: hasHead ? ["restore", "--staged", "."] : ["reset", "-q"]
             }
             return GitWritePlan(commands: [GitWriteCommand(arguments: arguments, paths: [])], unreadablePaths: [])
-        case .rows(let rows):
+        case let .rows(rows):
             let prefix: [String] = switch action {
             case .stage: ["--literal-pathspecs", "add", "--"]
             case .unstage:
@@ -61,7 +61,7 @@ public struct GitWriteRequest: Equatable, Sendable {
             var chunk: [GitPath] = []
 
             for row in rows where GitWriteControls.rowAction(for: row.section) == action {
-                let paths = [row.gitPath, row.kind == .renamed ? row.originalGitPath : nil].compactMap { $0 }
+                let paths = [row.gitPath, row.kind == .renamed ? row.originalGitPath : nil].compactMap(\.self)
                 var readable: [GitPath] = []
                 for path in paths where seen.insert(path).inserted {
                     if path.isValidUTF8 {

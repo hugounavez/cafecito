@@ -3,7 +3,6 @@ import Foundation
 import Testing
 
 struct FleetSummaryTests {
-
     @Test func `clean when nothing changed`() {
         let counts = DirtyCounts(changed: 0)
         #expect(FleetSummary.changes(counts) == "clean")
@@ -18,7 +17,6 @@ struct FleetSummaryTests {
         let counts = DirtyCounts(changed: 3)
         #expect(FleetSummary.changes(counts) == "3 changes")
     }
-
 
     @Test func `tracking combines ahead and behind`() {
         let tracking = Tracking(ahead: 2, behind: 1)
@@ -40,7 +38,6 @@ struct FleetSummaryTests {
         #expect(FleetSummary.tracking(tracking) == "up to date")
     }
 
-
     @Test func `age under a minute is just now`() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         #expect(FleetSummary.age(of: now.addingTimeInterval(-30), now: now) == "just now")
@@ -58,7 +55,7 @@ struct FleetSummaryTests {
 
     @Test func `age in days`() {
         let now = Date(timeIntervalSince1970: 1_000_000)
-        #expect(FleetSummary.age(of: now.addingTimeInterval(-3 * 86_400), now: now) == "3 days ago")
+        #expect(FleetSummary.age(of: now.addingTimeInterval(-3 * 86400), now: now) == "3 days ago")
     }
 
     @Test func `age of a week`() {
@@ -68,7 +65,7 @@ struct FleetSummaryTests {
 
     @Test func `age of 400 days is one year`() {
         let now = Date(timeIntervalSince1970: 1_000_000)
-        #expect(FleetSummary.age(of: now.addingTimeInterval(-400 * 86_400), now: now) == "1 year ago")
+        #expect(FleetSummary.age(of: now.addingTimeInterval(-400 * 86400), now: now) == "1 year ago")
     }
 
     @Test func `a commit dated in the future reads as just now`() {
@@ -99,7 +96,7 @@ struct FleetSummaryTests {
             FleetTab(id: UUID(), title: "a", directory: "/r/app", agent: .waiting),
             FleetTab(id: UUID(), title: "b", directory: "/r/app", agent: .working),
         ]
-        let text = FleetSummary.voiceOver(entry(isLocked: true, tabs: tabs), now: Date(timeIntervalSince1970: 86_400))
+        let text = FleetSummary.voiceOver(entry(isLocked: true, tabs: tabs), now: Date(timeIntervalSince1970: 86400))
         #expect(text == "app, main worktree, on feature/x, locked, usb, 3 changes, 1 conflicted, 2 ahead, 1 behind, last commit Fix it, 1 day ago, 2 tabs open, 1 agent working, 1 agent needs attention")
     }
 

@@ -124,7 +124,7 @@ struct ProcessGitRunnerTests {
         try await withTemporaryDirectory { folder in
             let executable = try script("printf '\\377'; printf '\\377' >&2", in: folder)
             let output = try await ProcessGitRunner(executable: executable).run([], in: folder)
-            #expect(output == GitOutput(status: 0, standardOutput: "\u{FFFD}", standardError: "\u{FFFD}", standardOutputData: Data([0xff])))
+            #expect(output == GitOutput(status: 0, standardOutput: "\u{FFFD}", standardError: "\u{FFFD}", standardOutputData: Data([0xFF])))
         }
     }
 

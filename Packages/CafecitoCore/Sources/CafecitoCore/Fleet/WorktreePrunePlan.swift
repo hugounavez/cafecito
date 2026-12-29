@@ -52,10 +52,10 @@ public enum WorktreePrunePlan {
         let explanation = "Prune removes only Git's administrative records for folders that no longer exist (including their staging data and reflog); it never deletes folders with content. Locked worktrees are never pruned by git."
         switch listing.kind {
         case .nothing: return .init(title: "Nothing to prune", message: explanation)
-        case .items(let items):
+        case let .items(items):
             let list = items.map { $0.reason.isEmpty ? $0.name : "\($0.name): \($0.reason)" }.joined(separator: "\n")
             return .init(title: "Prune \(items.count) stale worktree \(items.count == 1 ? "record" : "records")?", message: list + "\n" + explanation)
-        case .unparsed(let raw): return .init(title: "Prune stale worktree records?", message: raw + "\n" + explanation)
+        case let .unparsed(raw): return .init(title: "Prune stale worktree records?", message: raw + "\n" + explanation)
         }
     }
 
@@ -66,8 +66,8 @@ public enum WorktreePrunePlan {
     public static func summary(of listing: WorktreePruneListing) -> String {
         switch listing.kind {
         case .nothing: "Nothing was pruned."
-        case .items(let items): "Pruned \(items.count) stale worktree \(items.count == 1 ? "record" : "records")."
-        case .unparsed(let raw): raw
+        case let .items(items): "Pruned \(items.count) stale worktree \(items.count == 1 ? "record" : "records")."
+        case let .unparsed(raw): raw
         }
     }
 }

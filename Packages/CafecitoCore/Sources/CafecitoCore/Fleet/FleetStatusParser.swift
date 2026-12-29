@@ -4,7 +4,7 @@ public struct FleetStatus: Equatable, Sendable {
     public let dirty: DirtyCounts
     public let tracking: Tracking?
 
-    // Input is `git status --porcelain=v1 -z --branch`; the first NUL record is "## branch...upstream [ahead N, behind M]".
+    /// Input is `git status --porcelain=v1 -z --branch`; the first NUL record is "## branch...upstream [ahead N, behind M]".
     public static func parse(_ data: Data) -> FleetStatus {
         var rest = data[...]
         var tracking: Tracking?
@@ -16,7 +16,7 @@ public struct FleetStatus: Equatable, Sendable {
         return FleetStatus(dirty: DirtyCounts(entries: StatusParser.parse(Data(rest))), tracking: tracking)
     }
 
-    // No upstream, or an upstream that is gone, gives nil.
+    /// No upstream, or an upstream that is gone, gives nil.
     static func trackingInfo(in header: String) -> Tracking? {
         guard let dots = header.range(of: "...") else { return nil }
         let upstream = header[dots.upperBound...]

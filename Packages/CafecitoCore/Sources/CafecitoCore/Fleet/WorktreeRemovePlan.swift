@@ -8,14 +8,14 @@ public enum WorktreeRemoveRefusal: Error, Equatable, Sendable {
         switch self {
         case .isMain: "The main worktree cannot be removed."
         case .isBare: "A bare repository cannot be removed."
-        case .hasOpenTabs(let titles):
+        case let .hasOpenTabs(titles):
             "\(titles.count) \(titles.count == 1 ? "tab is" : "tabs are") open here, close them first: " + titles.prefix(3).joined(separator: ", ") + (titles.count > 3 ? " and \(titles.count - 3) more" : "")
-        case .isLocked(let reason):
+        case let .isLocked(reason):
             "Git refuses to remove a locked worktree." + (reason.map { " Reason: \($0)." } ?? "") + " Unlock is not available in Cafecito yet. Run git worktree unlock in a terminal."
         case .writeInProgress: "A write is in progress. Wait for it to finish."
         case .statusUnknown: "The worktree status is unknown, refresh first."
         case .folderMissing: "The worktree folder is missing, use Prune."
-        case .operationInProgress(let operation): "A \(operation) is in progress. Finish or abort it first."
+        case let .operationInProgress(operation): "A \(operation) is in progress. Finish or abort it first."
         case .stale: "The worktree changed, refresh and try again."
         }
     }
@@ -25,13 +25,13 @@ public struct WorktreeRemoveSnapshot: Equatable, Sendable {
     public let dirty: DirtyCounts
     public let files: [String]
     public let operation: String?
-    // Ignored items are deleted by a plain remove too (.env, build output), so they are shown and compared.
+    /// Ignored items are deleted by a plain remove too (.env, build output), so they are shown and compared.
     public let ignored: [String]
-    // Set when a detached HEAD commit is on no branch, tag or remote: removing the worktree would orphan it.
+    /// Set when a detached HEAD commit is on no branch, tag or remote: removing the worktree would orphan it.
     public let unreachableHead: String?
-    // Size and modification time of each changed file, so editing an already-changed file is noticed.
+    /// Size and modification time of each changed file, so editing an already-changed file is noticed.
     public let stamps: [String]
-    // Read from git when the snapshot is taken; the card may predate a checkout --detach.
+    /// Read from git when the snapshot is taken; the card may predate a checkout --detach.
     public let isDetached: Bool
 
     public init(
