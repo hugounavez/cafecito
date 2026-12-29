@@ -144,7 +144,7 @@ struct ToolCallsTests {
     }
 
     @Test func `ten thousand events project to one call per tool use`() {
-        let log = (0..<5000).flatMap { number in
+        let log = (0 ..< 5000).flatMap { number in
             [event(.toolStarted, id: "\(number)"), event(.toolFinished, id: "\(number)")]
         }
         let calls = ToolCalls.project(log).all

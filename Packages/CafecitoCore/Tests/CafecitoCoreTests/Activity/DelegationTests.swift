@@ -29,7 +29,7 @@ struct DelegationTests {
         #expect(after.agentType == "general-purpose")
     }
 
-    @Test func `child tool rows carry the lane depth and label`() throws {
+    @Test func `child tool rows carry the lane depth and label`() {
         let feed = makeFeed([
             call(.toolStarted, 1, type: "t"), start(2, type: "t"),
             event(.toolStarted, 3, tool: "Bash", id: "b1", agent: "s1", agentType: "t"),

@@ -98,7 +98,7 @@ struct FeedRowTextTests {
         #expect(text([stop]).title == "Subagent stopped, linked: no")
     }
 
-    @Test func `a confirmed delegation has no link label and an unmatched one says so`() throws {
+    @Test func `a confirmed delegation has no link label and an unmatched one says so`() {
         let call = ActivityEvent(timestamp: date(1), kind: .toolStarted, sessionID: "s", toolName: "Agent", toolUseID: "c")
         let start = ActivityEvent(timestamp: date(2), kind: .subagentStarted, sessionID: "s", agentID: "a", agentType: "explorer")
         let done = ActivityEvent(

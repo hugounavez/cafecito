@@ -19,14 +19,14 @@ struct QuickLookSummaryTests {
     }
 
     @Test func `shows the newest rows first and caps the list`() {
-        let events = (0..<12).map {
+        let events = (0 ..< 12).map {
             ActivityEvent(timestamp: date(Double($0)), kind: .unknown("event \($0)"))
         }
         let summary = summarize(events)
         #expect(summary.lines.count == QuickLookSummary.maxLines)
-        #expect(summary.lines.map(\.id) == Array((4..<12).reversed()))
-        #expect(summary.lines.map(\.title) == (4..<12).reversed().map { "Unknown event: event \($0)" })
-        #expect(summary.lines.map(\.timestamp) == (4..<12).reversed().map { date(Double($0)) })
+        #expect(summary.lines.map(\.id) == Array((4 ..< 12).reversed()))
+        #expect(summary.lines.map(\.title) == (4 ..< 12).reversed().map { "Unknown event: event \($0)" })
+        #expect(summary.lines.map(\.timestamp) == (4 ..< 12).reversed().map { date(Double($0)) })
         #expect(summary.emptyMessage == nil)
     }
 
@@ -79,7 +79,7 @@ struct QuickLookSummaryTests {
             tool(.toolFinished, name: "MultiEdit", id: "f", paths: ["c", "b"]),
             tool(.toolStarted, name: "NotebookEdit", id: "g", paths: ["d"]),
             tool(.toolFinished, name: "Agent", id: "h", paths: ["delegated"]),
-        ] + (0..<8).map { _ in ActivityEvent(timestamp: date(0), kind: .turnFinished) }
+        ] + (0 ..< 8).map { _ in ActivityEvent(timestamp: date(0), kind: .turnFinished) }
         let summary = summarize(events)
         #expect(summary.changedFileCount == 3)
         #expect(summary.accessibilityLabel.contains("3 changed files"))

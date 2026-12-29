@@ -1,6 +1,6 @@
+@testable import CafecitoCore
 import Foundation
 import Testing
-@testable import CafecitoCore
 
 @Suite("ActivityEvent")
 struct ActivityEventTests {
@@ -8,17 +8,17 @@ struct ActivityEventTests {
         try JSONDecoder().decode(ActivityEvent.self, from: Data(json.utf8))
     }
 
-    @Test func decodesKnownKind() throws {
+    @Test func `decodes known kind`() throws {
         let event = try decode(#"{"timestamp":0,"kind":"tool_failed"}"#)
         #expect(event.kind == .toolFailed)
     }
 
-    @Test func keepsUnknownKind() throws {
+    @Test func `keeps unknown kind`() throws {
         let event = try decode(#"{"timestamp":0,"kind":"brand_new"}"#)
         #expect(event.kind == .unknown("brand_new"))
     }
 
-    @Test func roundTripKeepsEvent() throws {
+    @Test func `round trip keeps event`() throws {
         let original = ActivityEvent(timestamp: Date(timeIntervalSince1970: 5), kind: .turnFinished)
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(ActivityEvent.self, from: data)

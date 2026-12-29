@@ -57,7 +57,7 @@ public struct CheckpointService: Sendable {
             do throws(GitError) { top = try await git.repositoryTop(of: folder) } catch { throw CheckpointError(error) }
             return await queue.run(key: top.path) { [self] in
                 do throws(CheckpointError) {
-                    return .success(try await createLocked(label: label, in: top))
+                    return try await .success(createLocked(label: label, in: top))
                 } catch {
                     return .failure(error)
                 }
@@ -75,7 +75,7 @@ public struct CheckpointService: Sendable {
         let branch = symbolic.status == 0 && headRef.hasPrefix("refs/heads/") ? String(headRef.dropFirst("refs/heads/".count)) : nil
         let message = CheckpointNaming.message(label: label, branch: branch)
         let date = time.now()
-        for attempt in 1...Self.maxNameAttempts {
+        for attempt in 1 ... Self.maxNameAttempts {
             let name = CheckpointNaming.tagName(label: label, at: date, attempt: attempt)
             let result = try await run(
                 ["-c", "tag.gpgsign=false", "-c", "tag.forceSignAnnotated=false", "tag", "-a", "--cleanup=whitespace", "-m", message, name, "HEAD"], in: top, allowedStatuses: [0, 128],

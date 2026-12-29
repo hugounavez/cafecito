@@ -7,8 +7,8 @@ import Testing
 private final class FakeCenter: AttentionNotificationCenter {
     var status = NotificationAuthorization.notDetermined
     var grants = true
-    var requestError: (any Error)?
-    var postError: (any Error)?
+    var requestError: any Error?
+    var postError: any Error?
     private(set) var requests = 0
     private(set) var posted: [AttentionAlert] = []
     private(set) var tapHandler: (@MainActor (UUID) -> Void)?
@@ -182,7 +182,7 @@ struct AttentionNotifierTests {
         #expect(center.posted.isEmpty)
     }
 
-    @Test func `a tap selects the tab`() async {
+    @Test func `a tap selects the tab`() {
         let notifier = makeNotifier()
         var selected: [UUID] = []
         let other = UUID()
@@ -214,4 +214,3 @@ struct AttentionNotifierTests {
         }
     }
 }
-

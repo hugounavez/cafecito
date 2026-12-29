@@ -55,6 +55,7 @@ struct LineDiffTests {
         #expect(LineDiff.compare(old: ["a", "b", "c", "d"], new: ["w", "x", "y", "z"], cellLimit: 5) == nil)
     }
 }
+
 extension LineDiffTests {
     @Test func `interleaved changes keep the common lines`() throws {
         let diff = try #require(LineDiff.compare(old: ["a", "b", "c", "d", "e"], new: ["x", "b", "y", "d", "z", "e"]))
@@ -63,7 +64,7 @@ extension LineDiffTests {
     }
 
     @Test func `limit applies to the middle after trimming common ends`() throws {
-        let big = (0..<5000).map(String.init)
+        let big = (0 ..< 5000).map(String.init)
         #expect(LineDiff.compare(old: big, new: big, cellLimit: 1)?.addedIndices.isEmpty == true)
         var changed = big
         changed[2500] = "changed"

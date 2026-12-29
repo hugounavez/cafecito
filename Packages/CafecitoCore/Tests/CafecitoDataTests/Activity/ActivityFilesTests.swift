@@ -105,7 +105,7 @@ struct ActivityFilesTests {
             try FileManager.default.createDirectory(
                 at: directory,
                 withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o755]
+                attributes: [.posixPermissions: 0o755],
             )
 
             try ActivityFiles(directory: directory).prepareEventFile(for: UUID())

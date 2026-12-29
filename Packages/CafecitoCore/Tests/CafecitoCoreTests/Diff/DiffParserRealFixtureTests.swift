@@ -3,7 +3,7 @@ import Testing
 
 struct DiffParserRealFixtureTests {
     @Test(arguments: [RealDiffFixtures.defaultOutput, RealDiffFixtures.unquotedUnicode, RealDiffFixtures.binaryOutput])
-    func pathsAndKinds(_ fixture: String) throws {
+    func `paths and kinds`(_ fixture: String) throws {
         let result = DiffParser.parseWithWarnings(fixture)
         #expect(result.warnings.isEmpty)
         for path in [" lead.txt", "trail.txt ", "sp ace.txt", "dir b/in b.txt", "back\\slash.txt", "q\"uote.txt", "tab\there.txt", "café.txt", "日本.txt"] {
@@ -38,7 +38,7 @@ struct DiffParserRealFixtureTests {
         #expect(result.files.first { $0.path == "run me.sh" }?.kind == .modeChangeOnly)
     }
 
-    @Test func binarySizes() {
+    @Test func `binary sizes`() {
         let files = DiffParser.parse(RealDiffFixtures.binaryOutput)
         #expect(files.first { $0.path == "bin big.bin" }?.binarySizes == nil)
         #expect(files.first { $0.path == "bin mod.bin" }?.binarySizes == BinarySizes(old: 301, new: 321))
@@ -56,7 +56,7 @@ struct DiffParserRealFixtureTests {
         #expect(file.oldPath == "cp src.txt")
     }
 
-    @Test func invalidUTF8() throws {
+    @Test func `invalid UTF 8`() throws {
         let result = DiffParser.parseWithWarnings(RealDiffFixtures.invalidUTF8Path)
         #expect(result.warnings.isEmpty)
         let path = try #require(result.files.first { $0.path == "bad�.txt" }?.gitPath)

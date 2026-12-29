@@ -146,13 +146,12 @@ struct TabHealthTests {
     private func makeActivity(in directory: URL) -> TabActivity {
         let file = directory.appending(path: "tab.jsonl")
         FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])
-        let activity = TabActivity(
+        return TabActivity(
             id: UUID(),
             poller: EventFilePoller(url: file),
             shellEnvironment: [],
             pacer: PollPacer.fast(),
         )
-        return activity
     }
 
     private func wait(until condition: () -> Bool) async throws {

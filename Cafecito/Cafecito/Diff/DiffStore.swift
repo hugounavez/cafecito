@@ -33,7 +33,7 @@ final class DiffStore {
         }
         previousID = row.id
         previousFolder = folder
-        let generation = self.generation
+        let generation = generation
         task = Task { [weak self, loader] in
             let loaded = await loader.load(row: row, folder: folder)
             guard !Task.isCancelled, let self, self.generation == generation else { return }

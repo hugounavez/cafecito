@@ -8,12 +8,12 @@ struct EventLogTests {
         ActivityEvent(timestamp: Date(timeIntervalSince1970: seconds), kind: kind)
     }
 
-    @Test func startsEmpty() async throws {
+    @Test func `starts empty`() async throws {
         let log = InMemoryEventLog()
         #expect(try await log.events().isEmpty)
     }
 
-    @Test func appendKeepsOrder() async throws {
+    @Test func `append keeps order`() async throws {
         let log = InMemoryEventLog()
         try await log.append(event(.sessionStarted, at: 1))
         try await log.append(event(.toolStarted, at: 2))
@@ -21,16 +21,16 @@ struct EventLogTests {
         #expect(kinds == [.sessionStarted, .toolStarted])
     }
 
-    @Test func canStartWithExistingEvents() async throws {
+    @Test func `can start with existing events`() async throws {
         let log = InMemoryEventLog(events: [event(.sessionStarted)])
         #expect(try await log.events().count == 1)
     }
 
-    @Test func statusCanBeProjectedFromTheLog() async throws {
+    @Test func `status can be projected from the log`() async throws {
         let log: EventLog = InMemoryEventLog()
         try await log.append(event(.sessionStarted, at: 1))
         try await log.append(event(.toolFailed, at: 2))
-        let status = try AgentStatus.project(await log.events())
+        let status = try await AgentStatus.project(log.events())
         #expect(status == .failed)
     }
 }

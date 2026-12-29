@@ -57,7 +57,8 @@ public enum DiffParser {
                             payload.hasPrefix("diff --combined ") { break }
                         cursor += 1
                         if atStart, section < 2,
-                           payload.hasPrefix("literal ") || payload.hasPrefix("delta ") {
+                           payload.hasPrefix("literal ") || payload.hasPrefix("delta ")
+                        {
                             if payload.hasPrefix("literal "), let size = Int(payload.dropFirst(8)), size >= 0 {
                                 if section == 0 { file.newSize = size } else { file.oldSize = size }
                             }
@@ -82,7 +83,8 @@ public enum DiffParser {
                     file.hunks.append(hunk)
                     let contextCount = hunk.lines.filter { $0.kind == .context }.count
                     if contextCount + hunk.removedCount != hunk.oldCount ||
-                        contextCount + hunk.addedCount != hunk.newCount {
+                        contextCount + hunk.addedCount != hunk.newCount
+                    {
                         warnings.append(.truncatedHunk(path: file.newPath?.display ?? file.oldPath?.display ?? "", header: line))
                     }
                 } else if file.hunks.isEmpty {
@@ -126,8 +128,8 @@ public enum DiffParser {
     private static func parseRange(_ text: Substring, sign: Character) -> (Int, Int)? {
         guard text.first == sign else { return nil }
         let parts = text.dropFirst().split(separator: ",", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count),
-              parts.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy { (48...57).contains($0) } }),
+        guard (1 ... 2).contains(parts.count),
+              parts.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy { (48 ... 57).contains($0) } }),
               let start = Int(parts[0]),
               let count = parts.count == 2 ? Int(parts[1]) : 1,
               count == 0 || (start > 0 && start <= Int.max - (count - 1)) else { return nil }
@@ -151,7 +153,7 @@ public enum DiffParser {
                 cursor += 1
                 continue
             }
-            if oldConsumed == ranges.oldCount && newConsumed == ranges.newCount { break }
+            if oldConsumed == ranges.oldCount, newConsumed == ranges.newCount { break }
             let kind: DiffLine.Kind
             switch bytes.first {
             case 32, nil: kind = .context
@@ -175,4 +177,3 @@ public enum DiffParser {
         return DiffHunk(header: header, oldStart: ranges.oldStart, oldCount: ranges.oldCount, newStart: ranges.newStart, newCount: ranges.newCount, sectionHeading: ranges.heading, lines: body)
     }
 }
-

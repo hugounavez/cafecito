@@ -3,22 +3,22 @@ import Testing
 
 struct DiffViewModelEdgeCaseTests {
     private let patch = """
-        diff --git a/small.txt b/small.txt
-        --- a/small.txt
-        +++ b/small.txt
-        @@ -1,2 +1,2 @@
-         keep
-        -old
-        +new
-        """
+    diff --git a/small.txt b/small.txt
+    --- a/small.txt
+    +++ b/small.txt
+    @@ -1,2 +1,2 @@
+     keep
+    -old
+    +new
+    """
 
     private func row(_ status: String = "M ") throws -> ChangeRow {
         try #require(ChangesModel(entries: StatusParser.parse("\(status) file\0")).sections.first?.rows.first)
     }
 
     @Test func `line limit zero shows no rows and hides every line`() throws {
-        let model = DiffViewModel(row: try row(), files: DiffParser.parse(patch), lineLimit: 0)
-        guard case .rows(let rows) = model.body else {
+        let model = try DiffViewModel(row: row(), files: DiffParser.parse(patch), lineLimit: 0)
+        guard case let .rows(rows) = model.body else {
             Issue.record("Expected display rows")
             return
         }
@@ -28,8 +28,8 @@ struct DiffViewModelEdgeCaseTests {
     }
 
     @Test func `line limit equal to the total shows no hidden note`() throws {
-        let model = DiffViewModel(row: try row(), files: DiffParser.parse(patch), lineLimit: 4)
-        guard case .rows(let rows) = model.body else {
+        let model = try DiffViewModel(row: row(), files: DiffParser.parse(patch), lineLimit: 4)
+        guard case let .rows(rows) = model.body else {
             Issue.record("Expected display rows")
             return
         }
@@ -40,15 +40,15 @@ struct DiffViewModelEdgeCaseTests {
 
     @Test func `added blank line is announced as blank`() throws {
         let files = DiffParser.parse("""
-            diff --git a/blank.txt b/blank.txt
-            --- a/blank.txt
-            +++ b/blank.txt
-            @@ -1 +1,2 @@
-             text
-            +
-            """)
-        let model = DiffViewModel(row: try row(), files: files)
-        guard case .rows(let rows) = model.body else {
+        diff --git a/blank.txt b/blank.txt
+        --- a/blank.txt
+        +++ b/blank.txt
+        @@ -1 +1,2 @@
+         text
+        +
+        """)
+        let model = try DiffViewModel(row: row(), files: files)
+        guard case let .rows(rows) = model.body else {
             Issue.record("Expected display rows")
             return
         }
@@ -58,8 +58,8 @@ struct DiffViewModelEdgeCaseTests {
     }
 
     @Test func `context removed and added rows keep their markers`() throws {
-        let model = DiffViewModel(row: try row(), files: DiffParser.parse(patch))
-        guard case .rows(let rows) = model.body else {
+        let model = try DiffViewModel(row: row(), files: DiffParser.parse(patch))
+        guard case let .rows(rows) = model.body else {
             Issue.record("Expected display rows")
             return
         }
@@ -68,15 +68,15 @@ struct DiffViewModelEdgeCaseTests {
 
     @Test func `deleted file diff counts only removed lines`() throws {
         let files = DiffParser.parse("""
-            diff --git a/gone.txt b/gone.txt
-            deleted file mode 100644
-            --- a/gone.txt
-            +++ /dev/null
-            @@ -1,2 +0,0 @@
-            -line one
-            -line two
-            """)
-        let model = DiffViewModel(row: try row("D "), files: files)
+        diff --git a/gone.txt b/gone.txt
+        deleted file mode 100644
+        --- a/gone.txt
+        +++ /dev/null
+        @@ -1,2 +0,0 @@
+        -line one
+        -line two
+        """)
+        let model = try DiffViewModel(row: row("D "), files: files)
         #expect(model.addedCount == 0)
         #expect(model.removedCount == 2)
     }
@@ -92,20 +92,20 @@ struct DiffViewModelEdgeCaseTests {
 
     @Test func `section labels match the row section`() throws {
         let files = DiffParser.parse(patch)
-        #expect(DiffViewModel(row: try row("M "), files: files).sectionLabel == "Staged changes")
-        #expect(DiffViewModel(row: try row(" M"), files: files).sectionLabel == "Unstaged changes")
-        #expect(DiffViewModel(row: try row("??"), files: files).sectionLabel == "Untracked file")
+        #expect(try DiffViewModel(row: row("M "), files: files).sectionLabel == "Staged changes")
+        #expect(try DiffViewModel(row: row(" M"), files: files).sectionLabel == "Unstaged changes")
+        #expect(try DiffViewModel(row: row("??"), files: files).sectionLabel == "Untracked file")
     }
 
     @Test func `matching file wins over an unrelated first file`() throws {
         let files = DiffParser.parse(patch) + DiffParser.parse("""
-            diff --git a/file b/file
-            --- a/file
-            +++ b/file
-            @@ -0,0 +1,2 @@
-            +one
-            +two
-            """)
+        diff --git a/file b/file
+        --- a/file
+        +++ b/file
+        @@ -0,0 +1,2 @@
+        +one
+        +two
+        """)
         let selected = try row()
         let model = DiffViewModel(row: selected, files: files)
         #expect(model.addedCount == 2)
@@ -120,17 +120,17 @@ struct DiffViewModelEdgeCaseTests {
 
     @Test func `copy destination wins over source modification`() throws {
         let files = DiffParser.parse("""
-            diff --git a/source b/source
-            --- a/source
-            +++ b/source
-            @@ -1 +1 @@
-            -old
-            +new
-            diff --git a/source b/copy
-            similarity index 100%
-            copy from source
-            copy to copy
-            """)
+        diff --git a/source b/source
+        --- a/source
+        +++ b/source
+        @@ -1 +1 @@
+        -old
+        +new
+        diff --git a/source b/copy
+        similarity index 100%
+        copy from source
+        copy to copy
+        """)
         #expect(files.count == 2)
         let copied = try #require(ChangesModel(entries: StatusParser.parse("C  copy\0source\0")).sections.first?.rows.first)
         let model = DiffViewModel(row: copied, files: files)
@@ -145,15 +145,15 @@ struct DiffViewModelEdgeCaseTests {
         let long = exact + "extra"
         let header = "@@ -1 +1 @@ " + long
         let files = DiffParser.parse("""
-            diff --git a/file b/file
-            --- a/file
-            +++ b/file
-            \(header)
-            -\(exact)
-            +\(long)
-            """)
-        let model = DiffViewModel(row: try row(), files: files)
-        guard case .rows(let rows) = model.body else {
+        diff --git a/file b/file
+        --- a/file
+        +++ b/file
+        \(header)
+        -\(exact)
+        +\(long)
+        """)
+        let model = try DiffViewModel(row: row(), files: files)
+        guard case let .rows(rows) = model.body else {
             Issue.record("Expected display rows")
             return
         }
@@ -162,7 +162,7 @@ struct DiffViewModelEdgeCaseTests {
     }
 
     @Test func `empty untracked file has its own message`() throws {
-        let model = DiffViewModel(row: try row("??"), files: [])
+        let model = try DiffViewModel(row: row("??"), files: [])
         #expect(model.body == .empty("Empty file"))
     }
 }

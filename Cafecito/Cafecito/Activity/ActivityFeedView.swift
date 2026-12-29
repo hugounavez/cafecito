@@ -121,7 +121,7 @@ struct ActivityFeedView: View {
         selection.flatMap { activity.feed.row(id: $0) }.flatMap { EventInspection($0.content) }
     }
 
-    @ViewBuilder private var emptyState: some View {
+    private var emptyState: some View {
         ContentUnavailableView {
             Label("No activity yet", systemImage: "list.bullet.rectangle")
         } description: {

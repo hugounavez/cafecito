@@ -23,7 +23,7 @@ public struct LineDiff: Equatable, Sendable {
         let rows = oldEnd - start
         let columns = newEnd - start
         if rows == 0 || columns == 0 {
-            return LineDiff(addedIndices: Set(start..<newEnd), removedCount: rows)
+            return LineDiff(addedIndices: Set(start ..< newEnd), removedCount: rows)
         }
         let (cells, overflow) = (rows + 1).multipliedReportingOverflow(by: columns + 1)
         guard !overflow, cells <= cellLimit else { return nil }

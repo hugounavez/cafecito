@@ -57,7 +57,7 @@ struct DiffRequestTests {
         }
     }
 
-    @Test func `invalid UTF8 in either path cannot be passed to Git`() throws {
+    @Test func `invalid UTF8 in either path cannot be passed to Git`() {
         let invalid = GitPath(bytes: [0xFF])
         let entries = [
             StatusEntry(gitPath: invalid, originalGitPath: nil, index: .modified, worktree: .unmodified),

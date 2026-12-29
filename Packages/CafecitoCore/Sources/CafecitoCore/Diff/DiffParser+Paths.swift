@@ -30,7 +30,8 @@ enum DiffPaths {
         if middle >= bytes.startIndex, middle < bytes.endIndex,
            bytes[middle...].starts(with: delimiter),
            let pair = decodePair(bytes[..<middle], bytes[middle...].dropFirst(delimiter.count)),
-           let old = pair.0, old == pair.1 {
+           let old = pair.0, old == pair.1
+        {
             if !binary { return pair }
             equal = pair
         }
@@ -48,7 +49,7 @@ enum DiffPaths {
         return candidate
     }
 
-    // The outer optional indicates a valid token; the inner optional represents /dev/null.
+    /// The outer optional indicates a valid token; the inner optional represents /dev/null.
     static func prefixed(
         _ bytes: ArraySlice<UInt8>,
         prefix: String,
@@ -139,7 +140,7 @@ struct FileBuilder {
             let parts = value.split(separator: " ")
             if parts.count == 2 { indexMode = String(parts[1]) }
         case "similarity index ":
-            if value.hasSuffix("%"), let number = Int(value.dropLast()), (0...100).contains(number) {
+            if value.hasSuffix("%"), let number = Int(value.dropLast()), (0 ... 100).contains(number) {
                 similarity = number
             }
         default: break

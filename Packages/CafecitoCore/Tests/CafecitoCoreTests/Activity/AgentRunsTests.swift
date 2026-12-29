@@ -29,7 +29,7 @@ struct AgentRunsTests {
         #expect(lane.result == "done")
     }
 
-    @Test func `a start after the returned call is confirmed at once`() throws {
+    @Test func `a start after the returned call is confirmed at once`() {
         let runs = AgentRuns.project([
             call(.toolStarted, "a"), call(.toolFinished, "a", spawned: "s1"),
             call(.toolStarted, "b"), call(.toolFinished, "b", spawned: "s2"),
@@ -41,7 +41,7 @@ struct AgentRunsTests {
         #expect(runs.lanes.map(\.link) == [.confirmed, .confirmed])
     }
 
-    @Test func `a wrong guess is swapped when the confirmed ids arrive`() throws {
+    @Test func `a wrong guess is swapped when the confirmed ids arrive`() {
         let runs = AgentRuns.project([
             call(.toolStarted, "a", type: "t"), call(.toolStarted, "b", type: "t"),
             started("s2", type: "t"), started("s1", type: "t"),
@@ -64,7 +64,7 @@ struct AgentRunsTests {
         #expect(runs.lane(delegatedBy: "a") == nil)
     }
 
-    @Test func `a start with no call is unlinked`() throws {
+    @Test func `a start with no call is unlinked`() {
         let runs = AgentRuns.project([started("s1")])
         #expect(runs.lane(agentID: "s1")?.link == .unlinked)
     }
@@ -98,7 +98,7 @@ struct AgentRunsTests {
         #expect(lane.startedAt == date(0))
     }
 
-    @Test func `tool calls count once whatever their events`() throws {
+    @Test func `tool calls count once whatever their events`() {
         let runs = AgentRuns.project([
             event(.toolStarted, tool: "Bash", id: "b1", agent: "s1"),
             event(.toolFinished, tool: "Bash", id: "b1", agent: "s1"),
@@ -109,7 +109,7 @@ struct AgentRunsTests {
         #expect(runs.lanes.count == 1)
     }
 
-    @Test func `a nested call has the outer subagent as parent`() throws {
+    @Test func `a nested call has the outer subagent as parent`() {
         let runs = AgentRuns.project([
             call(.toolStarted, "a"), started("s1"),
             call(.toolStarted, "n", agent: "s1"), started("s2"),
@@ -128,7 +128,7 @@ struct AgentRunsTests {
         #expect(runs.depth(of: "s1") == 2)
     }
 
-    @Test func `a lane outlives the turn and closes with the session as no result`() throws {
+    @Test func `a lane outlives the turn and closes with the session as no result`() {
         var runs = AgentRuns.project([call(.toolStarted, "a"), started("s1"), event(.turnFinished)])
         #expect(runs.lane(agentID: "s1")?.outcome == .running)
 

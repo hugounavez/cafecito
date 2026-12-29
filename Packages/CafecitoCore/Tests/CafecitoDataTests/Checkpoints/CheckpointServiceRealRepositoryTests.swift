@@ -192,11 +192,7 @@ struct CheckpointServiceRealRepositoryTests {
         try await withTemporaryDirectory { folder in
             let git = GitService(runner: ProcessGitRunner(timeout: .seconds(20), environment: isolated(folder)))
             let service = CheckpointService(git: git)
-            guard case .failure(.notARepository) = await service.create(label: "x", folder: folder) else {
-                Issue.record("expected notARepository")
-                return
-            }
-            guard case .failure(.notARepository) = await service.list(folder: folder) else {
+            guard case .failure(.notARepository) = await service.create(label: "x", folder: folder), case .failure(.notARepository) = await service.list(folder: folder) else {
                 Issue.record("expected notARepository")
                 return
             }
@@ -275,7 +271,7 @@ struct CheckpointServiceRealRepositoryTests {
             try await commit("a", in: folder, git)
             let head = try await git.run(["rev-parse", "HEAD"], in: folder).standardOutput
             for (prefix, count) in [("cafecito/checkpoint/n", 250), ("user/t", 300)] {
-                for index in 0..<count {
+                for index in 0 ..< count {
                     let file = folder.appending(path: ".git/refs/tags/\(prefix)\(String(format: "%04d", index))")
                     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try Data(head.utf8).write(to: file)
