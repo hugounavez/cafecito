@@ -32,12 +32,12 @@ struct DiffLoaderTests {
         let invalid = StatusEntry(gitPath: GitPath(bytes: [255]), originalGitPath: nil, index: .modified, worktree: .unmodified)
         let unreadable = try #require(ChangesModel(entries: [invalid]).sections.first?.rows.first)
         #expect(await loader.load(row: unreadable, folder: folder) == .notShown("This path is not valid UTF-8, so its diff cannot be shown."))
-        #expect(await loader.load(row: try row("UU file\0"), folder: folder) == .notShown("Conflict: see conflict preview"))
-        #expect(await loader.load(row: try row("?? dir/\0"), folder: folder) == .notShown("Untracked directory: Git lists it as a whole. Select a file inside it after adding it, or open the folder in Finder."))
+        #expect(try await loader.load(row: row("UU file\0"), folder: folder) == .notShown("Conflict: see conflict preview"))
+        #expect(try await loader.load(row: row("?? dir/\0"), folder: folder) == .notShown("Untracked directory: Git lists it as a whole. Select a file inside it after adding it, or open the folder in Finder."))
         #expect(await runner.arguments.isEmpty)
     }
 
-    @Test func untrackedStatusOne() async throws {
+    @Test func `untracked status one`() async throws {
         try await withTemporaryDirectory { root in
             try Data("new\n".utf8).write(to: root.appending(path: "file"))
             let nested = root.appending(path: "nested", directoryHint: .isDirectory)
@@ -47,7 +47,7 @@ struct DiffLoaderTests {
             ])
             let selected = try row("?? file\0")
             let result = await DiffLoader(git: GitService(runner: runner)).load(row: selected, folder: nested)
-            guard case .loaded(let model) = result else {
+            guard case let .loaded(model) = result else {
                 Issue.record("Expected loaded diff")
                 return
             }
@@ -63,19 +63,19 @@ struct DiffLoaderTests {
         }
     }
 
-    @Test func untrackedStatusOneWithOnlyErrorOutput() async throws {
+    @Test func `untracked status one with only error output`() async throws {
         try await withTemporaryDirectory { root in
             try Data("new\n".utf8).write(to: root.appending(path: "file"))
             let runner = DiffGitRunner([
                 .success(GitOutput(status: 0, standardOutput: root.path + "\n", standardError: "")),
                 .success(GitOutput(status: 1, standardOutput: "", standardError: " error reading file \n")),
             ])
-            let result = await DiffLoader(git: GitService(runner: runner)).load(row: try row("?? file\0"), folder: root)
+            let result = try await DiffLoader(git: GitService(runner: runner)).load(row: row("?? file\0"), folder: root)
             #expect(result == .failed("error reading file"))
         }
     }
 
-    @Test func errorsAndCancellation() async throws {
+    @Test func `errors and cancellation`() async throws {
         let folder = URL(filePath: "/example")
         let selected = try row(" M file\0")
         for error in [GitError.cancelled, .notARepository(folder: folder.path), .failed(status: 2, message: "failure\n")] {

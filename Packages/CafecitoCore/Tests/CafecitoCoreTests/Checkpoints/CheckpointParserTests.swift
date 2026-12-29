@@ -60,13 +60,13 @@ struct CheckpointParserTests {
         #expect(checkpoint.note != nil)
     }
 
-    @Test func `a trailer typed into the label paragraph is not trusted`() throws {
+    @Test func `a trailer typed into the label paragraph is not trusted`() {
         let list = CheckpointParser.parse(record(contents: "Cafecito-Checkpoint: 1\nCafecito-Branch: main"))
 
         #expect(list.checkpoints.first?.origin != .cafecito)
     }
 
-    @Test func `an unknown trailer version is shown with a note`() throws {
+    @Test func `an unknown trailer version is shown with a note`() {
         let list = CheckpointParser.parse(record(contents: "Label\n\nCafecito-Checkpoint: 2"))
 
         #expect(list.checkpoints.first?.note != nil)
@@ -83,7 +83,7 @@ struct CheckpointParserTests {
         #expect(checkpoint.note?.contains("Lightweight") == true)
     }
 
-    @Test func `an empty message falls back to the tag name`() throws {
+    @Test func `an empty message falls back to the tag name`() {
         let list = CheckpointParser.parse(record(contents: ""))
 
         #expect(list.checkpoints.first?.label == "20231114-221320-fix")
@@ -103,7 +103,7 @@ struct CheckpointParserTests {
     }
 
     @Test func `the list is capped and says so`() {
-        let output = (0..<5).map { record(ref: "refs/tags/cafecito/checkpoint/\($0)", contents: "L\($0)\n\nCafecito-Checkpoint: 1") }.joined()
+        let output = (0 ..< 5).map { record(ref: "refs/tags/cafecito/checkpoint/\($0)", contents: "L\($0)\n\nCafecito-Checkpoint: 1") }.joined()
         let list = CheckpointParser.parse(output, limit: 3)
 
         #expect(list.checkpoints.count == 3)
@@ -112,8 +112,8 @@ struct CheckpointParserTests {
     }
 
     @Test func `skipped records still count towards the cap note`() {
-        let bad = (0..<2).map { _ in "garbage\u{1e}\n" }.joined()
-        let good = (0..<3).map { record(ref: "refs/tags/cafecito/checkpoint/\($0)", contents: "L\n\nCafecito-Checkpoint: 1") }.joined()
+        let bad = (0 ..< 2).map { _ in "garbage\u{1e}\n" }.joined()
+        let good = (0 ..< 3).map { record(ref: "refs/tags/cafecito/checkpoint/\($0)", contents: "L\n\nCafecito-Checkpoint: 1") }.joined()
         let list = CheckpointParser.parse(bad + good, limit: 3)
 
         #expect(list.hasMore)

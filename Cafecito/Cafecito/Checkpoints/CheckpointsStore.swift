@@ -19,7 +19,7 @@ enum RollbackReport: Equatable {
 
     var text: String {
         switch self {
-        case .success(let text), .failure(let text): text
+        case let .success(text), let .failure(text): text
         }
     }
 }
@@ -69,8 +69,8 @@ final class CheckpointsStore {
             let result = await service.list(folder: folder)
             guard !Task.isCancelled, let self, self.generation == generation else { return }
             switch result {
-            case .success(let loaded): list = loaded
-            case .failure(let error):
+            case let .success(loaded): list = loaded
+            case let .failure(error):
                 list = nil
                 loadFailure = error
             }
@@ -89,7 +89,7 @@ final class CheckpointsStore {
         case .success:
             if loadedFolder == folder { load(folder: folder) }
             return true
-        case .failure(let error):
+        case let .failure(error):
             createFailure = error
             return false
         }
@@ -104,8 +104,8 @@ final class CheckpointsStore {
         let result = await rollbackService.assess(checkpoint, folder: folder)
         guard epoch == rollbackEpoch else { return }
         switch result {
-        case .success(let plan): pendingRollback = PendingRollback(plan: plan, checkpoint: checkpoint, folder: folder)
-        case .failure(let error): rollbackReport = .failure(error.message)
+        case let .success(plan): pendingRollback = PendingRollback(plan: plan, checkpoint: checkpoint, folder: folder)
+        case let .failure(error): rollbackReport = .failure(error.message)
         }
     }
 
@@ -120,8 +120,8 @@ final class CheckpointsStore {
         defer { isRollingBack = false }
         let name = pending.folder.lastPathComponent
         switch await rollbackService.rollBack(to: pending.plan, checkpoint: pending.checkpoint, folder: pending.folder) {
-        case .success(let plan): rollbackReport = .success("\(name): " + RollbackConfirmation.success(plan))
-        case .failure(let error): rollbackReport = .failure("\(name): " + error.message)
+        case let .success(plan): rollbackReport = .success("\(name): " + RollbackConfirmation.success(plan))
+        case let .failure(error): rollbackReport = .failure("\(name): " + error.message)
         }
         if loadedFolder == pending.folder { load(folder: pending.folder) }
     }

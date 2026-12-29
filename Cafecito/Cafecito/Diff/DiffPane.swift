@@ -13,9 +13,9 @@ struct DiffPane: View {
             ProgressView()
                 .accessibilityLabel("Loading diff")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .notShown(let message):
+        case let .notShown(message):
             ContentUnavailableView(message, systemImage: "info.circle")
-        case .failed(let message):
+        case let .failed(message):
             ContentUnavailableView {
                 Label("Could not load diff", systemImage: "exclamationmark.triangle")
             } description: {
@@ -23,7 +23,7 @@ struct DiffPane: View {
             } actions: {
                 Button("Retry", action: retry)
             }
-        case .loaded(let model):
+        case let .loaded(model):
             VStack(alignment: .leading, spacing: 8) {
                 Text(model.title)
                     .font(.headline)
@@ -44,7 +44,7 @@ struct DiffPane: View {
                 }
                 Divider()
                 switch model.body {
-                case .rows(let rows):
+                case let .rows(rows):
                     ScrollView([.horizontal, .vertical]) {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(rows) { row in
@@ -56,7 +56,7 @@ struct DiffPane: View {
                             }
                         }
                     }
-                case .binary(let message), .empty(let message):
+                case let .binary(message), let .empty(message):
                     ContentUnavailableView(message, systemImage: "doc.text")
                 }
             }

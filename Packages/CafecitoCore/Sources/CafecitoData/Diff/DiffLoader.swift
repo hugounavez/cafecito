@@ -20,7 +20,7 @@ public struct DiffLoader: Sendable {
             return .notShown("This path is not valid UTF-8, so its diff cannot be shown.")
         case .untrackedDirectory:
             return .notShown(Self.directoryMessage)
-        case .git(let arguments, let allowedStatuses):
+        case let .git(arguments, allowedStatuses):
             do {
                 let location = try await git.run(["rev-parse", "--show-toplevel"], in: folder)
                 guard !Task.isCancelled else { return nil }
@@ -28,16 +28,15 @@ public struct DiffLoader: Sendable {
                 if path.hasSuffix("\n") { path.removeLast() }
                 guard path.hasPrefix("/") else { return .failed(GitError.unexpectedOutput.message) }
                 let root = URL(filePath: path, directoryHint: .isDirectory)
-                if row.section == .untracked {
-                    if let state = inspectUntracked(root.appending(path: row.gitPath.display)) {
-                        return Task.isCancelled ? nil : state
-                    }
+                if row.section == .untracked, let state = inspectUntracked(root.appending(path: row.gitPath.display)) {
+                    return Task.isCancelled ? nil : state
                 }
                 guard !Task.isCancelled else { return nil }
                 let output = try await git.run(arguments, in: root, allowedStatuses: allowedStatuses)
                 guard !Task.isCancelled else { return nil }
                 if row.section == .untracked, output.status == 1,
-                   output.standardOutput.isEmpty, !output.standardError.isEmpty {
+                   output.standardOutput.isEmpty, !output.standardError.isEmpty
+                {
                     return .failed(output.standardError.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
                 let result = DiffParser.parseWithWarnings(output.standardOutput)
@@ -61,13 +60,15 @@ public struct DiffLoader: Sendable {
             if type != .typeRegular, type != .typeSymbolicLink { return .notShown("Not a regular file, not shown") }
             if type == .typeRegular,
                let size = attributes[.size] as? NSNumber,
-               size.int64Value > Self.untrackedSizeLimit {
+               size.int64Value > Self.untrackedSizeLimit
+            {
                 return .notShown("Binary or large file, not shown")
             }
             return nil
         } catch let error as NSError {
             if error.domain == NSCocoaErrorDomain,
-               error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError {
+               error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError
+            {
                 return .failed("The file no longer exists.")
             }
             return .failed(error.localizedDescription)

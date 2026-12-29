@@ -32,7 +32,7 @@ struct RetentionTests {
 
     @Test func `never has no maximum age`() {
         #expect(RetentionPeriod.never.maximumAge == nil)
-        #expect(RetentionPeriod.oneDay.maximumAge == 86_400)
+        #expect(RetentionPeriod.oneDay.maximumAge == 86400)
         #expect(RetentionPeriod.oneWeek.maximumAge == 604_800)
         #expect(RetentionPeriod.thirtyDays.maximumAge == 2_592_000)
     }

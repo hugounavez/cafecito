@@ -104,7 +104,7 @@ public struct QuickLookSummary: Sendable, Equatable {
             detail: detail,
             timestamp: timestamp,
             isFailure: row.content.isFailedToolCall,
-            accessibilityLabel: [title, detail].compactMap { $0 }.joined(separator: ", "),
+            accessibilityLabel: [title, detail].compactMap(\.self).joined(separator: ", "),
         )
     }
 }

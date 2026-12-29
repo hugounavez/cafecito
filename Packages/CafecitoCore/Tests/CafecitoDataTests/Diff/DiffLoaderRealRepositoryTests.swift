@@ -20,14 +20,13 @@ private func gitWorks() -> Bool {
 
 @Suite(.enabled(if: gitWorks(), "git is not installed"))
 struct DiffLoaderRealRepositoryTests {
-
     private func write(_ text: String, _ path: String, in folder: URL) throws {
         try Data(text.utf8).write(to: folder.appending(path: path))
     }
 
     private func rows(in folder: URL, service: GitService) async throws -> [ChangeRow] {
         let result = await ChangesLoader(git: service).load(folder: folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             throw GitError.unexpectedOutput
         }
         return model.sections.flatMap(\.rows)
@@ -35,13 +34,13 @@ struct DiffLoaderRealRepositoryTests {
 
     private func loaded(_ row: ChangeRow, in folder: URL, service: GitService) async throws -> DiffViewModel {
         let result = await DiffLoader(git: service).load(row: row, folder: folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             throw GitError.unexpectedOutput
         }
         return model
     }
 
-    @Test func stagedFromNestedFolder() async throws {
+    @Test func `staged from nested folder`() async throws {
         try await withRepository { folder, service in
             try write("original\n", "file", in: folder)
             _ = try await service.run(["add", "file"], in: folder)
@@ -65,7 +64,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func unstagedFromNestedFolder() async throws {
+    @Test func `unstaged from nested folder`() async throws {
         try await withRepository { folder, service in
             try write("original\n", "file", in: folder)
             _ = try await service.run(["add", "file"], in: folder)
@@ -92,7 +91,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func untrackedFromNestedFolder() async throws {
+    @Test func `untracked from nested folder`() async throws {
         try await withRepository { folder, service in
             try write("untracked\n", "- café file", in: folder)
             try Data([0, 1, 2]).write(to: folder.appending(path: "binary"))
@@ -108,7 +107,7 @@ struct DiffLoaderRealRepositoryTests {
             let model = try await loaded(text, in: nested, service: service)
             #expect(model.addedCount == 1)
             #expect(model.removedCount == 0)
-            guard case .rows(let lines) = model.body else {
+            guard case let .rows(lines) = model.body else {
                 Issue.record("Expected diff rows")
                 return
             }
@@ -123,7 +122,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func emptyUntrackedFile() async throws {
+    @Test func `empty untracked file`() async throws {
         try await withRepository { folder, service in
             try write("", "empty", in: folder)
             let changes = try await rows(in: folder, service: service)
@@ -136,7 +135,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func untrackedDiffPath() async throws {
+    @Test func `untracked diff path`() async throws {
         try await withRepository { folder, service in
             let name = "file.txt"
             try write("one\ntwo\n", name, in: folder)
@@ -146,7 +145,7 @@ struct DiffLoaderRealRepositoryTests {
             #expect(model.title == name)
             #expect(model.addedCount == 2)
             #expect(model.removedCount == 0)
-            guard case .git(let arguments, let allowedStatuses) = DiffRequest(row: row) else {
+            guard case let .git(arguments, allowedStatuses) = DiffRequest(row: row) else {
                 Issue.record("Expected git diff request")
                 return
             }
@@ -157,7 +156,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func unstagedModeChange() async throws {
+    @Test func `unstaged mode change`() async throws {
         try await withRepository { folder, service in
             _ = try await service.run(["config", "core.fileMode", "true"], in: folder)
             try write("original\n", "file", in: folder)
@@ -175,14 +174,14 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func untrackedDashFilename() async throws {
+    @Test func `untracked dash filename`() async throws {
         try await withRepository { folder, service in
             try write("dash content\n", "-", in: folder)
             let changes = try await rows(in: folder, service: service)
             let row = try #require(changes.first { $0.gitPath.display == "-" && $0.section == .untracked })
             let model = try await loaded(row, in: folder, service: service)
             #expect(model.addedCount == 1)
-            guard case .rows(let lines) = model.body else {
+            guard case let .rows(lines) = model.body else {
                 Issue.record("Expected diff rows")
                 return
             }
@@ -190,7 +189,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func unchangedCommittedFileHasNoRow() async throws {
+    @Test func `unchanged committed file has no row`() async throws {
         try await withRepository { folder, service in
             try write("original\n", "file", in: folder)
             _ = try await service.run(["add", "file"], in: folder)
@@ -199,7 +198,7 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func stagedDeletion() async throws {
+    @Test func `staged deletion`() async throws {
         try await withRepository { folder, service in
             try write("original\n", "file", in: folder)
             _ = try await service.run(["add", "file"], in: folder)
@@ -211,7 +210,7 @@ struct DiffLoaderRealRepositoryTests {
             #expect(model.kindLabel == "Deleted")
             #expect(model.removedCount == 1)
             #expect(model.addedCount == 0)
-            guard case .rows(let lines) = model.body else {
+            guard case let .rows(lines) = model.body else {
                 Issue.record("Expected diff rows")
                 return
             }
@@ -219,9 +218,9 @@ struct DiffLoaderRealRepositoryTests {
         }
     }
 
-    @Test func stagedRenameWithEdit() async throws {
+    @Test func `staged rename with edit`() async throws {
         try await withRepository { folder, service in
-            let unchanged = (1...20).map { "unchanged line \($0)\n" }.joined()
+            let unchanged = (1 ... 20).map { "unchanged line \($0)\n" }.joined()
             try write(unchanged + "original\n", "old", in: folder)
             _ = try await service.run(["add", "old"], in: folder)
             _ = try await service.run(["commit", "-m", "Initial"], in: folder)

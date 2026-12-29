@@ -163,7 +163,7 @@ extension ActivityEvent.Kind: Codable {
         case .toolFinished: "tool_finished"
         case .toolStarted: "tool_started"
         case .turnFinished: "turn_finished"
-        case .unknown(let name): name
+        case let .unknown(name): name
         }
     }
 }

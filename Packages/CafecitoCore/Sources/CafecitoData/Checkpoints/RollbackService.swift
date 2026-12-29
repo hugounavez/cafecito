@@ -16,15 +16,15 @@ public struct RollbackService: Sendable {
 
     @concurrent
     public func assess(_ checkpoint: Checkpoint, folder: URL) async -> Result<RollbackPlan, RollbackError> {
-        await locked(folder: folder) { (top) async throws(RollbackError) in try await evaluate(checkpoint, top: top) }
+        await locked(folder: folder) { top async throws(RollbackError) in try await evaluate(checkpoint, top: top) }
     }
 
     @concurrent
     public func rollBack(to plan: RollbackPlan, checkpoint: Checkpoint, folder: URL) async -> Result<RollbackPlan, RollbackError> {
-        await locked(folder: folder) { (top) async throws(RollbackError) in
+        await locked(folder: folder) { top async throws(RollbackError) in
             switch try await evaluate(checkpoint, top: top) {
-            case .failure(let error): return .failure(error)
-            case .success(let fresh):
+            case let .failure(error): return .failure(error)
+            case let .success(fresh):
                 guard fresh.isSameOperation(as: plan) else { return .failure(.stale) }
             }
             return try await perform(plan, top: top)
@@ -70,7 +70,7 @@ public struct RollbackService: Sendable {
             _ = try await git.run(["reset", "--keep", plan.checkpointCommit], in: top)
         } catch {
             let text = GitWriteFailure(error: error, command: nil, completedCommands: 0, totalCommands: 0).message
-            throw .resetFailed(message: text, aftermath: await aftermath(of: plan, in: top), tag: tag)
+            throw await .resetFailed(message: text, aftermath: aftermath(of: plan, in: top), tag: tag)
         }
         let head: String?
         do throws(GitError) { head = try await resolve("HEAD", in: top) } catch { head = nil }
@@ -80,8 +80,7 @@ public struct RollbackService: Sendable {
 
     private func aftermath(of plan: RollbackPlan, in top: URL) async -> ResetAftermath {
         // An unreadable HEAD or status is reported as unknown, the most cautious wording.
-        guard (try? await resolve("HEAD", in: top)) == plan.headCommit else { return .unknown }
-        guard let status = try? await git.run(["status", "--porcelain", "--untracked-files=normal"], in: top) else { return .unknown }
+        guard await (try? resolve("HEAD", in: top)) == plan.headCommit, let status = try? await git.run(["status", "--porcelain", "--untracked-files=normal"], in: top) else { return .unknown }
         return status.standardOutput.isEmpty ? .untouched : .headKeptFilesChanged
     }
 
@@ -100,7 +99,7 @@ public struct RollbackService: Sendable {
             guard case .branch = inputs.head else { return decide(inputs) }
             inputs.operation = try await GitOperationProbe(git: git, isStrict: true).current(in: top)
             switch await ChangesLoader(git: git).load(folder: top) {
-            case .loaded(let model): inputs.changes = model
+            case let .loaded(model): inputs.changes = model
             case let state: throw GitError.failed(status: 1, message: state?.message ?? "Could not read the repository status.")
             }
             inputs.checkpointCommit = try await resolve(checkpoint.refName, in: top)
@@ -137,7 +136,7 @@ public struct RollbackService: Sendable {
 
     private func freeSafetyTagName(in top: URL) async throws(GitError) -> String {
         let date = time.now()
-        for attempt in 1...Self.maxNameAttempts {
+        for attempt in 1 ... Self.maxNameAttempts {
             let name = CheckpointNaming.rollbackTagName(at: date, attempt: attempt)
             let existing = try await git.run(["show-ref", "--verify", "--quiet", "refs/tags/" + name], in: top, allowedStatuses: [0, 1])
             if existing.status == 1 { return name }

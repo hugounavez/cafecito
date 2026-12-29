@@ -104,7 +104,7 @@ public struct EventInspection: Sendable, Equatable {
                 mayBeCut: texts.contains { $0.count >= ActivityEvent.Detail.textLimit },
             )
         }
-        if name == .exitStatus && source.expectsExitStatus { return .notReported }
+        if name == .exitStatus, source.expectsExitStatus { return .notReported }
         return .notPartOfEvent
     }
 

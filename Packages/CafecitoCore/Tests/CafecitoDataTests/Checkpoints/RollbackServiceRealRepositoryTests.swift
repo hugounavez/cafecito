@@ -90,7 +90,7 @@ struct RollbackServiceRealRepositoryTests {
     }
 
     private func refusal(_ result: Result<RollbackPlan, RollbackError>) -> RollbackRefusal? {
-        if case .failure(.refused(let refusal)) = result { refusal } else { nil }
+        if case let .failure(.refused(refusal)) = result { refusal } else { nil }
     }
 
     private func twoCommitsAfterACheckpoint(_ repo: Fixture) async throws -> (Checkpoint, String) {
@@ -98,10 +98,10 @@ struct RollbackServiceRealRepositoryTests {
         let checkpoint = try await repo.checkpoint("Before the agent")
         try await repo.commit("b")
         try await repo.commit("c")
-        return (checkpoint, try await repo.head())
+        return try await (checkpoint, repo.head())
     }
 
-    @Test func rollsBackTwoCommitsAndKeepsTheOldHeadReachable() async throws {
+    @Test func `rolls back two commits and keeps the old head reachable`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
 
@@ -128,7 +128,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func refusesEachKindOfUncommittedChangeAndLeavesEverythingAlone() async throws {
+    @Test func `refuses each kind of uncommitted change and leaves everything alone`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             let dirtyings: [(String, () async throws -> Void)] = [
@@ -147,7 +147,7 @@ struct RollbackServiceRealRepositoryTests {
 
                 let result = await repo.rollback.assess(checkpoint, folder: repo.folder)
 
-                guard case .uncommittedChanges(let count, _, _) = refusal(result) else {
+                guard case let .uncommittedChanges(count, _, _) = refusal(result) else {
                     Issue.record("\(name) was not refused: \(result)")
                     continue
                 }
@@ -159,7 +159,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func refusesDuringAMergeConflictAndDuringAMergeInProgress() async throws {
+    @Test func `refuses during A merge conflict and during A merge in progress`() async throws {
         try await withRepository { repo in
             try await repo.commit("shared", "base\n")
             let checkpoint = try await repo.checkpoint("Base")
@@ -171,18 +171,18 @@ struct RollbackServiceRealRepositoryTests {
 
             _ = try await repo.git.run(["merge", "other"], in: repo.folder, allowedStatuses: [0, 1])
             #expect(try await repo.status().contains("UU shared"))
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("merge"))
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("merge"))
             #expect(try await repo.head() == oldHead)
 
             _ = try await repo.git.run(["merge", "--abort"], in: repo.folder)
             _ = try await repo.git.run(["switch", "-c", "clean-merge", checkpoint.refName], in: repo.folder)
             try await repo.commit("only-here")
             _ = try await repo.git.run(["merge", "--no-commit", "--no-ff", "other"], in: repo.folder, allowedStatuses: [0, 1])
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("merge"))
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("merge"))
         }
     }
 
-    @Test func refusesACheckpointThatIsNotInThisBranch() async throws {
+    @Test func `refuses A checkpoint that is not in this branch`() async throws {
         try await withRepository { repo in
             try await repo.commit("a")
             _ = try await repo.git.run(["switch", "-c", "side"], in: repo.folder)
@@ -191,50 +191,50 @@ struct RollbackServiceRealRepositoryTests {
             _ = try await repo.git.run(["switch", "main"], in: repo.folder)
             try await repo.commit("main-only")
 
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .notAncestor)
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .notAncestor)
         }
     }
 
-    @Test func refusesADetachedHead() async throws {
+    @Test func `refuses A detached head`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             _ = try await repo.git.run(["switch", "--detach"], in: repo.folder)
 
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .detachedHead)
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .detachedHead)
             #expect(try await repo.head() == oldHead)
         }
     }
 
-    @Test func refusesAnUnbornHead() async throws {
+    @Test func `refuses an unborn head`() async throws {
         try await withRepository { repo in
             let phantom = Checkpoint(
                 refName: "refs/tags/cafecito/checkpoint/x", label: "x", createdAt: moment,
                 commit: String(repeating: "a", count: 40), branch: "main", origin: .cafecito,
             )
-            #expect(refusal(await repo.rollback.assess(phantom, folder: repo.folder)) == .unbornHead)
+            #expect(await refusal(repo.rollback.assess(phantom, folder: repo.folder)) == .unbornHead)
         }
     }
 
-    @Test func rollingBackToHeadDoesNothing() async throws {
+    @Test func `rolling back to head does nothing`() async throws {
         try await withRepository { repo in
             try await repo.commit("a")
             let checkpoint = try await repo.checkpoint("Now")
 
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .alreadyAtCheckpoint)
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .alreadyAtCheckpoint)
             #expect(try await repo.tags("cafecito/before-rollback/*").isEmpty)
         }
     }
 
-    @Test func refusesACheckpointWhoseTagWasDeleted() async throws {
+    @Test func `refuses A checkpoint whose tag was deleted`() async throws {
         try await withRepository { repo in
             let (checkpoint, _) = try await twoCommitsAfterACheckpoint(repo)
             _ = try await repo.git.run(["tag", "-d", checkpoint.refName.replacingOccurrences(of: "refs/tags/", with: "")], in: repo.folder)
 
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .checkpointMissing)
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .checkpointMissing)
         }
     }
 
-    @Test func abortsWithoutResettingWhenTheSafetyTagCannotBeCreated() async throws {
+    @Test func `aborts without resetting when the safety tag cannot be created`() async throws {
         try await withRepository { repo in
             guard geteuid() != 0 else { return }
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
@@ -245,7 +245,7 @@ struct RollbackServiceRealRepositoryTests {
 
             let result = await repo.rollback.rollBack(to: plan, checkpoint: checkpoint, folder: repo.folder)
 
-            guard case .failure(.safetyTagFailed(let tag, _)) = result else {
+            guard case let .failure(.safetyTagFailed(tag, _)) = result else {
                 Issue.record("expected the safety tag to fail: \(result)")
                 return
             }
@@ -256,7 +256,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func abortsWhenTheSafetyTagNameWasTakenAfterTheConfirmation() async throws {
+    @Test func `aborts when the safety tag name was taken after the confirmation`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             let plan = try await repo.rollback.assess(checkpoint, folder: repo.folder).get()
@@ -272,7 +272,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func abortsWhenAFileIsEditedBetweenTheDialogAndTheConfirmation() async throws {
+    @Test func `aborts when A file is edited between the dialog and the confirmation`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             let plan = try await repo.rollback.assess(checkpoint, folder: repo.folder).get()
@@ -290,7 +290,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func abortsWhenHeadMovedBetweenTheDialogAndTheConfirmation() async throws {
+    @Test func `aborts when head moved between the dialog and the confirmation`() async throws {
         try await withRepository { repo in
             let (checkpoint, _) = try await twoCommitsAfterACheckpoint(repo)
             let plan = try await repo.rollback.assess(checkpoint, folder: repo.folder).get()
@@ -305,7 +305,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func reportsAFailedResetAndVerifiesNothingChanged() async throws {
+    @Test func `reports A failed reset and verifies nothing changed`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             let plan = try await repo.rollback.assess(checkpoint, folder: repo.folder).get()
@@ -313,14 +313,14 @@ struct RollbackServiceRealRepositoryTests {
 
             let result = await repo.rollback.rollBack(to: plan, checkpoint: checkpoint, folder: repo.folder)
 
-            guard case .failure(.resetFailed(let message, let aftermath, let tag)) = result else {
+            guard case let .failure(.resetFailed(message, aftermath, tag)) = result else {
                 Issue.record("expected the reset to fail: \(result)")
                 return
             }
             #expect(aftermath == .untouched)
             #expect(tag == plan.safetyTagName)
             #expect(message.contains("index.lock"))
-            if case .failure(let error) = result {
+            if case let .failure(error) = result {
                 #expect(error.message.contains("Nothing was changed"))
                 #expect(error.message.contains(tag))
             }
@@ -330,7 +330,7 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func reportsWhenTheBranchRefCannotBeUpdatedAfterTheFilesMoved() async throws {
+    @Test func `reports when the branch ref cannot be updated after the files moved`() async throws {
         try await withRepository { repo in
             let (checkpoint, oldHead) = try await twoCommitsAfterACheckpoint(repo)
             let plan = try await repo.rollback.assess(checkpoint, folder: repo.folder).get()
@@ -338,7 +338,7 @@ struct RollbackServiceRealRepositoryTests {
 
             let result = await repo.rollback.rollBack(to: plan, checkpoint: checkpoint, folder: repo.folder)
 
-            guard case .failure(.resetFailed(_, let aftermath, _)) = result else {
+            guard case let .failure(.resetFailed(_, aftermath, _)) = result else {
                 Issue.record("expected the reset to fail: \(result)")
                 return
             }
@@ -348,18 +348,18 @@ struct RollbackServiceRealRepositoryTests {
         }
     }
 
-    @Test func refusesWhileASequencerOrBisectIsActive() async throws {
+    @Test func `refuses while A sequencer or bisect is active`() async throws {
         try await withRepository { repo in
             let (checkpoint, _) = try await twoCommitsAfterACheckpoint(repo)
             try FileManager.default.createDirectory(at: repo.folder.appending(path: ".git/sequencer"), withIntermediateDirectories: true)
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("cherry-pick or revert sequence"))
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("cherry-pick or revert sequence"))
             try FileManager.default.removeItem(at: repo.folder.appending(path: ".git/sequencer"))
             try Data().write(to: repo.folder.appending(path: ".git/BISECT_LOG"))
-            #expect(refusal(await repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("bisect"))
+            #expect(await refusal(repo.rollback.assess(checkpoint, folder: repo.folder)) == .operationInProgress("bisect"))
         }
     }
 
-    @Test func twoRollbacksInTheSameSecondGetDistinctSafetyTags() async throws {
+    @Test func `two rollbacks in the same second get distinct safety tags`() async throws {
         try await withRepository { repo in
             let (first, _) = try await twoCommitsAfterACheckpoint(repo)
             let firstPlan = try await repo.rollback.assess(first, folder: repo.folder).get()

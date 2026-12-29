@@ -33,7 +33,7 @@ struct AgentCardView: View {
                 HStack {
                     if card.subagentCount > 0 {
                         Label("^[\(card.subagentCount) subagent](inflect: true)", systemImage: "person.2")
-                        .font(.caption)
+                            .font(.caption)
                     }
                     Spacer()
                     if let date = card.lastEventAt {

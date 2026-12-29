@@ -12,27 +12,27 @@ struct RollbackConfirmationTests {
             isAncestorOfHead: true,
             commitsToRemove: commitsToRemove,
             subjects: ["one", "two", "three"],
-            safetyTagName: "cafecito/before-rollback/20240101-000000"
+            safetyTagName: "cafecito/before-rollback/20240101-000000",
         )
         return try RollbackPlan.decide(inputs).get()
     }
 
     @Test func title() throws {
-        let title = RollbackConfirmation(plan: try plan()).title
+        let title = try RollbackConfirmation(plan: plan()).title
         #expect(title.contains("main"))
         #expect(title.contains("Before agent"))
         #expect(title.contains("bbbbbbb"))
     }
 
     @Test func message() throws {
-        let message = RollbackConfirmation(plan: try plan()).message
+        let message = try RollbackConfirmation(plan: plan()).message
         #expect(message.contains("3 commits will be removed from main"))
         #expect(message.contains("cafecito/before-rollback/20240101-000000"))
         #expect(message.contains("- one"))
     }
 
     @Test func singular() throws {
-        let message = RollbackConfirmation(plan: try plan(commitsToRemove: 1)).message
+        let message = try RollbackConfirmation(plan: plan(commitsToRemove: 1)).message
         #expect(message.contains("1 commit will be removed"))
     }
 }

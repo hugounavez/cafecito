@@ -5,7 +5,6 @@ import Testing
 @Suite("QuickLookSummary truncation")
 struct QuickLookTruncationTests {
     @Test(
-        "truncates to the limit, keeps the first line, and returns empty for non-positive limits",
         arguments: [
             ("hello", 10, "hello"),
             ("", 5, ""),
@@ -19,7 +18,7 @@ struct QuickLookTruncationTests {
             ("anything", 0, ""),
         ],
     )
-    func `truncates`(input: String, limit: Int, expected: String) {
+    func `truncates to the limit, keeps the first line, and returns empty for non-positive limits`(input: String, limit: Int, expected: String) {
         #expect(QuickLookSummary.truncated(input, limit: limit) == expected)
     }
 }

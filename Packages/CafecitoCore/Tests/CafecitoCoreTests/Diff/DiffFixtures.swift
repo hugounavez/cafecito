@@ -387,5 +387,4 @@ enum DiffFixtures {
     --- a/a b/x
     +++ b/b b/y
     """# + "\n"
-
 }

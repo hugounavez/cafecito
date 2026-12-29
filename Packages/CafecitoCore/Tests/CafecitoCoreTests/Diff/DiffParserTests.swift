@@ -39,7 +39,7 @@ struct DiffParserTests {
         #expect(file.hunks.isEmpty)
     }
 
-    @Test func renameEdit() throws {
+    @Test func `rename edit`() throws {
         let file = try #require(DiffParser.parse(DiffFixtures.renameEdit).first)
         #expect(file.kind == .renamed(similarity: 93))
         #expect(file.oldPath == "new-name.txt")
@@ -63,7 +63,7 @@ struct DiffParserTests {
         #expect(file.newMode == "100755")
     }
 
-    @Test func multipleFiles() {
+    @Test func `multiple files`() {
         let result = DiffParser.parseWithWarnings(DiffFixtures.multi)
         #expect(result.warnings.isEmpty)
         #expect(result.files.map(\.path) == ["added.txt", "crlf.txt", "gone.txt", "mode.sh", "new-name.txt", "nonl.txt", "plain.txt", "ren-edit-src.txt", "single.txt", "tricky.txt"])
@@ -73,7 +73,7 @@ struct DiffParserTests {
         #expect(noRename.files.first { $0.path == "new-name.txt" }?.kind == .added)
     }
 
-    @Test func multipleHunks() throws {
+    @Test func `multiple hunks`() throws {
         let file = try #require(DiffParser.parse(DiffFixtures.multi).first { $0.path == "plain.txt" })
         #expect(file.hunks.map(\.oldStart) == [2, 22])
         #expect(file.hunks.map(\.newStart) == [2, 22])
@@ -84,7 +84,7 @@ struct DiffParserTests {
         #expect(file.removedCount == 2)
     }
 
-    @Test func omittedCounts() throws {
+    @Test func `omitted counts`() throws {
         let hunk = try #require(DiffParser.parse(DiffFixtures.omitted).first?.hunks.first)
         #expect(hunk.oldCount == 1)
         #expect(hunk.newCount == 1)
@@ -92,11 +92,11 @@ struct DiffParserTests {
     }
 
     @Test(arguments: ["", " \r\n\t", "garbage\n@@ -1 +1 @@\n-x"])
-    func emptyOrGarbage(_ text: String) {
+    func `empty or garbage`(_ text: String) {
         #expect(DiffParser.parseWithWarnings(text) == DiffParseResult(files: [], warnings: []))
     }
 
-    @Test func trailingNewline() {
+    @Test func `trailing newline`() {
         #expect(DiffParser.parseWithWarnings(DiffFixtures.plain) == DiffParser.parseWithWarnings(String(DiffFixtures.plain.dropLast())))
     }
 
@@ -142,7 +142,7 @@ struct DiffParserTests {
         #expect(result.files.count == 2)
     }
 
-    @Test func hugeNumbers() {
+    @Test func `huge numbers`() {
         let invalid = "@@ -999999999999999999999999 +1 @@"
         let result = DiffParser.parseWithWarnings("diff --git a/x b/x\n" + invalid)
         #expect(result.warnings == [.malformedHunkHeader(invalid)])
@@ -151,13 +151,13 @@ struct DiffParserTests {
         #expect(max.files.first?.hunks.first?.lines.first?.oldLineNumber == Int.max)
     }
 
-    @Test func emptyContextAndZeroCounts() {
+    @Test func `empty context and zero counts`() {
         let result = DiffParser.parseWithWarnings("diff --git a/x b/x\n@@ -1 +1 @@\n\n@@ -0,0 +0,0 @@")
         #expect(result.warnings.isEmpty)
         #expect(result.files.first?.hunks.map(\.lines.count) == [1, 0])
     }
 
-    @Test func quotedBinaryHeaders() {
+    @Test func `quoted binary headers`() {
         let result = DiffParser.parseWithWarnings("diff --git \"a/x\" \"b/x\"\nBinary files a/x and b/x differ")
         #expect(result.files.count == 1)
         #expect(result.warnings.isEmpty)
@@ -165,31 +165,31 @@ struct DiffParserTests {
         #expect(result.files.first?.isBinary == true)
     }
 
-    @Test func tabAfterSpacedPaths() throws {
+    @Test func `tab after spaced paths`() throws {
         let text = "diff --git a/x y.txt b/x y.txt\n--- a/x y.txt\t\n+++ b/x y.txt\t\n@@ -1 +1 @@\n-a\n+b\n"
         let file = try #require(DiffParser.parse(text).first)
         #expect(file.oldPath == "x y.txt")
         #expect(file.newPath == "x y.txt")
     }
 
-    @Test func excessBodyLinesDoNotChangeMetadata() throws {
+    @Test func `excess body lines do not change metadata`() {
         let text = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n+++ b/wrong\n"
         let result = DiffParser.parseWithWarnings(text)
         #expect(result.files.first?.newPath == "x")
         #expect(!result.warnings.isEmpty)
     }
 
-    @Test func zeroStartWithLinesIsMalformed() {
+    @Test func `zero start with lines is malformed`() {
         let result = DiffParser.parseWithWarnings("diff --git a/x b/x\n@@ -0,1 +1 @@\n-a\n")
         #expect(result.warnings.contains(.malformedHunkHeader("@@ -0,1 +1 @@")))
     }
 
-    @Test func bareHunkMarkerIsMalformed() {
+    @Test func `bare hunk marker is malformed`() {
         let result = DiffParser.parseWithWarnings("diff --git a/x b/x\n@@\n")
         #expect(result.warnings.contains(.malformedHunkHeader("@@")))
     }
 
-    @Test func tabSeparatedHunkMarkerIsMalformed() {
+    @Test func `tab separated hunk marker is malformed`() {
         let result = DiffParser.parseWithWarnings("diff --git a/x b/x\n@@\t-1 +1 @@\n+++ b/wrong\n")
         #expect(result.files.first?.newPath == "x")
         #expect(result.warnings.contains(.malformedHunkHeader("@@\t-1 +1 @@")))

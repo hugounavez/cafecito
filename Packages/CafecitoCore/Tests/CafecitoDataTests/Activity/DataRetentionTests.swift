@@ -12,7 +12,7 @@ private struct FixedTimeSource: TimeSource {
 @Suite("DataRetention")
 struct DataRetentionTests {
     private let defaults = makeDefaults()
-    private let later = FixedTimeSource(date: Date(timeIntervalSinceNow: 100 * 86_400))
+    private let later = FixedTimeSource(date: Date(timeIntervalSinceNow: 100 * 86400))
 
     @Test func `nothing is deleted until a period is chosen`() async throws {
         try await withTemporaryDirectory { directory in
@@ -155,7 +155,7 @@ struct DataRetentionTests {
             let names = try makeClosedTab(in: directory)
             let retention = DataRetention(directory: directory, defaults: defaults)
 
-            retention.deleteClosedTab(try #require(UUID(uuidString: String(names[0].prefix(36)))))
+            try retention.deleteClosedTab(#require(UUID(uuidString: String(names[0].prefix(36)))))
 
             #expect(try self.names(in: directory) == names)
         }
@@ -168,7 +168,7 @@ struct DataRetentionTests {
             let retention = DataRetention(directory: directory, defaults: defaults)
             retention.selectedPeriod = .oneWeek
 
-            retention.deleteClosedTab(try #require(UUID(uuidString: String(closed[0].prefix(36)))))
+            try retention.deleteClosedTab(#require(UUID(uuidString: String(closed[0].prefix(36)))))
 
             #expect(try names(in: directory) == other)
             #expect(retention.failure == nil)

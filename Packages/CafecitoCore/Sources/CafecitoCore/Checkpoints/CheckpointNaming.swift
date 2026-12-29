@@ -31,7 +31,7 @@ public enum CheckpointNaming {
         let folded = label.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
         var slug = ""
         for scalar in folded.unicodeScalars {
-            if (48...57).contains(scalar.value) || (97...122).contains(scalar.value) {
+            if (48 ... 57).contains(scalar.value) || (97 ... 122).contains(scalar.value) {
                 slug.unicodeScalars.append(scalar)
             } else if slug.last != "-" {
                 slug.append("-")

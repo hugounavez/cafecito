@@ -83,7 +83,7 @@ public struct DiffViewModel: Equatable, Sendable {
             }
             ?? files.first
         switch file?.kind {
-        case .renamed(let similarity) where row.kind == .renamed,
+        case let .renamed(similarity) where row.kind == .renamed,
              .copied(let similarity) where row.kind == .copied:
             kindLabel = "\(row.kind.label) (\(similarity)% similarity)"
         default:

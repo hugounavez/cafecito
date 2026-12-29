@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 struct DiffParserBinaryPayloadTests {
-    @Test func payloadIsolation() throws {
+    @Test func `payload isolation`() throws {
         let text = """
         diff --git a/x b/x
         old mode 100644
@@ -36,7 +36,7 @@ struct DiffParserBinaryPayloadTests {
         #expect(result.files.last?.addedCount == 1)
     }
 
-    @Test func mixedQuotedPaths() {
+    @Test func `mixed quoted paths`() {
         let text = #"""
         diff --git a/old name "b/new\tname"
         Binary files a/old name and "b/new\tname" differ
@@ -61,7 +61,7 @@ struct DiffParserBinaryPayloadTests {
 }
 
 struct DiffParserHostileHeaderTests {
-    @Test func repeatedBinaryDelimitersFinishQuickly() {
+    @Test func `repeated binary delimiters finish quickly`() {
         let text = "diff --git a/x b/x\nBinary files /dev/null" + String(repeating: " and b/", count: 20000) + " differ\n"
         let start = ContinuousClock.now
         _ = DiffParser.parseWithWarnings(text)
