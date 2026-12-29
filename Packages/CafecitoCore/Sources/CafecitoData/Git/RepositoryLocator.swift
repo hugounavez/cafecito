@@ -19,7 +19,7 @@ extension FileLinkResolver {
         FileLinkResolver(home: home, canonicalize: realPath, isDirectory: isExistingDirectory)
     }
 
-    // Resolves symlinks in the longest existing prefix and keeps the rest as written.
+    /// Resolves symlinks in the longest existing prefix and keeps the rest as written.
     static func realPath(_ path: String) -> String {
         var existing = path
         var rest: [String] = []

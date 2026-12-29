@@ -58,7 +58,7 @@ public enum GitWriteControls {
         guard let previous else { return nil }
         let includesPrevious = switch request.target {
         case .everything: true
-        case .rows(let rows): rows.contains { $0.id == previous }
+        case let .rows(rows): rows.contains { $0.id == previous }
         }
         if rowAction(for: previous.section) == request.action, includesPrevious {
             let sections: [ChangeSection] = request.action == .stage ? [.staged] : [.unstaged, .untracked]

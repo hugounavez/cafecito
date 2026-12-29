@@ -20,14 +20,13 @@ private func gitWorks() -> Bool {
 
 @Suite(.enabled(if: gitWorks(), "git is not installed"))
 struct GitWriterRealRepositoryTests {
-
     private func write(_ text: String, _ path: String, in folder: URL) throws {
         try Data(text.utf8).write(to: folder.appending(path: path))
     }
 
     private func rows(in folder: URL, service: GitService) async throws -> [ChangeRow] {
         let result = await ChangesLoader(git: service).load(folder: folder)
-        guard case .loaded(let model) = result else {
+        guard case let .loaded(model) = result else {
             throw GitError.unexpectedOutput
         }
         return model.sections.flatMap(\.rows)
@@ -44,17 +43,17 @@ struct GitWriterRealRepositoryTests {
     }
 
     private func perform(
-        _ action: GitWriteAction, in folder: URL, service: GitService
+        _ action: GitWriteAction, in folder: URL, service: GitService,
     ) async throws {
         let changes = try await rows(in: folder, service: service)
         try #require(!changes.isEmpty)
         let result = await GitWriter(git: service).perform(
-            GitWriteRequest(action: action, rows: changes), folder: folder
+            GitWriteRequest(action: action, rows: changes), folder: folder,
         )
         #expect(result.failure == nil)
     }
 
-    @Test func stageModified() async throws {
+    @Test func `stage modified`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified\n", "file", in: folder)
@@ -63,7 +62,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func stageUntracked() async throws {
+    @Test func `stage untracked`() async throws {
         try await withRepository { folder, service in
             try write("new", "file", in: folder)
             try await perform(.stage, in: folder, service: service)
@@ -71,7 +70,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func stageDeletedTrackedFile() async throws {
+    @Test func `stage deleted tracked file`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try FileManager.default.removeItem(at: folder.appending(path: "file"))
@@ -80,7 +79,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func unstageAndRestageRename() async throws {
+    @Test func `unstage and restage rename`() async throws {
         try await withRepository { folder, service in
             try await commitFile("a", in: folder, service: service)
             _ = try await service.run(["mv", "a", "b"], in: folder)
@@ -94,7 +93,7 @@ struct GitWriterRealRepositoryTests {
 
             let writer = GitWriter(git: service)
             let result = await writer.perform(
-                GitWriteRequest(action: .unstage, rows: [row]), folder: folder
+                GitWriteRequest(action: .unstage, rows: [row]), folder: folder,
             )
             #expect(result.failure == nil)
             #expect(try await status(in: folder, service: service) == " D a\0?? b\0")
@@ -104,7 +103,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func unstageWithHead() async throws {
+    @Test func `unstage with head`() async throws {
         try await withRepository { folder, service in
             try await commitFile("file", in: folder, service: service)
             try write("modified", "file", in: folder)
@@ -114,7 +113,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func unstageWithoutHead() async throws {
+    @Test func `unstage without head`() async throws {
         try await withRepository { folder, service in
             try write("new", "file", in: folder)
             _ = try await service.run(["add", "file"], in: folder)
@@ -127,7 +126,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func stageAllAndUnstageAllWithHead() async throws {
+    @Test func `stage all and unstage all with head`() async throws {
         try await withRepository { folder, service in
             try await commitFile("tracked", in: folder, service: service)
             try write("modified", "tracked", in: folder)
@@ -153,7 +152,7 @@ struct GitWriterRealRepositoryTests {
         #expect(merge.status == 1)
     }
 
-    @Test func stageNonConflictedFileDuringMerge() async throws {
+    @Test func `stage non conflicted file during merge`() async throws {
         try await withRepository { folder, service in
             try await createMergeConflict(in: folder, service: service)
             try write("modified", "tracked", in: folder)
@@ -161,14 +160,14 @@ struct GitWriterRealRepositoryTests {
             let changes = try await rows(in: folder, service: service)
             let row = try #require(changes.first { $0.section == .unstaged && $0.gitPath == GitPath("tracked") })
             let result = await GitWriter(git: service).perform(
-                GitWriteRequest(action: .stage, rows: [row]), folder: folder
+                GitWriteRequest(action: .stage, rows: [row]), folder: folder,
             )
             #expect(result.failure == nil)
             #expect(try await status(in: folder, service: service) == "UU conflict[*]\0M  tracked\0")
         }
     }
 
-    @Test func unstageAllWithoutHead() async throws {
+    @Test func `unstage all without head`() async throws {
         try await withRepository { folder, service in
             try write("one", "a", in: folder)
             try write("two", "b", in: folder)
@@ -178,7 +177,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func stageExactFilenames() async throws {
+    @Test func `stage exact filenames`() async throws {
         try await withRepository { folder, service in
             let names = ["-x", "with space\nnewline \"q\" é"]
             for name in names {
@@ -189,14 +188,14 @@ struct GitWriterRealRepositoryTests {
             let selected = changes.filter { names.contains($0.gitPath.display) }
             try #require(selected.count == 2)
             let result = await GitWriter(git: service).perform(
-                GitWriteRequest(action: .stage, rows: selected), folder: folder
+                GitWriteRequest(action: .stage, rows: selected), folder: folder,
             )
             #expect(result.failure == nil)
             #expect(try await status(in: folder, service: service) == "A  -x\0A  with space\nnewline \"q\" é\0?? other\0")
         }
     }
 
-    @Test func stageFromNestedFolder() async throws {
+    @Test func `stage from nested folder`() async throws {
         try await withRepository { folder, service in
             try write("new", "outside", in: folder)
             let nested = folder.appending(path: "nested")
@@ -206,10 +205,10 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func indexLockFailureAndRetry() async throws {
+    @Test func `index lock failure and retry`() async throws {
         try await withRepository { folder, service in
             try write("new", "file", in: folder)
-            let request = GitWriteRequest(action: .stage, rows: try await rows(in: folder, service: service))
+            let request = try await GitWriteRequest(action: .stage, rows: rows(in: folder, service: service))
             let lock = folder.appending(path: ".git/index.lock")
             try Data().write(to: lock)
             let writer = GitWriter(git: service)
@@ -225,10 +224,10 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func nonRepositoryFailure() async throws {
+    @Test func `non repository failure`() async throws {
         try await withTemporaryDirectory { folder in
             let service = GitService(runner: ProcessGitRunner(
-                timeout: .seconds(20), environment: isolatedEnvironment(in: folder)
+                timeout: .seconds(20), environment: isolatedEnvironment(in: folder),
             ))
             let result = await GitWriter(git: service).perform(.all(.stage), folder: folder)
             let failure = try #require(result.failure)
@@ -237,9 +236,9 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func partialFailurePreservesCompletedChunk() async throws {
+    @Test func `partial failure preserves completed chunk`() async throws {
         try await withRepository { folder, service in
-            let names = (1...201).map { String(format: "file-%03d", $0) }
+            let names = (1 ... 201).map { String(format: "file-%03d", $0) }
             for name in names {
                 try write("new", name, in: folder)
             }
@@ -258,11 +257,11 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func invalidUTF8PreventsAllWrites() async throws {
+    @Test func `invalid UTF 8 prevents all writes`() async throws {
         try await withRepository { folder, service in
             try write("new", "file", in: folder)
             let validRows = try await rows(in: folder, service: service)
-            let invalidPath = GitPath(bytes: [0xff])
+            let invalidPath = GitPath(bytes: [0xFF])
             let invalidRows = ChangesModel(entries: [
                 StatusEntry(gitPath: invalidPath, originalGitPath: nil, index: .untracked, worktree: .untracked),
             ]).sections.flatMap(\.rows)
@@ -275,7 +274,7 @@ struct GitWriterRealRepositoryTests {
         }
     }
 
-    @Test func stageUntrackedDirectory() async throws {
+    @Test func `stage untracked directory`() async throws {
         try await withRepository { folder, service in
             try FileManager.default.createDirectory(at: folder.appending(path: "dir/sub"), withIntermediateDirectories: true)
             try write("one", "dir/a", in: folder)
@@ -286,7 +285,7 @@ struct GitWriterRealRepositoryTests {
             #expect(row.gitPath == GitPath("dir/"))
             #expect(row.section == .untracked)
             let result = await GitWriter(git: service).perform(
-                GitWriteRequest(action: .stage, rows: [row]), folder: folder
+                GitWriteRequest(action: .stage, rows: [row]), folder: folder,
             )
             #expect(result.failure == nil)
             #expect(try await status(in: folder, service: service) == "A  dir/a\0A  dir/sub/b\0")

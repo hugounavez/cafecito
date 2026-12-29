@@ -76,8 +76,7 @@ public final class TabLayoutStore {
     }
 
     public func save(_ layout: TabLayout) {
-        guard !writesBlocked else { return }
-        guard layout != (pending ?? failed ?? written) else { return }
+        guard !writesBlocked, layout != (pending ?? failed ?? written) else { return }
         pending = layout
         debounceTask?.cancel()
         debounceTask = Task { [weak self, debounce] in

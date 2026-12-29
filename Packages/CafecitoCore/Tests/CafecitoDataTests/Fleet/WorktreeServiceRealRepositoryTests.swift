@@ -19,7 +19,7 @@ private func gitWorks() -> Bool {
     }
 }
 
-// Git prints real paths (/private/var/...), which URL.resolvingSymlinksInPath would shorten back to /var.
+/// Git prints real paths (/private/var/...), which URL.resolvingSymlinksInPath would shorten back to /var.
 private func realPath(_ url: URL) -> URL {
     guard let resolved = url.path.withCString({ realpath($0, nil) }) else { return url }
     defer { free(resolved) }
@@ -85,7 +85,7 @@ struct WorktreeServiceRealRepositoryTests {
         return FleetEntry(worktree: tree, displayName: name, state: .loaded)
     }
 
-    @Test func addModes() async throws {
+    @Test func `add modes`() async throws {
         try await withFleet { fixture in
             let new = try await plan(fixture, name: "wörk tree ☕", branch: "topic")
             #expect(await fixture.service.add(plan: new, folder: fixture.main).failure == nil)
@@ -102,7 +102,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func addRefusalsAndEmptyDirectory() async throws {
+    @Test func `add refusals and empty directory`() async throws {
         try await withFleet { fixture in
             let folder = fixture.root.appending(path: "occupied")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
@@ -127,7 +127,7 @@ struct WorktreeServiceRealRepositoryTests {
     }
 
     @Test(arguments: ["clean", "tracked", "untracked"])
-    func removeAndKeepBranch(kind: String) async throws {
+    func `remove and keep branch`(kind: String) async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             if kind != "clean" {
@@ -148,7 +148,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func staleAndLocked() async throws {
+    @Test func `stale and locked`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             let plan = WorktreeRemovePlan(entry: entry, isWriteRunning: false)
@@ -170,7 +170,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func ignoredFilesAndTypedName() async throws {
+    @Test func `ignored files and typed name`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             try Data("*.env\n".utf8).write(to: URL(filePath: entry.path).appending(path: ".gitignore"))
@@ -190,7 +190,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func editingAnAlreadyChangedFileIsStale() async throws {
+    @Test func `editing an already changed file is stale`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             let file = URL(filePath: entry.path).appending(path: "tracked.txt")
@@ -204,7 +204,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func editInsideUntrackedFolderIsStale() async throws {
+    @Test func `edit inside untracked folder is stale`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             let folder = URL(filePath: entry.path).appending(path: "notes")
@@ -219,7 +219,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func detachedCommitOnNoBranchNeedsTypedName() async throws {
+    @Test func `detached commit on no branch needs typed name`() async throws {
         try await withFleet { fixture in
             let plan = try await plan(fixture, name: "loose", mode: .detached, start: "HEAD")
             #expect(await fixture.service.add(plan: plan, folder: fixture.main).failure == nil)
@@ -236,7 +236,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func headDetachedAfterTheCardWasLoadedIsStillWarnedAbout() async throws {
+    @Test func `head detached after the card was loaded is still warned about`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             let folder = URL(filePath: entry.path)
@@ -255,7 +255,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func pruneRefusesAChangedListing() async throws {
+    @Test func `prune refuses A changed listing`() async throws {
         try await withFleet { fixture in
             let first = try await add(fixture, name: "first")
             let second = try await add(fixture, name: "second")
@@ -263,7 +263,7 @@ struct WorktreeServiceRealRepositoryTests {
             let shown = try await fixture.service.pruneListing(folder: fixture.main).get()
             try FileManager.default.removeItem(atPath: second.path)
             let result = await fixture.service.prune(confirmed: shown, folder: fixture.main)
-            guard case .failure(let failure) = result else {
+            guard case let .failure(failure) = result else {
                 Issue.record("Expected the changed listing to be refused")
                 return
             }
@@ -272,7 +272,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func pruneMissingAndLocked() async throws {
+    @Test func `prune missing and locked`() async throws {
         try await withFleet { fixture in
             #expect(try await fixture.service.pruneListing(folder: fixture.main).get().kind == .nothing)
             let gone = try await add(fixture, name: "gone")
@@ -281,7 +281,7 @@ struct WorktreeServiceRealRepositoryTests {
             try FileManager.default.removeItem(atPath: gone.path)
             try FileManager.default.removeItem(atPath: locked.path)
             let listing = try await fixture.service.pruneListing(folder: fixture.main).get()
-            guard case .items(let items) = listing.kind else {
+            guard case let .items(items) = listing.kind else {
                 Issue.record("Expected stale worktree")
                 return
             }
@@ -294,7 +294,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func cardRefusalsAndGitError() async throws {
+    @Test func `card refusals and git error`() async throws {
         try await withFleet { fixture in
             let entry = try await add(fixture, name: "topic")
             let snapshot = try await fixture.service.prepareRemove(entry: entry, folder: fixture.main).get()
@@ -317,7 +317,7 @@ struct WorktreeServiceRealRepositoryTests {
         }
     }
 
-    @Test func parallelAdds() async throws {
+    @Test func `parallel adds`() async throws {
         try await withFleet { fixture in
             let first = try await plan(fixture, name: "first")
             let second = try await plan(fixture, name: "second")
@@ -333,11 +333,10 @@ struct WorktreeServiceRealRepositoryTests {
 
 private extension Worktree {
     var headLabelForTest: String {
-        if case .branch(let name) = head { return name }
+        if case let .branch(name) = head { return name }
         return ""
     }
 }
-
 
 private struct CreateBranchOnAddRunner: GitRunner {
     let runner: ProcessGitRunner

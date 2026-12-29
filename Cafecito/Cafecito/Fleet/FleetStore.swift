@@ -19,7 +19,7 @@ final class FleetStore {
         self.loader = loader
     }
 
-    // Starts a fresh load and cancels any earlier one. Earlier results stay visible while it runs.
+    /// Starts a fresh load and cancels any earlier one. Earlier results stay visible while it runs.
     func load(folder: URL?, tabs: [FleetTab]) {
         stop()
         guard let folder else {
@@ -48,7 +48,7 @@ final class FleetStore {
         load(folder: lastFolder, tabs: tabs)
     }
 
-    // While a refresh is running the failed worktree is read again by that refresh.
+    /// While a refresh is running the failed worktree is read again by that refresh.
     func retry(path: String, tabs: [FleetTab]) {
         guard task == nil else {
             refresh(tabs: tabs)

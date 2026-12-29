@@ -7,7 +7,7 @@ public struct GitWriteFailure: Error, Equatable, Sendable {
 
     public init(error: GitError, command: GitWriteCommand?, completedCommands: Int, totalCommands: Int, preserveStandardError: Bool = false) {
         isIndexLocked = error.message.contains("index.lock")
-        if preserveStandardError, case .failed(_, let stderr) = error, !stderr.isEmpty {
+        if preserveStandardError, case let .failed(_, stderr) = error, !stderr.isEmpty {
             message = stderr
         } else {
             message = isIndexLocked

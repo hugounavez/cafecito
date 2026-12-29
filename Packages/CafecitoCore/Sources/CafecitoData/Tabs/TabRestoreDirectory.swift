@@ -11,14 +11,13 @@ public enum TabRestoreDirectory {
             of: URL(filePath: path, directoryHint: .isDirectory),
             fileManager: fileManager,
         )
-        let notice: String?
-        switch resolved.failure {
+        let notice: String? = switch resolved.failure {
         case .missing:
-            notice = "The folder \(path) for \"\(tabName)\" no longer exists, so it opened in your home folder."
+            "The folder \(path) for \"\(tabName)\" no longer exists, so it opened in your home folder."
         case .inaccessible, .unavailable:
-            notice = "The folder \(path) for \"\(tabName)\" cannot be opened, so it opened in your home folder."
+            "The folder \(path) for \"\(tabName)\" cannot be opened, so it opened in your home folder."
         case nil:
-            notice = nil
+            nil
         }
         return (resolved.directory, notice)
     }

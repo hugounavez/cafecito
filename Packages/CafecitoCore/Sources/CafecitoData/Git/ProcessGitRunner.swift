@@ -17,7 +17,7 @@ public struct ProcessGitRunner: GitRunner {
         self.executable = executable
         self.timeout = timeout
         self.outputLimit = outputLimit
-        self.environmentOverrides = environment
+        environmentOverrides = environment
     }
 
     @concurrent
@@ -84,7 +84,7 @@ public struct ProcessGitRunner: GitRunner {
             // Preserve raw stdout for parsers that need byte-exact paths.
             let standardOutputData = try read(stdout)
             let standardOutput = String(decoding: standardOutputData, as: UTF8.self)
-            let standardError = String(decoding: try read(stderr), as: UTF8.self)
+            let standardError = try String(decoding: read(stderr), as: UTF8.self)
             if process.terminationReason == .uncaughtSignal {
                 throw GitError.failed(status: process.terminationStatus, message: "Git was terminated by signal \(process.terminationStatus).")
             }
@@ -125,8 +125,8 @@ public struct ProcessGitRunner: GitRunner {
         return data
     }
 
-    // The cap is approximate while git runs: it is polled every 20 ms, per stream.
-    // Stopping only signals git itself; children such as hooks or alias shells may outlive it.
+    /// The cap is approximate while git runs: it is polled every 20 ms, per stream.
+    /// Stopping only signals git itself; children such as hooks or alias shells may outlive it.
     private func checkOutputSizes(_ urls: [URL], files: FileManager) throws {
         for url in urls {
             let attributes = try files.attributesOfItem(atPath: url.path)
@@ -139,8 +139,9 @@ public struct ProcessGitRunner: GitRunner {
     private func environment() -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
         for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
-            "GIT_EXTERNAL_DIFF", "GIT_CONFIG", "SSH_ASKPASS"] {
+                     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
+                     "GIT_EXTERNAL_DIFF", "GIT_CONFIG", "SSH_ASKPASS"]
+        {
             environment[name] = nil
         }
         environment["LC_ALL"] = "C"

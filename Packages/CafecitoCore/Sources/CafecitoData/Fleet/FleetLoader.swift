@@ -1,12 +1,12 @@
 import CafecitoCore
 import Foundation
 
-// Lists the worktrees of a repository, then reads each one in parallel (at most `concurrency` at a time).
-// The stream yields `.listed` first (entries still loading), then one `.entry` per worktree as it completes,
-// then finishes. One worktree failing never hides the others. Ending iteration early cancels the work.
-// Tab attribution resolves symlinks synchronously while listing (a hung mount there delays `.listed`).
-// Timeouts rely on the runner honouring cancellation (ProcessGitRunner kills git). Entries carry the tab
-// snapshot given at load time; a screen should merge fresh tabs by id rather than trust it.
+/// Lists the worktrees of a repository, then reads each one in parallel (at most `concurrency` at a time).
+/// The stream yields `.listed` first (entries still loading), then one `.entry` per worktree as it completes,
+/// then finishes. One worktree failing never hides the others. Ending iteration early cancels the work.
+/// Tab attribution resolves symlinks synchronously while listing (a hung mount there delays `.listed`).
+/// Timeouts rely on the runner honouring cancellation (ProcessGitRunner kills git). Entries carry the tab
+/// snapshot given at load time; a screen should merge fresh tabs by id rather than trust it.
 public struct FleetLoader: Sendable {
     public static let defaultLimit = 50
 
@@ -85,7 +85,7 @@ public struct FleetLoader: Sendable {
         }
     }
 
-    // Reads one worktree again (per-card Retry); nil means the task was cancelled.
+    /// Reads one worktree again (per-card Retry); nil means the task was cancelled.
     public func reload(_ entry: FleetEntry) async -> FleetEntry? {
         await load(entry)
     }
@@ -113,7 +113,7 @@ public struct FleetLoader: Sendable {
         return FleetPlacement.sorted(entries)
     }
 
-    // Runs the blocking check on a dispatch thread so a hung mount costs the timeout, not a cooperative thread forever.
+    /// Runs the blocking check on a dispatch thread so a hung mount costs the timeout, not a cooperative thread forever.
     private func folderExists(_ path: String) async -> Bool? {
         let check = directoryExists
         let components = timeout.components
@@ -135,7 +135,7 @@ public struct FleetLoader: Sendable {
         return GitError.timedOut(seconds: Int(max(1, seconds))).message
     }
 
-    // nil means the whole load was cancelled.
+    /// nil means the whole load was cancelled.
     private func load(_ entry: FleetEntry) async -> FleetEntry? {
         var result = entry
         do {
@@ -184,19 +184,19 @@ public struct FleetLoader: Sendable {
         return result
     }
 
-    // A branch without commits has no last commit; any other git failure is reported on the entry.
+    /// A branch without commits has no last commit; any other git failure is reported on the entry.
     private func lastCommit(in folder: URL) async throws -> LastCommit? {
         do {
             let output = try await git.run(["log", "-1", "--format=%h%x1f%s%x1f%ct"], in: folder)
             let fields = output.standardOutput.trimmingCharacters(in: .newlines).split(separator: "\u{1f}", omittingEmptySubsequences: false)
             guard fields.count == 3, let seconds = TimeInterval(fields[2]) else { return nil }
             return LastCommit(shortHash: String(fields[0]), subject: String(fields[1]), date: Date(timeIntervalSince1970: seconds))
-        } catch GitError.failed(_, let message) where message.contains("does not have any commits yet") {
+        } catch let GitError.failed(_, message) where message.contains("does not have any commits yet") {
             return nil
         }
     }
 
-    // nil means the timeout won.
+    /// nil means the timeout won.
     private func withTimeout<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T? {
         try await withThrowingTaskGroup(of: T?.self) { group in
             group.addTask { try await body() }

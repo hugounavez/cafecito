@@ -19,7 +19,7 @@ private func gitWorks() -> Bool {
     }
 }
 
-// Git prints real paths (/private/var/...), which URL.resolvingSymlinksInPath would shorten back to /var.
+/// Git prints real paths (/private/var/...), which URL.resolvingSymlinksInPath would shorten back to /var.
 private func realPath(_ url: URL) -> URL {
     URL(filePath: url.path.withCString { realpath($0, nil).map { String(cString: $0) } } ?? url.path)
 }

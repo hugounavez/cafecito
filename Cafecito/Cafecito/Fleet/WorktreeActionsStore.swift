@@ -88,12 +88,12 @@ final class WorktreeActionsStore {
             }
             let result = await service.addFacts(input: input, folder: folder)
             guard self.generation == generation, !Task.isCancelled else { return }
-                isCheckingAdd = false
+            isCheckingAdd = false
             switch result {
-            case .success(let facts):
+            case let .success(facts):
                 branches = facts.existingBranches.subtracting(facts.branchesCheckedOutElsewhere).sorted()
                 addPlan = WorktreeAddPlan(input: input, facts: facts)
-            case .failure(let failure):
+            case let .failure(failure):
                 addPlan = nil
                 addFailure = failure
             }
@@ -127,15 +127,15 @@ final class WorktreeActionsStore {
         removeFailure = nil
         defer { isRunning = false }
         switch await service.prepareRemove(entry: entry, folder: folder) {
-        case .failure(let failure):
+        case let .failure(failure):
             fail(failure.message)
             onChanged()
-        case .success(let snapshot):
+        case let .success(snapshot):
             switch plan.confirmation(for: snapshot) {
-            case .failure(let refusal):
+            case let .failure(refusal):
                 fail(refusal.message)
                 onChanged()
-            case .success(let confirmation):
+            case let .success(confirmation):
                 pendingRemove = PendingRemove(plan: plan, confirmation: confirmation, snapshot: snapshot, folder: folder)
             }
         }
@@ -181,10 +181,10 @@ final class WorktreeActionsStore {
         pruneFailure = nil
         defer { isRunning = false }
         switch await service.pruneListing(folder: folder) {
-        case .failure(let failure):
+        case let .failure(failure):
             fail(failure.message)
             onChanged()
-        case .success(let listing):
+        case let .success(listing):
             let confirmation = WorktreePrunePlan.confirmation(for: listing)
             if listing.kind == .nothing {
                 report = Report(text: confirmation.title + ". " + confirmation.message)
@@ -204,7 +204,7 @@ final class WorktreeActionsStore {
             onChanged()
         }
         switch await service.prune(confirmed: pending.listing, folder: pending.folder) {
-        case .failure(let failure):
+        case let .failure(failure):
             pruneFailure = failure
             fail(failure.message)
         case .success(let (_, summary)):

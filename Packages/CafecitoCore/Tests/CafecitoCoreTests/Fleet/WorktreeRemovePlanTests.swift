@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 struct WorktreeRemovePlanTests {
-    @Test func cardRefusals() {
+    @Test func `card refusals`() {
         var entry = FleetEntry(
             worktree: .init(path: "/repo/topic", head: .bare, isLocked: true),
             displayName: "topic", isMain: true, tabs: [.init(id: UUID(), title: "Terminal", directory: "/repo/topic")],
@@ -43,7 +43,7 @@ struct WorktreeRemovePlanTests {
         #expect(plan.arguments(level: .clean) == ["worktree", "remove", "--", "/repo/my topic"])
         #expect(plan.isStale(shown: clean, fresh: dirty))
         #expect(!plan.isStale(shown: dirty, fresh: dirty))
-        let many = WorktreeRemoveSnapshot(dirty: .init(staged: 2, unstaged: 1, untracked: 3, conflicted: 1, changed: 6), files: (0..<12).map { "file\($0)" })
+        let many = WorktreeRemoveSnapshot(dirty: .init(staged: 2, unstaged: 1, untracked: 3, conflicted: 1, changed: 6), files: (0 ..< 12).map { "file\($0)" })
         let plural = try plan.confirmation(for: many).get()
         #expect(plural.confirmTitle == "Remove and discard 6 uncommitted changes")
         #expect(plural.message.contains("2 staged, 1 unstaged, 3 untracked, 1 conflicted"))
@@ -56,7 +56,7 @@ struct WorktreeRemovePlanTests {
         #expect(plan.confirmation(for: .init(dirty: .init(), files: [], operation: "merge")) == .failure(.operationInProgress("merge")))
     }
 
-    @Test func ignoredFilesAndOrphanedHeadNeedTheTypedName() throws {
+    @Test func `ignored files and orphaned head need the typed name`() throws {
         let tree = Worktree(path: "/repo/loose", head: .detached)
         let plan = WorktreeRemovePlan(entry: .init(worktree: tree, displayName: "loose", state: .loaded), isWriteRunning: false)
         let clean = try plan.confirmation(for: .init(dirty: .init(), files: [], isDetached: true)).get()

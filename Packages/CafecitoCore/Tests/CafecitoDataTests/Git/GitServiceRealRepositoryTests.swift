@@ -53,7 +53,7 @@ struct GitServiceRealRepositoryTests {
             let nested = folder.appending(path: "nested")
             try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: false)
             let result = await ChangesLoader(git: service).load(folder: nested)
-            guard case .loaded(let model) = result else {
+            guard case let .loaded(model) = result else {
                 Issue.record("Expected loaded changes")
                 return
             }

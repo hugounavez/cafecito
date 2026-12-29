@@ -48,7 +48,7 @@ struct WorktreeAddPlanTests {
         #expect(plan(mode: .existingBranch, name: "existing", branch: nil, commit: nil).isReady)
     }
 
-    @Test func commandsAndSuggestions() {
+    @Test func `commands and suggestions`() {
         let path = "/repos/wörk tree's"
         #expect(plan(start: "HEAD", path: path).arguments == ["worktree", "add", "-b", "topic", "--", path, "HEAD"])
         #expect(plan(path: path).preview == "git worktree add -b topic -- '/repos/wörk tree'\\''s'")
