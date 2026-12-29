@@ -21,7 +21,8 @@ struct IndexStageParserTests {
     @Test func `rejects malformed records and accepts empty output`() throws {
         let oid = String(repeating: "a", count: 40)
         for record in ["100644 \(oid) 1\tf", "100648 \(oid) 1\tf\0", "100644 x 1\tf\0",
-                       "100644 \(oid) 4\tf\0", "100644 \(oid) 1\0", "\0"] {
+                       "100644 \(oid) 4\tf\0", "100644 \(oid) 1\0", "\0"]
+        {
             #expect(throws: GitError.unexpectedOutput) { try IndexStageParser.parse(Data(record.utf8)) }
         }
         #expect(try IndexStageParser.parse(Data()) == [])

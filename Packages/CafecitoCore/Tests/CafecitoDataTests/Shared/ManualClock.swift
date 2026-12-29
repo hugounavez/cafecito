@@ -44,7 +44,7 @@ final class ManualClock: Clock, @unchecked Sendable {
         lock.withLock { sleepers.count }
     }
 
-    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+    func sleep(until deadline: Instant, tolerance _: Duration?) async throws {
         let id = lock.withLock {
             defer { nextID += 1 }
             return nextID

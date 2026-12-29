@@ -41,7 +41,7 @@ final class ChangesStore {
 
     var isLoading: Bool { task != nil }
 
-    // The list may still be loading: the request waits and is applied once, to the load of the same folder.
+    /// The list may still be loading: the request waits and is applied once, to the load of the same folder.
     func open(_ request: ChangesSelectionRequest, folder: URL) {
         requestOutcome = nil
         pendingRequest.submit(request, folder: folder)
@@ -80,12 +80,12 @@ final class ChangesStore {
         if !sameFolder { selection = nil }
         if !sameFolder || !state.isLoaded { state = .loading }
         loadedFolder = folder
-        let generation = self.generation
+        let generation = generation
         task = Task { [weak self, loader] in
             let loaded = await loader.load(folder: folder)
             guard !Task.isCancelled, let self, self.generation == generation else { return }
             let result = loaded ?? .gitFailed(message: "Loading the changes was interrupted. Try again.")
-            if case .loaded(let model) = result {
+            if case let .loaded(model) = result {
                 if let reselect {
                     selection = reselect(model)
                 } else if let selection, model.row(for: selection) == nil {
@@ -95,11 +95,11 @@ final class ChangesStore {
                 selection = nil
                 requestOutcome = nil
             }
-            if case .loaded(let model) = result {
+            if case let .loaded(model) = result {
                 requestOutcome = nil
                 if let outcome = pendingRequest.consume(for: folder, model: model) {
                     switch outcome {
-                    case .select(let id):
+                    case let .select(id):
                         selection = id
                     case .noChange:
                         selection = nil
@@ -115,8 +115,9 @@ final class ChangesStore {
 
     func perform(_ request: GitWriteRequest, folder: URL?) {
         guard let folder, !isBusy else { return }
-        if request.target == .everything, case .loaded(let model) = state,
-           model.sections.contains(where: { $0.section == .conflicts }) {
+        if request.target == .everything, case let .loaded(model) = state,
+           model.sections.contains(where: { $0.section == .conflicts })
+        {
             writeFailure = .conflictsPresent
             lastWrite = nil
             return
@@ -145,8 +146,8 @@ final class ChangesStore {
         let result = await discarder.prepare(plan, folder: folder)
         guard generation == currentGeneration, loadedFolder == folder else { return nil }
         switch result {
-        case .success(let prepared): return prepared
-        case .failure(let refusal):
+        case let .success(prepared): return prepared
+        case let .failure(refusal):
             reportDiscardRefusal(refusal)
             return nil
         }

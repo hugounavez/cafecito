@@ -25,7 +25,7 @@ private struct ConflictRunner: GitRunner {
             return GitOutput(status: 1, standardOutput: "", standardError: "")
         default:
             if command.starts(with: ["rev-parse", "--path-format=absolute"]) {
-                output = (0..<6).map { folder.path + "/missing-\($0)" }.joined(separator: "\n") + "\n"
+                output = (0 ..< 6).map { folder.path + "/missing-\($0)" }.joined(separator: "\n") + "\n"
             } else {
                 Issue.record("Unexpected command: \(command)")
                 throw .unexpectedOutput
@@ -41,7 +41,8 @@ struct ConflictReaderTests {
             let oid = String(repeating: "a", count: 40)
             for (mode, size, expected) in [("100644", 20, ConflictContent.tooLarge(size: 20)),
                                            ("160000", 1, .submodule(objectID: oid)),
-                                           ("120000", 6, .symlink(target: "target"))] {
+                                           ("120000", 6, .symlink(target: "target"))]
+            {
                 let reader = ConflictReader(git: GitService(runner: ConflictRunner(mode: mode, size: size)), versionLimit: 10)
                 let result = try await reader.read(path: GitPath("file"), kind: .addedByUs, in: folder)
                 #expect(result.ours.content == expected)

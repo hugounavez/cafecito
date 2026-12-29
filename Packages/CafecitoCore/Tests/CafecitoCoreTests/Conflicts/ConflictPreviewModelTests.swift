@@ -14,20 +14,22 @@ struct ConflictPreviewModelTests {
 
     private func make(kind: ConflictKind = .bothModified, base: ConflictVersion, ours: ConflictVersion, theirs: ConflictVersion,
                       workingTree: ConflictContent = .absent, operation: ConflictOperation = .merge(incoming: "feature"),
-                      path: String = "Sources/Main.swift", lineLimit: Int = 5000, diffCellLimit: Int = LineDiff.defaultCellLimit) -> ConflictPreviewModel {
+                      path: String = "Sources/Main.swift", lineLimit: Int = 5000, diffCellLimit: Int = LineDiff.defaultCellLimit) -> ConflictPreviewModel
+    {
         ConflictPreviewModel(
             versions: ConflictVersions(path: GitPath(path), kind: kind, base: base, ours: ours, theirs: theirs,
                                        sides: .make(operation: operation, head: "main"), workingTree: workingTree),
-            lineLimit: lineLimit, diffCellLimit: diffCellLimit)
+            lineLimit: lineLimit, diffCellLimit: diffCellLimit,
+        )
     }
 
     private func lines(_ pane: ConflictPreviewModel.Pane?) -> [ConflictPreviewModel.Line] {
-        guard case .lines(let lines)? = pane?.body else { return [] }
+        guard case let .lines(lines)? = pane?.body else { return [] }
         return lines
     }
 
     private func message(_ pane: ConflictPreviewModel.Pane?) -> String? {
-        guard case .message(let message)? = pane?.body else { return nil }
+        guard case let .message(message)? = pane?.body else { return nil }
         return message
     }
 
@@ -90,7 +92,7 @@ struct ConflictPreviewModelTests {
         #expect(model.path == "Sources/Main.swift")
     }
 
-    @Test func `marks lines that are not in the base with a plus and spoken label`() throws {
+    @Test func `marks lines that are not in the base with a plus and spoken label`() {
         let model = make(base: text("a\nb\nc\n"), ours: text("a\nX\nc\n"), theirs: text("a\nb\nc\nd\n"))
         let ours = lines(model.pane(.ours))
         #expect(ours.map(\.marker) == [" ", "+", " "])
@@ -142,7 +144,7 @@ struct ConflictPreviewModelTests {
         #expect(ConflictPreviewModel.sizeText(1024) == "1.0 KB")
     }
 
-    @Test func `handles empty files and a missing final newline`() throws {
+    @Test func `handles empty files and a missing final newline`() {
         let empty = ConflictTextFlags(isLossy: false, usesCRLF: false, endsWithNewline: false)
         let model = make(base: text("", empty), ours: text("a\nb", empty), theirs: text("\n"))
         #expect(message(model.pane(.base)) == "Empty file")
@@ -169,7 +171,7 @@ struct ConflictPreviewModelTests {
     }
 
     @Test func `caps long files and long lines`() {
-        let big = (1...12).map { "line \($0)\n" }.joined()
+        let big = (1 ... 12).map { "line \($0)\n" }.joined()
         let model = make(base: text(big), ours: text(big), theirs: text(big), lineLimit: 5)
         #expect(lines(model.pane(.ours)).count == 5)
         #expect(model.pane(.ours)?.hiddenNote == "7 more lines not shown")

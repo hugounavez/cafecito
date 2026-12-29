@@ -86,15 +86,15 @@ public struct ConflictPreviewModel: Equatable, Sendable {
     private static func operationText(_ sides: ConflictSides, head: String) -> (String, String?) {
         let plain = "Ours is what is checked out now. Theirs is what is being brought in."
         switch sides.operation {
-        case .merge(let incoming):
+        case let .merge(incoming):
             return (incoming.map { "Merging \($0) into \(head)" } ?? "Merging into \(head)", plain)
-        case .rebase(let onto, let branch):
+        case let .rebase(onto, branch):
             let title = branch.map { "Rebasing \($0) onto \(onto)" } ?? "Rebasing: your commit onto \(onto)"
             return (title, "While rebasing, Git replays your commit on top of \(onto), so the sides are swapped: "
                 + "Ours is \(onto), the branch you are rebasing onto, and Theirs is your own commit being replayed.")
-        case .cherryPick(let commit):
+        case let .cherryPick(commit):
             return ("Cherry-picking \(commit) onto \(head)", plain)
-        case .revert(let commit):
+        case let .revert(commit):
             return ("Reverting \(commit) on \(head)", plain)
         case .stash:
             return ("Applying a stash", plain)
@@ -108,7 +108,7 @@ public struct ConflictPreviewModel: Equatable, Sendable {
     }
 
     static func lines(of content: ConflictContent) -> [String]? {
-        guard case .text(let text, _) = content else { return nil }
+        guard case let .text(text, _) = content else { return nil }
         return splitLines(text)
     }
 
@@ -146,7 +146,8 @@ private struct PaneBuilder {
     let baseIsAbsent: Bool
 
     func pane(_ id: ConflictPreviewModel.PaneID, title: String, spoken: String, version: ConflictVersion,
-              absentMessage: String, compareToBase: Bool) -> ConflictPreviewModel.Pane {
+              absentMessage: String, compareToBase: Bool) -> ConflictPreviewModel.Pane
+    {
         var notes: [String] = []
         if modesDiffer, let mode = version.mode { notes.append("Mode \(mode)\(version.isExecutable ? " (executable)" : "")") }
         let body: ConflictPreviewModel.Body
@@ -157,22 +158,22 @@ private struct PaneBuilder {
         case .absent:
             body = .message(absentMessage)
             summary = absentMessage
-        case .binary(let size):
+        case let .binary(size):
             body = .message("Binary file (\(ConflictPreviewModel.sizeText(size)))")
             summary = "binary file"
-        case .tooLarge(let size):
+        case let .tooLarge(size):
             body = .message("Too large to preview (\(ConflictPreviewModel.sizeText(size)))")
             summary = "too large to preview"
-        case .symlink(let target):
+        case let .symlink(target):
             body = .message("Symbolic link to \(target)")
             summary = "symbolic link"
-        case .submodule(let objectID):
+        case let .submodule(objectID):
             body = .message("Submodule at \(objectID)")
             summary = "submodule"
-        case .unreadable(let reason):
+        case let .unreadable(reason):
             body = .message("Could not read this version: \(reason)")
             summary = "could not be read"
-        case .text(let text, let flags):
+        case let .text(text, flags):
             let all = ConflictPreviewModel.splitLines(text)
             if flags.isLossy { notes.append("Some bytes were not valid UTF-8 and were shown as replacement characters.") }
             if flags.usesCRLF { notes.append("Uses Windows line endings (CRLF).") }

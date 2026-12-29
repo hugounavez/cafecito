@@ -14,7 +14,7 @@ struct ConflictContentClassifierTests {
 
     @Test func `preserves a leading UTF-8 BOM`() {
         let bytes: [UInt8] = [0xEF, 0xBB, 0xBF, 65]
-        guard case .text(let text, let flags) = ConflictContentClassifier.classify(Data(bytes)) else {
+        guard case let .text(text, flags) = ConflictContentClassifier.classify(Data(bytes)) else {
             Issue.record("Expected text")
             return
         }

@@ -46,7 +46,8 @@ public enum StatusParser {
                 let first: GitPath?
                 let rest: ArraySlice<UInt8>
                 if renamed, value.first != 34,
-                   let split = value.indices.first(where: { value[$0...].starts(with: arrow) }) {
+                   let split = value.indices.first(where: { value[$0...].starts(with: arrow) })
+                {
                     first = GitPath.decode(value[..<split])
                     rest = value[split...]
                 } else if let token = GitPath.readToken(value) {

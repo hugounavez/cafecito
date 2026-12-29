@@ -6,7 +6,7 @@ import Foundation
 import Testing
 
 struct StatusParserLineFormatTests {
-    @Test func plainRecord() throws {
+    @Test func `plain record`() throws {
         let input = #"""
         M  a.txt
         """#
@@ -16,7 +16,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.worktree == .unmodified)
     }
 
-    @Test func quotedPathWithSpace() throws {
+    @Test func `quoted path with space`() throws {
         let input = #"""
         ?? "a b.txt"
         """#
@@ -26,7 +26,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.kind == .untracked)
     }
 
-    @Test func octalEscapes() throws {
+    @Test func `octal escapes`() throws {
         let input = #"""
         M  "caf\303\251.txt"
         """#
@@ -34,7 +34,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.path == "café.txt")
     }
 
-    @Test func cStyleEscapes() throws {
+    @Test func `c style escapes`() {
         let input = #"""
         M  "tab\there.txt"
         M  "bin\"q.bin"
@@ -44,7 +44,7 @@ struct StatusParserLineFormatTests {
         #expect(entries.map(\.path) == ["tab\there.txt", "bin\"q.bin", "back\\slash.txt"])
     }
 
-    @Test func quotedRename() throws {
+    @Test func `quoted rename`() throws {
         let input = #"""
         R  "ren src.txt" -> "same copy ren.txt"
         """#
@@ -55,7 +55,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.kind == .renamedOrCopied)
     }
 
-    @Test func unquotedRename() throws {
+    @Test func `unquoted rename`() throws {
         let input = #"""
         R  old.txt -> new.txt
         """#
@@ -65,7 +65,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.kind == .renamedOrCopied)
     }
 
-    @Test func quotedNameContainingArrow() throws {
+    @Test func `quoted name containing arrow`() throws {
         let input = #"""
         R  "a -> b" -> c.txt
         """#
@@ -74,7 +74,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.originalPath == "a -> b")
     }
 
-    @Test func copyRecord() throws {
+    @Test func `copy record`() throws {
         let input = #"""
         C  "cp src.txt" -> "cp dst copy.txt"
         """#
@@ -85,16 +85,16 @@ struct StatusParserLineFormatTests {
         #expect(entry.kind == .renamedOrCopied)
     }
 
-    @Test func invalidUTF8BytesArePreserved() throws {
+    @Test func `invalid UTF 8 bytes are preserved`() throws {
         let input = #"""
         AD "bad\377.txt"
         """#
         let entry = try #require(StatusParser.parse(input, format: .lines).first)
-        #expect(entry.gitPath.bytes.contains(0xff))
+        #expect(entry.gitPath.bytes.contains(0xFF))
         #expect(!entry.gitPath.isValidUTF8)
     }
 
-    @Test func unterminatedQuoteIsMalformed() {
+    @Test func `unterminated quote is malformed`() {
         let input = #"""
         M  "abc
         """#
@@ -103,7 +103,7 @@ struct StatusParserLineFormatTests {
         #expect(result.entries.isEmpty)
     }
 
-    @Test func renameWithoutArrowWarns() throws {
+    @Test func `rename without arrow warns`() throws {
         let input = #"""
         R  new.txt
         """#
@@ -114,18 +114,18 @@ struct StatusParserLineFormatTests {
         #expect(entry.originalPath == nil)
     }
 
-    @Test func emptyInput() {
+    @Test func `empty input`() {
         let result = StatusParser.parseWithWarnings("", format: .lines)
         #expect(result.entries.isEmpty)
         #expect(result.warnings.isEmpty)
     }
 
-    @Test func missingTrailingNewline() throws {
+    @Test func `missing trailing newline`() throws {
         let entry = try #require(StatusParser.parse(#"M  a.txt"#, format: .lines).first)
         #expect(entry.path == "a.txt")
     }
 
-    @Test func multipleRecords() {
+    @Test func `multiple records`() {
         let input = #"""
         M  a.txt
         M  b.txt
@@ -135,13 +135,13 @@ struct StatusParserLineFormatTests {
         #expect(result.entries.map(\.path) == ["a.txt", "b.txt"])
     }
 
-    @Test func dataInput() throws {
+    @Test func `data input`() throws {
         let data = Data("M  a.txt\n".utf8)
         let entry = try #require(StatusParser.parse(data, format: .lines).first)
         #expect(entry.path == "a.txt")
     }
 
-    @Test func statusLinesFixture() throws {
+    @Test func `status lines fixture`() throws {
         let result = StatusParser.parseWithWarnings(RealDiffFixtures.statusLines, format: .lines)
         #expect(result.warnings.isEmpty)
         #expect(result.entries.count == RealDiffFixtures.statusLines.split(separator: "\n").count)
@@ -153,7 +153,7 @@ struct StatusParserLineFormatTests {
         #expect(rename.kind == .renamedOrCopied)
     }
 
-    @Test func statusLinesUnquotedFixture() throws {
+    @Test func `status lines unquoted fixture`() throws {
         let result = StatusParser.parseWithWarnings(RealDiffFixtures.statusLinesUnquoted, format: .lines)
         #expect(result.warnings.isEmpty)
         #expect(RealDiffFixtures.statusLinesUnquoted.contains("M  café.txt\n"))
@@ -161,7 +161,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.gitPath.isValidUTF8)
     }
 
-    @Test func statusConflictFixture() throws {
+    @Test func `status conflict fixture`() throws {
         let result = StatusParser.parseWithWarnings(RealDiffFixtures.statusConflict, format: .lines)
         #expect(result.warnings.isEmpty)
         let entry = try #require(result.entries.first)
@@ -172,7 +172,7 @@ struct StatusParserLineFormatTests {
         #expect(entry.kind == .conflicted)
     }
 
-    @Test func nulFixtureMatchesLinesFixture() {
+    @Test func `nul fixture matches lines fixture`() {
         // The default format is .nulSeparated, where a rename's original path
         // is the record that follows; .lines reads both paths from one record.
         let nul = StatusParser.parse(RealDiffFixtures.statusNUL)
@@ -186,9 +186,9 @@ struct StatusParserLineFormatTests {
         #expect(renames(nul) == renames(lines))
     }
 
-    @Test func nulRenameKeepsRawInvalidUTF8Bytes() throws {
-        let new: [UInt8] = Array("new".utf8) + [0xff]
-        let old: [UInt8] = Array("old".utf8) + [0xfe, 0x80]
+    @Test func `nul rename keeps raw invalid UTF 8 bytes`() throws {
+        let new: [UInt8] = Array("new".utf8) + [0xFF]
+        let old: [UInt8] = Array("old".utf8) + [0xFE, 0x80]
         let data = Data(Array("R  ".utf8) + new + [0] + old + [0])
         let entry = try #require(StatusParser.parse(data).first)
         #expect(entry.gitPath.bytes == new)

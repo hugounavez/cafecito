@@ -1,7 +1,7 @@
 import Foundation
 
-extension Array {
-    public func moved(fromOffsets source: IndexSet, toOffset destination: Int) -> [Element] {
+public extension Array {
+    func moved(fromOffsets source: IndexSet, toOffset destination: Int) -> [Element] {
         let offsets = source.filter { indices.contains($0) }
         guard !offsets.isEmpty else { return self }
 

@@ -7,9 +7,9 @@ public enum ConflictError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notConflicted(let path): "\(path) is not conflicted."
-        case .git(let error): error.message
-        case .unsupported(let reason): reason
+        case let .notConflicted(path): "\(path) is not conflicted."
+        case let .git(error): error.message
+        case let .unsupported(reason): reason
         }
     }
 }

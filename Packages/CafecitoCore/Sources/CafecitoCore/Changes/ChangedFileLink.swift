@@ -17,9 +17,9 @@ public enum ChangedFileLink: Equatable, Sendable {
     }
 }
 
-// Paths are made absolute and cleaned lexically (`.`, `..`, repeated and trailing slashes), then only the
-// parent directory is resolved through symlinks (via `canonicalize`). The last component stays literal
-// because Git tracks a symlink itself, not what it points to.
+/// Paths are made absolute and cleaned lexically (`.`, `..`, repeated and trailing slashes), then only the
+/// parent directory is resolved through symlinks (via `canonicalize`). The last component stays literal
+/// because Git tracks a symlink itself, not what it points to.
 public struct FileLinkResolver: Sendable {
     public static let maxPathBytes = 4096
 
@@ -38,8 +38,7 @@ public struct FileLinkResolver: Sendable {
     }
 
     public func link(for rawPath: String, tabDirectory: String?, repositoryTop: String?) -> ChangedFileLink {
-        guard !rawPath.isEmpty, rawPath.utf8.count <= Self.maxPathBytes, !rawPath.utf8.contains(0) else { return .unusable }
-        guard let absolute = absolutePath(rawPath, tabDirectory: tabDirectory) else { return .unusable }
+        guard !rawPath.isEmpty, rawPath.utf8.count <= Self.maxPathBytes, !rawPath.utf8.contains(0), let absolute = absolutePath(rawPath, tabDirectory: tabDirectory) else { return .unusable }
         let components = normalized(absolute)
         guard let top = repositoryTop else { return .notInCurrentRepository }
         guard let leaf = components.last, !rawPath.hasSuffix("/"), !rawPath.hasSuffix("/."), !rawPath.hasSuffix("/..") else {
@@ -64,7 +63,7 @@ public struct FileLinkResolver: Sendable {
         return tabDirectory + "/" + path
     }
 
-    // `..` follows the real folder when an earlier part is a symlink, so the prefix is resolved before it is dropped.
+    /// `..` follows the real folder when an earlier part is a symlink, so the prefix is resolved before it is dropped.
     private func normalized(_ path: String) -> [String] {
         var result: [String] = []
         for part in path.split(separator: "/", omittingEmptySubsequences: true) {
@@ -91,7 +90,7 @@ public struct FileLinkResolver: Sendable {
         return result
     }
 
-    // Exact match first; the case-insensitive fallback covers the default macOS file system.
+    /// Exact match first; the case-insensitive fallback covers the default macOS file system.
     private static func relative(_ path: [String], to top: [String]) -> [String]? {
         guard path.count >= top.count else { return nil }
         if Array(path.prefix(top.count)) == top { return Array(path.dropFirst(top.count)) }

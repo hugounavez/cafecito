@@ -11,7 +11,7 @@ public enum ChangesLoadState: Equatable, Sendable {
     public var message: String? {
         switch self {
         case .notARepository: "This folder is not inside a Git repository."
-        case .gitFailed(let message): message
+        case let .gitFailed(message): message
         default: nil
         }
     }

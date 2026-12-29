@@ -50,7 +50,7 @@ public struct GitDiscarder: Sendable {
         let commands = plan.commands()
         let paths = commands.flatMap(\.paths)
         let state = await ChangesLoader(git: git).load(folder: top)
-        guard case .loaded(let fresh) = state else {
+        guard case let .loaded(fresh) = state else {
             return DiscardOutcome(discarded: [], notDiscarded: paths.map(\.display),
                                   failure: .report(state?.message ?? "Could not refresh repository status."))
         }
@@ -65,9 +65,9 @@ public struct GitDiscarder: Sendable {
         }
         do throws(GitError) {
             switch try await DiscardSnapshotter.capture(plan: plan, top: top, git: git) {
-            case .failure(let refusal):
+            case let .failure(refusal):
                 return DiscardOutcome(discarded: [], notDiscarded: paths.map(\.display), refusal: refusal)
-            case .success(let snapshot):
+            case let .success(snapshot):
                 guard snapshot == plan.snapshot else {
                     return DiscardOutcome(discarded: [], notDiscarded: paths.map(\.display), refusal: .stale)
                 }

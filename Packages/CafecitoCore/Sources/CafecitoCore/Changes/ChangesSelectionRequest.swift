@@ -44,7 +44,7 @@ public struct ChangesSelectionRequest: Equatable, Sendable {
         return .noChange(path: path.display, mayBeHidden: model.hiddenCount > 0)
     }
 
-    // Only when exactly one file matches: two files differing only by case must never be mixed up.
+    /// Only when exactly one file matches: two files differing only by case must never be mixed up.
     private func foldedMatches(in rows: [ChangeRow]) -> [ChangeRow] {
         let target = Self.folded(path)
         guard path.isValidUTF8 else { return [] }
@@ -52,7 +52,7 @@ public struct ChangesSelectionRequest: Equatable, Sendable {
             ($0.gitPath.isValidUTF8 && Self.folded($0.gitPath) == target)
                 || ($0.originalGitPath.map { $0.isValidUTF8 && Self.folded($0) == target } ?? false)
         }
-        let files = Set(matches.map { $0.gitPath.bytes })
+        let files = Set(matches.map(\.gitPath.bytes))
         return files.count == 1 ? matches : []
     }
 

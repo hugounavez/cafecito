@@ -15,7 +15,7 @@ public struct ConflictReader: Sendable {
         do {
             let top = try await git.repositoryTop(of: folder)
             let output = try await git.run(["ls-files", "-u", "-z"], in: top)
-            let stages = IndexStageParser.stages(for: path, in: try IndexStageParser.parse(output.standardOutputData))
+            let stages = try IndexStageParser.stages(for: path, in: IndexStageParser.parse(output.standardOutputData))
             guard !stages.isEmpty else { throw ConflictError.notConflicted(path: path.display) }
             let base = try await version(stages[1], in: top)
             let ours = try await version(stages[2], in: top)

@@ -14,7 +14,7 @@ struct ConflictOperationDetector {
             let detached = try await git.run(["rev-parse", "--short", "HEAD"], in: top, allowedStatuses: [0, 1, 128])
             head = detached.status == 0 ? detached.standardOutput.trimmingCharacters(in: .newlines) : "HEAD"
         }
-        return ConflictSides.make(operation: try await operation(in: top), head: head.isEmpty ? "HEAD" : head)
+        return try await ConflictSides.make(operation: operation(in: top), head: head.isEmpty ? "HEAD" : head)
     }
 
     private func operation(in top: URL) async throws(GitError) -> ConflictOperation {
@@ -23,20 +23,20 @@ struct ConflictOperationDetector {
         var lines = output.standardOutput.components(separatedBy: "\n")
         if lines.last == "" { lines.removeLast() }
         guard lines.count == names.count, lines.allSatisfy({ $0.hasPrefix("/") }) else { return .unknown }
-        for directory in lines[4...5] {
+        for directory in lines[4 ... 5] {
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else { continue }
             if FileManager.default.fileExists(atPath: directory + "/applying") { return .unknown }
             if let onto = sha(at: directory + "/onto") {
                 let branch = smallFile(directory + "/head-name").flatMap(RebaseHeadName.branch)
-                return .rebase(onto: try await name(for: onto, in: top), branch: branch)
+                return try await .rebase(onto: name(for: onto, in: top), branch: branch)
             }
         }
         if let merge = sha(at: lines[0]) {
             if let incoming = smallFile(lines[1]).flatMap(MergeMessage.incomingName) {
                 return .merge(incoming: incoming)
             }
-            return .merge(incoming: try await name(for: merge, in: top))
+            return try await .merge(incoming: name(for: merge, in: top))
         }
         if let pick = sha(at: lines[2]) { return .cherryPick(commit: String(pick.prefix(7))) }
         if let revert = sha(at: lines[3]) { return .revert(commit: String(revert.prefix(7))) }

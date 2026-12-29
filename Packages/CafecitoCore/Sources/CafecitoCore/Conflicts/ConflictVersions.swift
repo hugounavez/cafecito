@@ -8,7 +8,8 @@ public struct ConflictVersions: Equatable, Sendable {
     public let workingTree: ConflictContent
 
     public init(path: GitPath, kind: ConflictKind, base: ConflictVersion, ours: ConflictVersion,
-                theirs: ConflictVersion, sides: ConflictSides, workingTree: ConflictContent) {
+                theirs: ConflictVersion, sides: ConflictSides, workingTree: ConflictContent)
+    {
         self.path = path
         self.kind = kind
         self.base = base

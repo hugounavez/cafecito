@@ -11,10 +11,10 @@ public enum IndexStageParser {
             }
             let fields = record[..<tab].split(separator: 32, omittingEmptySubsequences: false)
             guard fields.count == 3,
-                  fields[0].count == 6, fields[0].allSatisfy({ (48...55).contains($0) }),
+                  fields[0].count == 6, fields[0].allSatisfy({ (48 ... 55).contains($0) }),
                   [40, 64].contains(fields[1].count),
-                  fields[1].allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
-                  fields[2].count == 1, let stage = fields[2].first, (49...51).contains(stage)
+                  fields[1].allSatisfy({ (48 ... 57).contains($0) || (65 ... 70).contains($0) || (97 ... 102).contains($0) }),
+                  fields[2].count == 1, let stage = fields[2].first, (49 ... 51).contains(stage)
             else { throw .unexpectedOutput }
             entries.append(IndexStageEntry(
                 mode: String(decoding: fields[0], as: UTF8.self),

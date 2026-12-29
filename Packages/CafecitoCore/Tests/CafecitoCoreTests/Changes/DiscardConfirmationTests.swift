@@ -5,10 +5,10 @@ struct DiscardConfirmationTests {
     private func confirmation(_ status: String) throws -> DiscardConfirmation {
         let model = ChangesModel(entries: StatusParser.parse(status))
         let rows = model.sections.filter { DiscardConfirmation.canOfferDiscard(section: $0.section) }.flatMap(\.rows)
-        return DiscardConfirmation(plan: try DiscardPlan.make(rows: rows, in: model).get())
+        return try DiscardConfirmation(plan: DiscardPlan.make(rows: rows, in: model).get())
     }
 
-    @Test func singleRowSectionsAndLabels() throws {
+    @Test func `single row sections and labels`() throws {
         for (status, section, title) in [
             (" M Sources/Main.swift\0", ChangeSection.unstaged, "Discard changes to 1 file?"),
             ("?? Sources/new/\0", ChangeSection.untracked, "Permanently delete 1 untracked item?"),
