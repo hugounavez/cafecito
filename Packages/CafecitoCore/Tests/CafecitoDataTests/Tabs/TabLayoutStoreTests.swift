@@ -149,7 +149,7 @@ struct TabLayoutStoreTests {
             let layout = makeLayout()
 
             store.save(layout)
-            try await Task.sleep(for: .milliseconds(300))
+            try await wait { FileManager.default.fileExists(atPath: directory.appending(path: "tabs.json").path) }
 
             let saved = try readLayout(in: directory)
             #expect(saved == layout)
@@ -272,6 +272,13 @@ struct TabLayoutStoreTests {
             #expect(try Data(contentsOf: file) == data)
             #expect(FileManager.default.fileExists(atPath: damaged.appending(path: "keep").path))
         }
+    }
+
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0 ..< 300 where !condition() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(condition())
     }
 
     private func makeLayout() -> TabLayout {
