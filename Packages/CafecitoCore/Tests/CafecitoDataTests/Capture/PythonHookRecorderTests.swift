@@ -66,13 +66,15 @@ struct PythonHookRecorderTests {
                 struct Hook: Decodable {
                     let command: String
                 }
+
                 let hooks: [Hook]
             }
+
             let hooks: [String: [Group]]
         }
         let url = try PythonRecorder.script().deletingLastPathComponent().appending(path: "hooks.json")
         let configuration = try JSONDecoder().decode(HookConfiguration.self, from: Data(contentsOf: url))
-        let commands = configuration.hooks.values.flatMap { $0 }.flatMap(\.hooks)
+        let commands = configuration.hooks.values.flatMap(\.self).flatMap(\.hooks)
         let kinds = try commands.map { hook in
             let word = try #require(hook.command.split(whereSeparator: \.isWhitespace).last)
             return word.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
@@ -98,15 +100,14 @@ struct PythonHookRecorderTests {
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.count == 1)
             let event = try #require(batch.events.first)
-            let expected: ActivityEvent
-            if kind == "tool_finished" {
-                expected = ActivityEvent(
+            let expected = if kind == "tool_finished" {
+                ActivityEvent(
                     timestamp: event.timestamp, kind: .toolFinished, sessionID: "s1",
                     toolName: "Agent", toolUseID: "t1", detail: .init(prompt: "secret instruction"),
                     spawnedAgentID: "a9", spawnedAgentType: "explorer",
                 )
             } else {
-                expected = ActivityEvent(
+                ActivityEvent(
                     timestamp: event.timestamp, kind: ActivityEvent.Kind(name: kind), sessionID: "s1",
                     toolName: "Bash", toolUseID: "t1",
                     detail: .init(
@@ -297,7 +298,7 @@ struct PythonHookRecorderTests {
             try Data().write(to: eventFile)
             try run("session_started", eventFile: eventFile).expectSuccess()
             try run("session_ended", eventFile: eventFile).expectSuccess()
-            let batch = EventCodec.standard.decode(try lines(in: eventFile, count: 2))
+            let batch = try EventCodec.standard.decode(lines(in: eventFile, count: 2))
             #expect(batch.malformedLineCount == 0)
             #expect(batch.events.map(\.kind) == [.sessionStarted, .sessionEnded])
         }

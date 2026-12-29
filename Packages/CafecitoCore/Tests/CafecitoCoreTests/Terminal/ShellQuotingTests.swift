@@ -29,7 +29,7 @@ struct ShellQuotingTests {
     }
 
     @Test func `joins a long list without trailing whitespace`() {
-        let paths = (0..<5000).map { "/tmp/file\($0)" }
+        let paths = (0 ..< 5000).map { "/tmp/file\($0)" }
         let joined = ShellQuoting.quoteAll(paths)
         #expect(joined.split(separator: " ").count == 5000)
         #expect(!joined.hasSuffix(" "))

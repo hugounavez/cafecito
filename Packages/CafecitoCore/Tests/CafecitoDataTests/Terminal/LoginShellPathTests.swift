@@ -4,9 +4,9 @@ import Testing
 
 struct LoginShellPathTests {
     @Test func `extracts PATH despite invalid UTF-8 in shell output`() {
-        var output = Data([0xff])
+        var output = Data([0xFF])
         output.append(contentsOf: "<<CAFECITO_PATH>>/opt/bin:/usr/bin<<CAFECITO_PATH>>".utf8)
-        output.append(0xff)
+        output.append(0xFF)
         #expect(LoginShellPath.extractPath(from: output) == "/opt/bin:/usr/bin")
     }
 

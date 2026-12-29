@@ -13,7 +13,7 @@ struct DroppedImageStoreTests {
     @Test func `saves a tiff drop as a private png`() throws {
         let directory = try makeDirectory()
         let store = makeStore(directory)
-        let url = try store.save(try tinyImage(as: .tiff))
+        let url = try store.save(tinyImage(as: .tiff))
         #expect(url == directory.appending(path: DroppedImagePolicy.fileName(date: now, id: id)))
         let bytes = try Data(contentsOf: url)
         #expect(bytes.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
@@ -26,17 +26,17 @@ struct DroppedImageStoreTests {
     @Test func `tightens an existing folder to owner only`() throws {
         let directory = try makeDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
-        _ = try makeStore(directory).save(try tinyImage(as: .png))
+        _ = try makeStore(directory).save(tinyImage(as: .png))
         #expect(try permissions(of: directory) == 0o700)
     }
 
-    @Test func `refuses data that is not an image`() throws {
+    @Test func `refuses data that is not an image`() {
         #expect(throws: DroppedImageError.unreadable) {
             try makeStore(makeDirectory()).save(Data("not an image".utf8))
         }
     }
 
-    @Test func `refuses a file over the byte limit before decoding it`() throws {
+    @Test func `refuses a file over the byte limit before decoding it`() {
         let big = Data(count: DroppedImagePolicy.maximumBytes + 1)
         #expect(throws: DroppedImageError.tooLargeFile(bytes: big.count)) {
             try makeStore(makeDirectory()).save(big)
@@ -45,7 +45,7 @@ struct DroppedImageStoreTests {
 
     @Test func `refuses an image with too many pixels before decoding it`() throws {
         let (now, id) = (now, id)
-        let store = DroppedImageStore(directory: try makeDirectory(), now: { now }, makeID: { id }, maximumPixels: 3)
+        let store = try DroppedImageStore(directory: makeDirectory(), now: { now }, makeID: { id }, maximumPixels: 3)
         let image = try tinyImage(as: .png)
         #expect(throws: DroppedImageError.tooLargeImage(width: 2, height: 2)) {
             try store.save(image)
@@ -67,7 +67,7 @@ struct DroppedImageStoreTests {
         try Data().write(to: blocker)
         let store = makeStore(blocker.appending(path: "inside"))
         #expect {
-            try store.save(try tinyImage(as: .png))
+            try store.save(tinyImage(as: .png))
         } throws: { error in
             guard case .cannotSave = error as? DroppedImageError else { return false }
             return true
@@ -92,18 +92,18 @@ struct DroppedImageStoreTests {
         let directory = try makeDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let current = Date()
-        for index in 0..<DroppedImagePolicy.maximumCount {
+        for index in 0 ..< DroppedImagePolicy.maximumCount {
             let url = directory.appending(path: DroppedImagePolicy.fileName(date: now, id: UUID()))
             try Data("x".utf8).write(to: url)
             try FileManager.default.setAttributes([.modificationDate: current.addingTimeInterval(-Double(index + 1))], ofItemAtPath: url.path)
         }
-        let saved = try DroppedImageStore(directory: directory, now: { current }, makeID: { UUID() }).save(try tinyImage(as: .png))
+        let saved = try DroppedImageStore(directory: directory, now: { current }, makeID: { UUID() }).save(tinyImage(as: .png))
         #expect(FileManager.default.fileExists(atPath: saved.path))
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == DroppedImagePolicy.maximumCount)
     }
 
     @Test func `cleaning up a missing folder is not an error`() throws {
-        #expect(makeStore(try makeDirectory()).cleanUp() == nil)
+        #expect(try makeStore(makeDirectory()).cleanUp() == nil)
     }
 
     private func makeStore(_ directory: URL) -> DroppedImageStore {

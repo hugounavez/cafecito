@@ -32,14 +32,14 @@ public struct TimelineFollow: Sendable, Equatable {
     public func windowEnd(at now: Date) -> Date {
         switch mode {
         case .following: now.timeIntervalSinceReferenceDate.isFinite ? now : self.now
-        case .browsing(let end): end
+        case let .browsing(end): end
         }
     }
 
     public var isFollowing: Bool { mode == .following }
 
     public var canScrollEarlier: Bool {
-        if case .browsing(let end) = mode {
+        if case let .browsing(end) = mode {
             return end > lowerBound
         }
         return now.timeIntervalSince(lowerBound) > tolerance

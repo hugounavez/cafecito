@@ -16,7 +16,7 @@ struct FileLinkContext {
     func link(for path: String) -> ChangedFileLink? {
         switch repository {
         case .loading: nil
-        case .found(let top): resolver.link(for: path, tabDirectory: tabDirectory, repositoryTop: top)
+        case let .found(top): resolver.link(for: path, tabDirectory: tabDirectory, repositoryTop: top)
         case .none: resolver.link(for: path, tabDirectory: tabDirectory, repositoryTop: nil)
         }
     }

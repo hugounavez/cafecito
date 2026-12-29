@@ -25,7 +25,7 @@ public enum GridFocus {
         case .down: columns
         }
         let (target, overflow) = current.addingReportingOverflow(delta)
-        guard !overflow, (0..<count).contains(target) else { return current }
+        guard !overflow, (0 ..< count).contains(target) else { return current }
         return target
     }
 }

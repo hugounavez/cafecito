@@ -9,7 +9,7 @@ struct RecorderSelfTestTests {
 
     @Test func `passes with the real recorder`() async throws {
         try await withTemporaryDirectory { directory in
-            let result = await RecorderSelfTest(temporaryDirectory: directory).run(script: try Self.script(), path: path)
+            let result = try await RecorderSelfTest(temporaryDirectory: directory).run(script: Self.script(), path: path)
 
             #expect(result == .passed)
         }
@@ -21,7 +21,7 @@ struct RecorderSelfTestTests {
             let scratch = directory.appending(path: "scratch", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
 
-            #expect(await RecorderSelfTest(temporaryDirectory: scratch).run(script: try Self.script(), path: path) == .passed)
+            #expect(try await RecorderSelfTest(temporaryDirectory: scratch).run(script: Self.script(), path: path) == .passed)
             #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
             let failure = await RecorderSelfTest(temporaryDirectory: scratch).run(script: script, path: path)
             guard case let .failed(.exited(status, message)) = failure else {
@@ -38,7 +38,7 @@ struct RecorderSelfTestTests {
         let standard = ActivityFiles.standardDirectory
         let before = (try? FileManager.default.contentsOfDirectory(atPath: standard.path)) ?? []
 
-        #expect(await RecorderSelfTest().run(script: try Self.script(), path: path) == .passed)
+        #expect(try await RecorderSelfTest().run(script: Self.script(), path: path) == .passed)
 
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: standard.path)) ?? []) == before)
     }
@@ -50,7 +50,7 @@ struct RecorderSelfTestTests {
 
     @Test func `reports missing Python`() async throws {
         try await withTemporaryDirectory { directory in
-            let result = await RecorderSelfTest().run(script: try Self.script(), path: directory.path)
+            let result = try await RecorderSelfTest().run(script: Self.script(), path: directory.path)
 
             #expect(result == .failed(.pythonMissing))
         }
@@ -94,10 +94,10 @@ struct RecorderSelfTestTests {
     @Test func `reports an event that is not the one it sent`() async throws {
         try await withTemporaryDirectory { directory in
             let script = try makeScript("""
-                import subprocess, sys
-                subprocess.run([sys.executable, "-I", "\(try Self.script().path)", sys.argv[1]],
-                               input=b'{"session_id":"unexpected"}', check=True)
-                """, in: directory)
+            import subprocess, sys
+            subprocess.run([sys.executable, "-I", "\(Self.script().path)", sys.argv[1]],
+                           input=b'{"session_id":"unexpected"}', check=True)
+            """, in: directory)
 
             let result = await RecorderSelfTest(temporaryDirectory: directory).run(script: script, path: path)
 

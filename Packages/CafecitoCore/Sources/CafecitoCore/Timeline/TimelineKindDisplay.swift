@@ -2,8 +2,8 @@ public enum TimelineColorToken: Sendable, Equatable {
     case gray, blue, purple, teal, orange, green, red
 }
 
-extension TimelineKind {
-    public var label: String {
+public extension TimelineKind {
+    var label: String {
         switch self {
         case .other: "Other"
         case .tool: "Tool"
@@ -15,7 +15,7 @@ extension TimelineKind {
         }
     }
 
-    public var symbolName: String {
+    var symbolName: String {
         switch self {
         case .other: "circle"
         case .tool: "wrench.and.screwdriver"
@@ -27,7 +27,7 @@ extension TimelineKind {
         }
     }
 
-    public var colorToken: TimelineColorToken {
+    var colorToken: TimelineColorToken {
         switch self {
         case .other: .gray
         case .tool: .blue

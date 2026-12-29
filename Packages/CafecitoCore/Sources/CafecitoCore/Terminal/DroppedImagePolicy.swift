@@ -63,16 +63,15 @@ public enum DroppedImagePolicy {
         guard body.count == stampLength + 1 + 36 else { return false }
         let stamp = String(body.prefix(stampLength))
         let rest = body.dropFirst(stampLength)
-        guard rest.first == "-", let id = UUID(uuidString: String(rest.dropFirst())), id.uuidString == String(rest.dropFirst()) else { return false }
-        guard let date = utc.date(from: DateComponents(
+        guard rest.first == "-", let id = UUID(uuidString: String(rest.dropFirst())), id.uuidString == String(rest.dropFirst()), let date = utc.date(from: DateComponents(
             year: Int(stamp.prefix(4)), month: Int(stamp.dropFirst(4).prefix(2)), day: Int(stamp.dropFirst(6).prefix(2)),
             hour: Int(stamp.dropFirst(9).prefix(2)), minute: Int(stamp.dropFirst(11).prefix(2)), second: Int(stamp.dropFirst(13).prefix(2)),
         )) else { return false }
         return stamp.hasSuffix("Z") && stamp.dropFirst(8).first == "T" && fileName(date: date, id: id) == name
     }
 
-    // A file goes when it is older than 24 hours OR is not among the newest 50, so the folder stays small even after a burst of drops.
-    // Only files with our own naming pattern are ever considered; everything else in the folder is left alone.
+    /// A file goes when it is older than 24 hours OR is not among the newest 50, so the folder stays small even after a burst of drops.
+    /// Only files with our own naming pattern are ever considered; everything else in the folder is left alone.
     public static func filesToDelete(_ files: [File], now: Date) -> [String] {
         let owned = files
             .filter { isOwned($0.name) }

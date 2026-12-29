@@ -39,7 +39,7 @@ struct ReporterPluginTests {
 
     @Test func `does nothing outside a Cafecito tab`() async throws {
         try await withTemporaryDirectory { directory in
-            let status = try run(try command(for: "Stop"), eventFile: nil, in: directory)
+            let status = try run(command(for: "Stop"), eventFile: nil, in: directory)
             #expect(status == 0)
         }
     }
@@ -50,7 +50,7 @@ struct ReporterPluginTests {
             try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
             let payload = Data(#"{"session_id":"s1","prompt":"secret"}"#.utf8)
 
-            #expect(try run(try command(for: "UserPromptSubmit"), eventFile: file, in: directory, payload: payload) == 0)
+            #expect(try run(command(for: "UserPromptSubmit"), eventFile: file, in: directory, payload: payload) == 0)
 
             let text = try String(contentsOf: file, encoding: .utf8)
             #expect(text.contains(#""session_id":"s1""#))
@@ -73,9 +73,9 @@ struct ReporterPluginTests {
             let process = Process()
             process.executableURL = URL(filePath: "/bin/sh")
             process.arguments = ["-c", script]
-            process.environment = [
+            process.environment = try [
                 ActivityFiles.environmentKey: file.path,
-                "CLAUDE_PLUGIN_ROOT": try plugin.path,
+                "CLAUDE_PLUGIN_ROOT": plugin.path,
                 "PATH": "/usr/bin:/bin",
                 "INPUT": input.path,
             ]
@@ -94,7 +94,7 @@ struct ReporterPluginTests {
             let file = directory.appending(path: "tab events.jsonl", directoryHint: .notDirectory)
             try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
             for entry in Self.expected {
-                #expect(try run(try command(for: entry.hook), eventFile: file, in: directory) == 0)
+                #expect(try run(command(for: entry.hook), eventFile: file, in: directory) == 0)
             }
 
             let events = try await FileEventLog(url: file).events()
@@ -108,7 +108,7 @@ struct ReporterPluginTests {
         try await withTemporaryDirectory { directory in
             let file = directory.appending(path: "tab.jsonl", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
-            let status = try run(try command(for: "PreToolUse"), eventFile: file, in: directory)
+            let status = try run(command(for: "PreToolUse"), eventFile: file, in: directory)
             #expect(status == 1)
         }
     }
@@ -187,7 +187,7 @@ struct BundledPluginTests {
             #expect(folder.lastPathComponent == "claude-code")
             for path in [".claude-plugin/plugin.json", "hooks/hooks.json", "skills/session-reporter/SKILL.md"] {
                 let bundled = try Data(contentsOf: folder.appending(path: path, directoryHint: .notDirectory))
-                #expect(bundled == (try Data(contentsOf: source.appending(path: path, directoryHint: .notDirectory))))
+                #expect(try bundled == Data(contentsOf: source.appending(path: path, directoryHint: .notDirectory)))
             }
             #expect(try !plugin.hooks().isEmpty)
             #expect(try ReporterSkill(bundle: bundle).text().hasPrefix("---"))

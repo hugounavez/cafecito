@@ -5,24 +5,24 @@
 //  Created by Hugo Reyes on 11/17/26.
 //
 
-import SwiftUI
 import SwiftTerm
+import SwiftUI
 
 struct TerminalPane: NSViewRepresentable {
     let session: TerminalSession
     @AppStorage("fontSize") private var fontSize = 13.0
 
-    func makeNSView(context: Context) -> DroppableTerminalView {
+    func makeNSView(context _: Context) -> DroppableTerminalView {
         session.view
     }
 
     func updateNSView(
         _ nsView: DroppableTerminalView,
-        context: Context
+        context _: Context,
     ) {
         nsView.font = NSFont.monospacedSystemFont(
             ofSize: fontSize,
-            weight: .regular
+            weight: .regular,
         )
     }
 }

@@ -26,16 +26,13 @@ public struct ShellLauncher {
         directory: URL = ShellLauncher.standardDirectory,
     ) {
         self.directory = directory
-        self.integration = ZshIntegration(directory: directory)
+        integration = ZshIntegration(directory: directory)
         self.plugin = plugin
     }
 
     /// Extra environment entries for a new shell. On any problem the shell still starts, plain, with a notice to show.
     public func launch(shell: String, wrapsClaude: Bool = true, base: [String: String] = ProcessInfo.processInfo.environment) -> ShellLaunch {
-        guard wrapsClaude else {
-            return ShellLaunch(environment: [], notice: nil)
-        }
-        guard ZshIntegration.appliesTo(shell: shell) else {
+        guard wrapsClaude, ZshIntegration.appliesTo(shell: shell) else {
             return ShellLaunch(environment: [], notice: nil)
         }
         guard let plugin = pluginDirectory else {

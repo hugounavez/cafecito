@@ -27,7 +27,7 @@ public struct PythonLocator: Sendable {
     public func executable(path: String) -> URL? {
         for directory in path.split(separator: ":") {
             let candidate = (String(directory) as NSString).appendingPathComponent("python3")
-            if isExecutable(candidate) && (candidate != "/usr/bin/python3" || commandLineToolsInstalled()) {
+            if isExecutable(candidate), candidate != "/usr/bin/python3" || commandLineToolsInstalled() {
                 return URL(filePath: candidate)
             }
         }

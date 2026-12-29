@@ -43,9 +43,9 @@ public struct DroppedImageStore: Sendable {
     }
 
     @discardableResult
-    public func cleanUp() -> (any Error)? {
+    public func cleanUp() -> any Error? {
         let manager = FileManager.default
-        var firstError: (any Error)?
+        var firstError: any Error?
         do {
             let urls = try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey])
             let files = urls.compactMap { url -> DroppedImagePolicy.File? in

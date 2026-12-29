@@ -4,7 +4,7 @@ import Testing
 
 @Suite("User environment")
 struct UserEnvironmentTests {
-    @Test func validNames() {
+    @Test func `valid names`() {
         let rows = [
             EnvironmentRow(name: "A", value: ""),
             EnvironmentRow(name: "_", value: "a=b"),
@@ -16,7 +16,7 @@ struct UserEnvironmentTests {
     }
 
     @Test(arguments: ["1NAME", "A=B", "A\0B", "A B", "A-B", "é", "A\u{0301}"])
-    func invalidName(name: String) {
+    func `invalid name`(name: String) {
         let row = EnvironmentRow(name: name, value: "test")
         let problem = UserEnvironment.problems(in: [row])[row.id]
         #expect(problem?.contains("letters, digits and underscores") == true)
@@ -25,7 +25,7 @@ struct UserEnvironmentTests {
         #expect(UserEnvironment.entries(from: [row]).isEmpty)
     }
 
-    @Test func emptyAndTrimmedNames() {
+    @Test func `empty and trimmed names`() {
         let empty = EnvironmentRow(name: " \n\t", value: "test")
         let trimmed = EnvironmentRow(name: " \nNAME\t ", value: " value ")
         let rows = [empty, trimmed]
@@ -33,7 +33,7 @@ struct UserEnvironmentTests {
         #expect(UserEnvironment.entries(from: rows) == ["NAME= value "])
     }
 
-    @Test func reservedNames() {
+    @Test func `reserved names`() {
         for name in UserEnvironment.reservedNames.union(["CAFECITO_FOO"]) {
             let row = EnvironmentRow(name: " \(name) ", value: "test")
             #expect(UserEnvironment.isReserved(name))
@@ -58,7 +58,7 @@ struct UserEnvironmentTests {
         #expect(UserEnvironment.entries(from: rows) == ["NAME=first", "name=lowercase"])
     }
 
-    @Test func messagesOmitValues() {
+    @Test func `messages omit values`() {
         let secret = "sk-test-sensitive-value"
         let rows = [
             EnvironmentRow(name: "", value: secret),
@@ -73,14 +73,14 @@ struct UserEnvironmentTests {
         #expect(problems.values.allSatisfy { !$0.contains(secret) })
     }
 
-    @Test func mergeReplacesAllExistingMatches() {
+    @Test func `merge replaces all existing matches`() {
         let environment = ["PATH=old", "HOME=/home", "PATH=older", "OTHER=a=b", "NAME=\u{0301}"]
         let entries = ["PATH=new", "NAME=new", "NEW=1"]
         #expect(UserEnvironment.merge(entries, into: environment) == ["HOME=/home", "OTHER=a=b"] + entries)
         #expect(UserEnvironment.merge([], into: environment) == environment)
     }
 
-    @Test func storageRoundTrip() throws {
+    @Test func `storage round trip`() throws {
         let suite = "cafecito-environment-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -101,7 +101,7 @@ struct UserEnvironmentTests {
         #expect(defaults.object(forKey: UserEnvironment.key) == nil)
     }
 
-    @Test func corruptStorage() throws {
+    @Test func `corrupt storage`() throws {
         let suite = "cafecito-environment-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -116,7 +116,7 @@ struct UserEnvironmentTests {
 
         let id = UUID()
         let twins = [EnvironmentRow(id: id, name: "A", value: "1"), EnvironmentRow(id: id, name: "B", value: "2")]
-        defaults.set(try JSONEncoder().encode(twins), forKey: UserEnvironment.key)
+        try defaults.set(JSONEncoder().encode(twins), forKey: UserEnvironment.key)
         #expect(UserEnvironment.load(from: defaults).notice == loaded.notice)
     }
 }

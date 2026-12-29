@@ -46,14 +46,16 @@ public enum TerminalSetting {
         var visited = Set<String>()
         while visited.insert(target).inserted {
             guard let attributes = try? fileManager.attributesOfItem(atPath: target),
-                  let type = attributes[.type] as? FileAttributeType else {
+                  let type = attributes[.type] as? FileAttributeType
+            else {
                 break
             }
             if type == .typeRegular {
                 return fileManager.isExecutableFile(atPath: expanded) ? nil : "The shell \(path) is not executable"
             }
             guard type == .typeSymbolicLink,
-                  let destination = try? fileManager.destinationOfSymbolicLink(atPath: target) else {
+                  let destination = try? fileManager.destinationOfSymbolicLink(atPath: target)
+            else {
                 break
             }
             target = destination.hasPrefix("/")

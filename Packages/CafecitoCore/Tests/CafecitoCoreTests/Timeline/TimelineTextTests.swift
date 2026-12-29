@@ -42,7 +42,7 @@ struct TimelineTextTests {
         (3600.0, "1 hour ago"),
         (7200.0, "2 hours ago"),
         (86400.0, "1 day ago"),
-        (259200.0, "3 days ago"),
+        (259_200.0, "3 days ago"),
     ])
     func `age uses elapsed whole units`(_ sample: (Double, String)) {
         #expect(TimelineText.age(of: now.addingTimeInterval(-sample.0), now: now) == sample.1)

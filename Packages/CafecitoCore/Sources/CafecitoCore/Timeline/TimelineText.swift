@@ -5,9 +5,9 @@ public enum TimelineText {
         let seconds = now.timeIntervalSince(date)
         guard seconds.isFinite, seconds >= 1 else { return "just now" }
         let (quantity, unit): (Double, String) = switch seconds {
-        case 0..<60: (seconds, "second")
-        case 60..<3600: (seconds / 60, "minute")
-        case 3600..<86400: (seconds / 3600, "hour")
+        case 0 ..< 60: (seconds, "second")
+        case 60 ..< 3600: (seconds / 60, "minute")
+        case 3600 ..< 86400: (seconds / 3600, "hour")
         default: (seconds / 86400, "day")
         }
         let count = Int(min(quantity.rounded(.down), Double(Int.max).nextDown))
@@ -59,7 +59,7 @@ public enum TimelineText {
     }
 
     public static func legendKinds(in lanes: [TimelineLane]) -> [TimelineKind] {
-        Set(lanes.flatMap { $0.markers.flatMap { $0.kinds.keys } }).sorted(by: >)
+        Set(lanes.flatMap { $0.markers.flatMap(\.kinds.keys) }).sorted(by: >)
     }
 
     public static func totalEvents(_ lanes: [TimelineLane]) -> Int {

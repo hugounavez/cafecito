@@ -59,9 +59,9 @@ struct TimelineModelTests {
 
     @Test func `five thousand deterministic pseudorandom events are all accounted for`() {
         var state: UInt64 = 42
-        let events = (0..<5000).map { index in
+        let events = (0 ..< 5000).map { index in
             // Linear congruential generator using wrapping integer arithmetic.
-            state = state &* 6364136223846793005 &+ 1
+            state = state &* 6_364_136_223_846_793_005 &+ 1
             let seconds = 900 + Double((state >> 32) % 501)
             let timestamp: TimeInterval = switch index % 127 {
             case 0: .nan
@@ -79,7 +79,7 @@ struct TimelineModelTests {
         #expect(lane.markers.map(\.time) == lane.markers.map(\.time).sorted())
         #expect(lane.markers.map(\.index) == Array(lane.markers.indices))
         for marker in lane.markers {
-            #expect((0...1).contains(marker.position))
+            #expect((0 ... 1).contains(marker.position))
             #expect(marker.kinds.values.reduce(0, +) == marker.count)
         }
     }
@@ -295,7 +295,7 @@ struct TimelineScaleTests {
                 #expect(tick.date == end.addingTimeInterval(-offset))
                 #expect(tick.secondsBeforeEnd == offset)
                 #expect(tick.position == (span - offset) / span)
-                #expect((0...1).contains(tick.position))
+                #expect((0 ... 1).contains(tick.position))
                 #expect(tick.label == TimelineScale.relativeLabel(secondsBeforeEnd: offset))
             }
         }

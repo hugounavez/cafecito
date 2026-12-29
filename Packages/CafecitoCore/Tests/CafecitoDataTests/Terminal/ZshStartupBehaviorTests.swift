@@ -51,8 +51,8 @@ struct ZshStartupBehaviorTests {
         }
     }
 
-    @Test("sources the user's dotfiles, restores ZDOTDIR and wraps claude")
-    func runsInteractiveShell() throws {
+    @Test
+    func `sources the user's dotfiles, restores ZDOTDIR and wraps claude`() throws {
         let sandbox = Sandbox()
         try sandbox.create()
         defer { try? FileManager.default.removeItem(at: sandbox.root) }
@@ -73,8 +73,8 @@ struct ZshStartupBehaviorTests {
         ])
     }
 
-    @Test("a user alias named claude does not break the function")
-    func aliasedClaude() throws {
+    @Test
+    func `a user alias named claude does not break the function`() throws {
         let sandbox = Sandbox()
         try sandbox.create()
         defer { try? FileManager.default.removeItem(at: sandbox.root) }
@@ -83,8 +83,8 @@ struct ZshStartupBehaviorTests {
         #expect(try sandbox.run("claude hi", plugin: sandbox.plugin) == ["claude --plugin-dir \(sandbox.plugin.path) hi"])
     }
 
-    @Test("falls back to plain claude when the plugin folder is gone")
-    func missingPluginFolder() throws {
+    @Test
+    func `falls back to plain claude when the plugin folder is gone`() throws {
         let sandbox = Sandbox()
         try sandbox.create()
         defer { try? FileManager.default.removeItem(at: sandbox.root) }

@@ -8,14 +8,14 @@ struct ZshIntegrationTests {
     private let directory = FileManager.default.temporaryDirectory
         .appending(path: "cafecito-zsh-\(UUID().uuidString)", directoryHint: .isDirectory)
 
-    @Test("only zsh is covered")
-    func appliesOnlyToZsh() {
+    @Test
+    func `only zsh is covered`() {
         #expect(ZshIntegration.appliesTo(shell: "/bin/zsh"))
         #expect(!ZshIntegration.appliesTo(shell: "/bin/bash"))
     }
 
-    @Test("writes the startup files and points ZDOTDIR at them")
-    func writesFiles() throws {
+    @Test
+    func `writes the startup files and points ZDOTDIR at them`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let environment = try ZshIntegration(directory: directory)
             .prepare(plugin: URL(filePath: "/plugin"), base: ["HOME": "/Users/test"])
@@ -28,8 +28,8 @@ struct ZshIntegrationTests {
         }
     }
 
-    @Test("keeps the user's own ZDOTDIR and omits the plugin when there is none")
-    func userZdotdirWins() throws {
+    @Test
+    func `keeps the user's own ZDOTDIR and omits the plugin when there is none`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let environment = try ZshIntegration(directory: directory)
             .prepare(plugin: nil, base: ["ZDOTDIR": "/custom", "HOME": "/Users/test"])
@@ -38,8 +38,8 @@ struct ZshIntegrationTests {
         #expect(environment[ZshStartupFiles.pluginDirKey] == nil)
     }
 
-    @Test("a ZDOTDIR that is already the generated directory is ignored")
-    func generatedZdotdirIgnored() throws {
+    @Test
+    func `a ZDOTDIR that is already the generated directory is ignored`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let environment = try ZshIntegration(directory: directory)
             .prepare(plugin: nil, base: ["ZDOTDIR": directory.path, "HOME": "/Users/test"])
@@ -47,8 +47,8 @@ struct ZshIntegrationTests {
         #expect(environment[ZshStartupFiles.userZdotdirKey] == "/Users/test")
     }
 
-    @Test("an empty ZDOTDIR falls back to HOME")
-    func emptyZdotdirFallsBack() throws {
+    @Test
+    func `an empty ZDOTDIR falls back to HOME`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let environment = try ZshIntegration(directory: directory)
             .prepare(plugin: nil, base: ["ZDOTDIR": "", "HOME": "/Users/test"])
@@ -56,8 +56,8 @@ struct ZshIntegrationTests {
         #expect(environment[ZshStartupFiles.userZdotdirKey] == "/Users/test")
     }
 
-    @Test("rewrites a stale file")
-    func rewritesStaleFile() throws {
+    @Test
+    func `rewrites a stale file`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let integration = ZshIntegration(directory: directory)
         _ = try integration.prepare(plugin: nil, base: [:])
@@ -67,8 +67,8 @@ struct ZshIntegrationTests {
         #expect(try String(contentsOf: directory.appending(path: ".zshrc"), encoding: .utf8) == ZshStartupFiles.files[".zshrc"])
     }
 
-    @Test("a directory that cannot be created is an error")
-    func unwritableDirectoryThrows() {
+    @Test
+    func `a directory that cannot be created is an error`() {
         let integration = ZshIntegration(directory: URL(filePath: "/dev/null/zsh"))
         #expect(throws: (any Error).self) { try integration.prepare(plugin: nil, base: [:]) }
     }
