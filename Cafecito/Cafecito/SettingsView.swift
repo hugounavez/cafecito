@@ -21,6 +21,7 @@ struct SettingsView: View {
         else { return nil }
         return script
     }
+
     var recorderSelfTest = RecorderSelfTest()
     @State private var selfTest: SelfTestState = .idle
 
@@ -207,7 +208,7 @@ struct SettingsView: View {
                 shell: TerminalSetting.resolveShell(configured: shellPath).path,
                 fallback: LoginShellPath.fallback,
             )
-            selfTest = .finished(await recorderSelfTest.run(script: script, path: path))
+            selfTest = await .finished(recorderSelfTest.run(script: script, path: path))
         }
     }
 
