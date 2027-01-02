@@ -53,12 +53,16 @@ struct ContentView: View {
                 }
                 .onMove { store.moveSessions(fromOffsets: $0, toOffset: $1) }
             }
-            .toolbar {
-                Button(
-                    "New Tab",
-                    systemImage: "plus",
-                    action: addSession,
-                )
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                HStack {
+                    Button("New Tab", systemImage: "plus", action: addSession)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("New Tab")
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
         } detail: {
             if detailMode.mode == .overview {
