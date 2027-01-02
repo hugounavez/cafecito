@@ -134,23 +134,26 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItem {
-                Picker("View mode", selection: Binding(
-                    get: { detailMode.mode },
-                    set: { detailMode.show($0) },
-                )) {
-                    Label("Terminal", systemImage: "terminal")
-                        .tag(DetailMode.terminal)
-                    Label("Overview", systemImage: "square.grid.2x2")
-                        .tag(DetailMode.overview)
-                    Label("Timeline", systemImage: "chart.bar.xaxis")
-                        .tag(DetailMode.timeline)
-                    Label("Changes", systemImage: "plus.forwardslash.minus")
-                        .tag(DetailMode.changes)
-                    Label("Fleet", systemImage: "rectangle.3.group")
-                        .tag(DetailMode.fleet)
+                Menu {
+                    Picker("View mode", selection: Binding(
+                        get: { detailMode.mode },
+                        set: { detailMode.show($0) },
+                    )) {
+                        Label("Terminal", systemImage: "terminal")
+                            .tag(DetailMode.terminal)
+                        Label("Overview", systemImage: "square.grid.2x2")
+                            .tag(DetailMode.overview)
+                        Label("Timeline", systemImage: "chart.bar.xaxis")
+                            .tag(DetailMode.timeline)
+                        Label("Changes", systemImage: "plus.forwardslash.minus")
+                            .tag(DetailMode.changes)
+                        Label("Fleet", systemImage: "rectangle.3.group")
+                            .tag(DetailMode.fleet)
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("View", systemImage: "rectangle.3.group")
                 }
-                .pickerStyle(.segmented)
-                .labelStyle(.titleAndIcon)
                 .help("Switch between Terminal, Overview, Timeline, Changes, and Fleet")
             }
         }
