@@ -97,6 +97,8 @@ struct ContentView: View {
                                 FindBar(find: session.find)
                             }
                             TerminalPane(session: session)
+                                .padding(.horizontal, 12)
+                                .background(Color(nsColor: session.view.nativeBackgroundColor))
                                 .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                         }
                         .id(session.id)
